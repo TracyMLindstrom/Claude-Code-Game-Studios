@@ -224,3 +224,30 @@ describe('weekend recap', () => {
     expect(a).toEqual(b);
   });
 });
+
+describe('dress code', () => {
+  it('blocks a job whose dress code the outfit does not meet, and buying the outfit unblocks it', () => {
+    const s = at('employment');
+    expect(act(s, content, tuning, 'apply_thrifty', rng()).reason).toMatch(/Dress code/);
+    s.at = 'thrifty_mart';
+    expect(act(s, content, tuning, 'buy_biz', rng()).ok).toBe(true);
+    s.at = 'employment';
+    expect(act(s, content, tuning, 'apply_thrifty', rng()).ok).toBe(true);
+  });
+
+  it('blocks shifts when the outfit goes out of style', () => {
+    const s = at('thrifty_mart', { ateThisWeek: true, money: 1000 });
+    act(s, content, tuning, 'buy_biz', rng());
+    s.job = { id: 'thrifty', rung: 0, shifts: 0 };
+    for (let w = 0; w < tuning.outfitWeeks; w++) { s.ateThisWeek = true; endWeek(s, tuning); }
+    expect(s.outfit).toBe('comfy');
+    s.at = 'thrifty_mart';
+    expect(act(s, content, tuning, 'shift', rng()).reason).toMatch(/Dress code/);
+  });
+
+  it('gates the dress-coded promotion rungs', () => {
+    const s = at('drop_zone', { job: { id: 'dropzone', rung: 1, shifts: 9 } });
+    s.stats.education = 30;
+    expect(act(s, content, tuning, 'promote', rng()).reason).toMatch(/Business Casual/);
+  });
+});

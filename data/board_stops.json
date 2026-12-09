@@ -16,7 +16,8 @@
       "rungs": [
         {
           "title": "Sales Associate",
-          "pay": 50
+          "pay": 50,
+          "dress": "biz"
         }
       ]
     },
@@ -42,14 +43,16 @@
           "pay": 90,
           "needs": {
             "education": 25
-          }
+          },
+          "dress": "biz"
         },
         {
           "title": "Senior Manager of Throughput",
           "pay": 120,
           "needs": {
             "education": 50
-          }
+          },
+          "dress": "biz"
         },
         {
           "title": "Regional VP of Synergy",
@@ -57,7 +60,8 @@
           "needs": {
             "education": 75,
             "career": 80
-          }
+          },
+          "dress": "power"
         }
       ]
     }
@@ -194,6 +198,28 @@
             "happiness": 6
           },
           "result": "A scented candle called 'Financial Stability.' It smells like vanilla."
+        },
+        {
+          "id": "buy_biz",
+          "label": "Buy a Business Casual outfit",
+          "turns": 1,
+          "money": -60,
+          "outfit": "biz",
+          "effects": {
+            "happiness": 2
+          },
+          "result": "A blazer over a graphic tee. Professional, but make it ironic."
+        },
+        {
+          "id": "buy_power",
+          "label": "Buy a Corner Office Core outfit",
+          "turns": 1,
+          "money": -150,
+          "outfit": "power",
+          "effects": {
+            "happiness": 3
+          },
+          "result": "You look like someone who says 'let's circle back' and means it."
         },
         {
           "id": "shift",
@@ -501,5 +527,22 @@
         "happiness": 2
       }
     }
-  ]
+  ],
+  "outfits": {
+    "comfy": {
+      "name": "Comfy Era",
+      "detail": "hoodie and joggers",
+      "rank": 0
+    },
+    "biz": {
+      "name": "Business Casual",
+      "detail": "a blazer over a graphic tee",
+      "rank": 1
+    },
+    "power": {
+      "name": "Corner Office Core",
+      "detail": "a matching set that says 'I have a calendar'",
+      "rank": 2
+    }
+  }
 }

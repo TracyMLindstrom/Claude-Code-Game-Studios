@@ -14,6 +14,8 @@ export interface Rung {
   pay: number;
   /** Health change per shift on this rung (physical work). */
   health?: number;
+  /** The outfit id this rung's dress code needs (data outfits). */
+  dress?: string;
   needs?: { shifts?: number; education?: number; career?: number };
 }
 
@@ -40,6 +42,8 @@ export interface Action {
   apply?: string;
   /** Ask for a promotion at this job id. */
   promote?: string;
+  /** Buy this outfit id. */
+  outfit?: string;
   lottery?: { chance: number; prize: number };
   result: string;
   win_result?: string;
@@ -69,6 +73,8 @@ export interface Content {
   jobs: Record<string, Job>;
   stops: Stop[];
   weekend_recaps?: WeekendRecap[];
+  /** Outfits by id; a higher rank meets any lower dress code. */
+  outfits: Record<string, { name: string; detail: string; rank: number }>;
 }
 
 /** Every tuning value the rules read, from data/config.json. */
@@ -90,6 +96,7 @@ export interface Tuning {
   lowHealthThreshold: number;
   lowHealthPayCut: number;
   promotionCareerBonus: number;
+  outfitWeeks: number;
   goalRichTarget: number;
   goalBrainTarget: number;
 }
@@ -113,6 +120,9 @@ export interface State {
   at: string;
   ateThisWeek: boolean;
   job: HeldJob | null;
+  /** The outfit being worn, and the weeks before it goes out of style. */
+  outfit: string;
+  outfitWeeksLeft: number;
   over: boolean;
   won: boolean;
 }
@@ -157,7 +167,7 @@ export function tuningFrom(config: Record<string, unknown>): Tuning {
     hungerHealth: v('hunger_health'), hungerHappiness: v('hunger_happiness'),
     homeBonus: v('home_bonus'), crisisThreshold: v('crisis_threshold'),
     lowHealthThreshold: v('low_health_threshold'), lowHealthPayCut: v('low_health_pay_cut'),
-    promotionCareerBonus: v('promotion_career_bonus'),
+    promotionCareerBonus: v('promotion_career_bonus'), outfitWeeks: v('outfit_weeks'),
     goalRichTarget: v('goal_rich_target'), goalBrainTarget: v('goal_brain_target'),
   };
 }
@@ -181,7 +191,7 @@ export function newState(tuning: Tuning, goal: GoalId = 'rich'): State {
   return {
     week: 1, turnsLeft: tuning.turnsPerWeek, money: tuning.startMoney, debt: 0,
     stats: { career: 0, education: 0, health: tuning.startHealth, happiness: tuning.startHappiness, relationships: 40, influence: 5 },
-    goal, at: HOME, ateThisWeek: false, job: null, over: false, won: false,
+    goal, at: HOME, ateThisWeek: false, job: null, outfit: 'comfy', outfitWeeksLeft: 0, over: false, won: false,
   };
 }
 
@@ -222,12 +232,30 @@ export function preview(state: State, content: Content, tuning: Tuning, action: 
   return { money, effects };
 }
 
+/** Why the current outfit fails a dress code, or null when it passes. */
+export function dressBlocker(state: State, content: Content, dress?: string): string | null {
+  if (!dress) return null;
+  const need = content.outfits[dress], have = content.outfits[state.outfit];
+  return have.rank >= need.rank ? null : `Dress code: needs ${need.name} (Thrifty Mart)`;
+}
+
 /** Why an action can't be done now, or null when it can. */
 export function blocker(state: State, content: Content, tuning: Tuning, action: Action): string | null {
   if (state.over) return 'The game is over.';
   if (state.turnsLeft < action.turns) return `Needs ${action.turns} turn${action.turns === 1 ? '' : 's'}`;
   if (action.shift && state.job?.id !== action.shift) return `Needs a job here (apply at the Job Center)`;
+  if (action.shift && state.job) {
+    const dress = dressBlocker(state, content, content.jobs[state.job.id].rungs[state.job.rung].dress);
+    if (dress) return dress;
+  }
   if (action.apply && state.job?.id === action.apply) return 'You already work here';
+  if (action.apply) {
+    const dress = dressBlocker(state, content, content.jobs[action.apply].rungs[0].dress);
+    if (dress) return dress;
+  }
+  if (action.outfit && content.outfits[state.outfit].rank >= content.outfits[action.outfit].rank && state.outfitWeeksLeft > 0) {
+    return 'You already own something this nice';
+  }
   if (action.promote) {
     if (state.job?.id !== action.promote) return 'You need to work here first';
     const next = content.jobs[action.promote].rungs[state.job.rung + 1];
@@ -236,6 +264,8 @@ export function blocker(state: State, content: Content, tuning: Tuning, action: 
     if (n.shifts && state.job.shifts < n.shifts) return `Needs ${n.shifts} shifts worked (${state.job.shifts} so far)`;
     if (n.education && state.stats.education < n.education) return `Needs Education ${n.education}`;
     if (n.career && state.stats.career < n.career) return `Needs Career ${n.career}`;
+    const dress = dressBlocker(state, content, next.dress);
+    if (dress) return dress;
   }
   const { money } = preview(state, content, tuning, action);
   if (money < 0 && state.money < -money) return `Needs $${-money}`;
@@ -257,6 +287,10 @@ export function act(state: State, content: Content, tuning: Tuning, actionId: st
   if (action.shift && state.job) state.job.shifts += 1;
   if (action.apply) {
     state.job = { id: action.apply, rung: 0, shifts: 0 };
+  }
+  if (action.outfit) {
+    state.outfit = action.outfit;
+    state.outfitWeeksLeft = tuning.outfitWeeks;
   }
   if (action.promote && state.job) {
     state.job.rung += 1;
@@ -326,6 +360,16 @@ export function endWeek(state: State, tuning: Tuning, weekend?: WeekendRecap): W
     const fx = { health: tuning.homeBonus, happiness: tuning.homeBonus };
     applyEffects(state, fx);
     report.lines.push({ label: 'Rested at home', effects: fx });
+  }
+
+  // Fast fashion: a bought outfit goes out of style after a few weeks.
+  if (state.outfit !== 'comfy') {
+    state.outfitWeeksLeft -= 1;
+    if (state.outfitWeeksLeft <= 0) {
+      report.lines.push({ label: `Your ${state.outfit === 'biz' ? 'Business Casual' : 'Corner Office Core'} outfit went out of style. Back to your Comfy Era.` });
+      state.outfit = 'comfy';
+      state.outfitWeeksLeft = 0;
+    }
   }
 
   // Adulting fatigue.

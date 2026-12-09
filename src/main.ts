@@ -218,7 +218,9 @@ function renderHud(): void {
     chips.push(h('div', { class: `chip${goal ? ' goal' : ''}${crisis.includes(k) ? ' crisis' : ''}` }, STAT_NAMES[k], h('b', {}, String(state.stats[k]))));
   }
   chips.push(h('div', { class: 'chip' }, 'Job', h('b', { style: 'font-size:11px' }, state.job ? content.jobs[state.job.id].rungs[state.job.rung].title : 'None')));
-  for (const k of ['relationships', 'influence'] as StatKey[]) {
+  const fit = content.outfits[state.outfit];
+  chips.push(h('div', { class: 'chip', title: fit.detail }, 'Outfit', h('b', { style: 'font-size:11px' }, state.outfit === 'comfy' ? fit.name : `${fit.name} (${state.outfitWeeksLeft} wk)`)));
+  for (const k of ['relationships'] as StatKey[]) {
     chips.push(h('div', { class: 'chip soon', title: 'Coming soon' }, STAT_NAMES[k], h('b', {}, 'soon')));
   }
   const endBtn = h('button', { class: 'big', id: 'end-week' }, state.turnsLeft === 0 ? 'End week (no turns left)' : `End week (${state.turnsLeft} unused)`);
@@ -288,6 +290,7 @@ function actionButton(a: Action): HTMLButtonElement {
   if (a.shift && state.job?.id === a.shift && shiftPay(state, content, tuning) < content.jobs[a.shift].rungs[state.job.rung].pay) {
     tags.push(h('span', { class: 'tag down' }, 'Low health: pay cut'));
   }
+  if (a.outfit) tags.push(h('span', { class: 'tag' }, `In style for ${tuning.outfitWeeks} weeks`));
   if (a.lottery) tags.push(h('span', { class: 'tag' }, `${Math.round(a.lottery.chance * 100)}% chance of $${a.lottery.prize}`));
   if (a.feeds) tags.push(h('span', { class: 'tag up' }, state.ateThisWeek ? 'Fed this week ✓' : 'Counts as food'));
   const b = h('button', { class: 'action', 'data-action': a.id }, h('div', { class: 'label' }, label), h('div', { class: 'tags' }, ...tags));
