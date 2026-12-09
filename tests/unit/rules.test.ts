@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import config from '../../data/config.json';
 import stops from '../../data/board_stops.json';
 import {
-  HOME, act, blocker, crisisStats, endWeek, goalProgress, makeRng, newState, preview, stopById, travel, tuningFrom,
+  HOME, act, blocker, pickWeekend, crisisStats, endWeek, goalProgress, makeRng, newState, preview, stopById, travel, tuningFrom,
   type Content, type State,
 } from '../../src/game/rules';
 
@@ -195,5 +195,32 @@ describe('goalProgress', () => {
     const brain = newState(tuning, 'brain');
     brain.stats.education = 30;
     expect(goalProgress(brain, tuning)).toEqual({ value: 30, target: tuning.goalBrainTarget, met: false });
+  });
+});
+
+describe('weekend recap', () => {
+  it('applies its cost and effects when the next week starts', () => {
+    const s = at(HOME, { ateThisWeek: true, money: 200 });
+    const r = endWeek(s, tuning, { text: 'Brunch.', money: -40, effects: { happiness: 4 } });
+    expect(r.weekend?.money).toBe(-40);
+    expect(s.money).toBe(200 - tuning.rent - 40);
+  });
+
+  it('never takes money below zero', () => {
+    const s = at(HOME, { ateThisWeek: true, money: tuning.rent + 5 });
+    const r = endWeek(s, tuning, { text: 'Concert.', money: -45, effects: {} });
+    expect(r.weekend?.money).toBe(-5);
+    expect(s.money).toBe(0);
+  });
+
+  it('is skipped after the last week', () => {
+    const s = at(HOME, { ateThisWeek: true, week: tuning.weeksPerGame });
+    expect(endWeek(s, tuning, { text: 'x', money: -10, effects: {} }).weekend).toBeUndefined();
+  });
+
+  it('is picked from the data with the seeded random numbers', () => {
+    const a = pickWeekend(content, makeRng(3)), b = pickWeekend(content, makeRng(3));
+    expect(a).toBeDefined();
+    expect(a).toEqual(b);
   });
 });

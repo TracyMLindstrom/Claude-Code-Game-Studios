@@ -6,7 +6,7 @@ import './style.css';
 import config from '../data/config.json';
 import data from '../data/board_stops.json';
 import {
-  ACTIVE_STATS, act, blocker, crisisStats, endWeek, goalProgress, makeRng, netWorth, newState, preview, shiftPay,
+  ACTIVE_STATS, act, blocker, pickWeekend, crisisStats, endWeek, goalProgress, makeRng, netWorth, newState, preview, shiftPay,
   stopById, travel, tuningFrom, verdict, type Action, type Content, type GoalId, type StatKey, type State, type WeekReport,
 } from './game/rules';
 import { audioContext, install, params, seedFrom } from './hook';
@@ -308,7 +308,7 @@ function doAction(id: string): void {
 function onEndWeek(): void {
   if (moving) return;
   panelOpen = false; lastResult = null;
-  report = endWeek(state, tuning);
+  report = endWeek(state, tuning, pickWeekend(content, rng));
   tone(392, 0.1); tone(330, 0.14);
   renderSummary();
   show('summary');
@@ -324,6 +324,8 @@ function renderSummary(): void {
   summaryVeil.replaceChildren(h('div', { class: 'sheet', role: 'dialog', 'aria-label': 'Week summary' },
     h('h2', { class: 'retro', style: 'margin:0' }, `WEEK ${report.week} IS OVER`),
     h('ul', { class: 'summary-lines' }, ...report.lines.map(l => h('li', {}, l.label, h('div', { class: 'tags' }, ...effectTags(l.money ?? 0, l.effects ?? {}))))),
+    report.weekend ? h('div', { class: 'result', style: 'margin:0 0 10px' }, h('b', {}, 'Your weekend: '), report.weekend.text,
+      h('div', { class: 'tags' }, ...effectTags(report.weekend.money, report.weekend.effects))) : '',
     h('p', { style: 'margin:0 0 10px;font-size:14px' }, `Money now: ${money(state.money)}. ${GOALS[state.goal].name}: ${state.goal === 'rich' ? money(netWorth(state)) : state.stats.education} of ${state.goal === 'rich' ? money(tuning.goalRichTarget) : tuning.goalBrainTarget}.`),
     h('div', { class: 'row' }, next)));
 }

@@ -57,10 +57,18 @@ export interface Stop {
   actions: Action[];
 }
 
+/** A short, funny recap of the player's weekend, shown when a new week starts. */
+export interface WeekendRecap {
+  text: string;
+  money: number;
+  effects: Partial<Record<StatKey, number>>;
+}
+
 /** Everything the rules read from data/board_stops.json. */
 export interface Content {
   jobs: Record<string, Job>;
   stops: Stop[];
+  weekend_recaps?: WeekendRecap[];
 }
 
 /** Every tuning value the rules read, from data/config.json. */
@@ -122,6 +130,8 @@ export interface Outcome {
 /** What the end of a week did, for the summary screen. */
 export interface WeekReport {
   week: number;
+  /** The weekend before the next week, when there is a next week. */
+  weekend?: { text: string; money: number; effects: Partial<Record<StatKey, number>> };
   lines: { label: string; money?: number; effects?: Partial<Record<StatKey, number>> }[];
   over: boolean;
   won: boolean;
@@ -281,8 +291,11 @@ export function crisisStats(state: State, tuning: Tuning): StatKey[] {
   return CRISIS_STATS.filter(k => state.stats[k] < tuning.crisisThreshold);
 }
 
-/** Ends the week: rent, food, home bonus, drains, then the next week or the end of the game. */
-export function endWeek(state: State, tuning: Tuning): WeekReport {
+/**
+ * Ends the week: rent, food, home bonus, drains, then the weekend recap and the
+ * next week, or the end of the game. The recap's cost never takes money below zero.
+ */
+export function endWeek(state: State, tuning: Tuning, weekend?: WeekendRecap): WeekReport {
   const report: WeekReport = { week: state.week, lines: [], over: false, won: false };
   if (state.over) { report.over = true; report.won = state.won; return report; }
 
@@ -326,6 +339,12 @@ export function endWeek(state: State, tuning: Tuning): WeekReport {
     report.over = true;
     report.won = state.won;
   } else {
+    if (weekend) {
+      const cost = weekend.money < 0 ? -Math.min(-weekend.money, state.money) : weekend.money;
+      state.money += cost;
+      applyEffects(state, weekend.effects);
+      report.weekend = { text: weekend.text, money: cost, effects: weekend.effects };
+    }
     state.week += 1;
     state.turnsLeft = tuning.turnsPerWeek;
     state.ateThisWeek = false;
@@ -355,6 +374,12 @@ export function verdict(state: State, tuning: Tuning): string[] {
   if (state.stats.happiness < 40) lines.push('Happiness is low, but your coping mechanisms have never been more efficient.');
   else if (state.stats.happiness > 75) lines.push('You are, against all odds, kind of thriving.');
   return lines.filter(Boolean);
+}
+
+/** Picks this weekend's recap with the game's seeded random numbers. */
+export function pickWeekend(content: Content, rng: () => number): WeekendRecap | undefined {
+  const list = content.weekend_recaps ?? [];
+  return list.length ? list[Math.floor(rng() * list.length)] : undefined;
 }
 
 /** Formats dollars with the sign in front: -$350. */

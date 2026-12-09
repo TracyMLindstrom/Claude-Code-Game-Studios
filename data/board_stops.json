@@ -401,5 +401,105 @@
     "lot:Love.exe",
     "gym"
   ],
-  "_doc": "Prototype stops and actions. Schema: src/game/rules.ts (Content, Stop, Action, Job). turns = turns spent; money = dollars (+ earned, - spent); effects = 0-100 stat changes; board = 16 slots clockwise from top-left, 'lot:' = coming soon. Values tuned in production/prototype-scope.md playtests."
+  "_doc": "Prototype stops and actions. Schema: src/game/rules.ts (Content, Stop, Action, Job). turns = turns spent; money = dollars (+ earned, - spent); effects = 0-100 stat changes; board = 16 slots clockwise from top-left, 'lot:' = coming soon. Values tuned in production/prototype-scope.md playtests.",
+  "weekend_recaps": [
+    {
+      "text": "You spent Saturday \"fixing your sleep schedule\" by staying up until 4 a.m. watching tours of apartments you can't afford. Late-night tacos were involved.",
+      "money": -18,
+      "effects": {
+        "happiness": 2
+      }
+    },
+    {
+      "text": "A friend invited you to a \"casual brunch.\" It was bottomless. So, now, is the hole in your budget.",
+      "money": -42,
+      "effects": {
+        "happiness": 4
+      }
+    },
+    {
+      "text": "You went to the farmers market, bought one artisanal pickle, and posted about it twice.",
+      "money": -9,
+      "effects": {
+        "happiness": 2
+      }
+    },
+    {
+      "text": "You stayed in, which was free, right up until you added a 1 a.m. \"self-care\" haul to your cart.",
+      "money": -35,
+      "effects": {
+        "happiness": 3
+      }
+    },
+    {
+      "text": "The group chat planned a weekend trip. The trip didn't happen. The payment requests did.",
+      "money": -25,
+      "effects": {}
+    },
+    {
+      "text": "You did absolutely nothing all weekend, and honestly? Iconic.",
+      "money": 0,
+      "effects": {
+        "happiness": 3
+      }
+    },
+    {
+      "text": "Your phone screen cracked during a very ambitious selfie. The repair kiosk had a \"weekend rate.\"",
+      "money": -40,
+      "effects": {
+        "happiness": -2
+      }
+    },
+    {
+      "text": "You helped a friend move. You were paid in pizza and a vague sense of obligation.",
+      "money": 0,
+      "effects": {
+        "health": -2,
+        "happiness": 2
+      }
+    },
+    {
+      "text": "The concert ticket was $22. The \"convenience fee\" was $23. The concert was great, though.",
+      "money": -45,
+      "effects": {
+        "happiness": 5
+      }
+    },
+    {
+      "text": "You found $10 in an old jacket. Best weekend of your life.",
+      "money": 10,
+      "effects": {
+        "happiness": 3
+      }
+    },
+    {
+      "text": "You signed up for a free trial and forgot to cancel. It is no longer free.",
+      "money": -15,
+      "effects": {
+        "happiness": -1
+      }
+    },
+    {
+      "text": "You thrifted a vintage jacket that \"has a story.\" The story is mildew.",
+      "money": -12,
+      "effects": {
+        "happiness": 1
+      }
+    },
+    {
+      "text": "Rainy weekend. You sorted your apps into color-coded folders and called it productivity.",
+      "money": 0,
+      "effects": {
+        "happiness": 1
+      }
+    },
+    {
+      "text": "You went on a hike to \"touch grass.\" You touched grass. It was fine.",
+      "money": -6,
+      "effects": {
+        "health": 3,
+        "happiness": 2
+      }
+    }
+  ]
 }
