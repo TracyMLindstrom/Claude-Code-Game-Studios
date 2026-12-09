@@ -7,7 +7,7 @@ import config from '../data/config.json';
 import data from '../data/board_stops.json';
 import {
   ACTIVE_STATS, applyPerk, act, actionsAt, weeksToRent, pickTheft, rollHiring, isHiring, rivalWeek, rivalProgress, advanceMarket, currentEvent, portfolioValue, startMarket, rentNow, marketRent, pickSurprise, type MarketEvent, type MarketReport, type Rung, type Perk, blocker, degreeUnlocked, pickWeekend, crisisStats, endWeek, goalProgress, makeRng, netWorth, newState, preview, hourlyWage, payday,
-  stopById, travel, travelCost, tuningFrom, verdict, currentMatch, sparkHearts, type Match, type Action, type Content, GOAL_KEYS, defaultTargets, type GoalKey, type Targets, type StatKey, type State, type WeekReport,
+  stopById, travel, travelCost, tuningFrom, verdict, lifeReview, continueLife, currentMatch, sparkHearts, type Match, type Action, type Content, GOAL_KEYS, defaultTargets, type GoalKey, type Targets, type StatKey, type State, type WeekReport,
 } from './game/rules';
 import { audioContext, install, params, seedFrom } from './hook';
 import { drawStorefront } from './storefront';
@@ -342,6 +342,15 @@ function matchCard(m: Match): HTMLElement {
 
 function renderHud(): void {
   stopEls.forEach(el => el.classList.toggle('here', el.dataset.stop === state.at));
+  // Every building shows what the drive there costs from where you are, before you commit.
+  stopEls.forEach(el => {
+    el.querySelector('.trip')?.remove();
+    const id = el.dataset.stop!;
+    if (id === state.at || state.over) return;
+    const cost = travelCost(content.board, state.at, id, tuning.slotsPerTurn);
+    el.append(h('i', { class: `trip${cost > 1 ? ' far' : ''}${cost > state.turnsLeft ? ' cant' : ''}`, 'data-testid': 'trip', 'aria-hidden': 'true' }, `⏱${cost}`));
+    el.setAttribute('aria-label', `${stopById(content, id).name}, ${cost} turn${cost === 1 ? '' : 's'} away`);
+  });
   // The board shows only what a person would glance at: goal, cash, time. Scores live on the Stats page.
   const c = me();
   heroEl = c ? sprite(48, 48, ctx => drawPortrait(ctx, c, mood), 'hero') : null;
@@ -1024,18 +1033,29 @@ function podium(): HTMLElement {
     h('p', { class: 'pod-quote' }, youWin ? `${rival.name}: ${rival.sore_loser}` : `${rival.name}: ${rival.smug_winner}`));
 }
 
+/** The end of a chapter: a satirical quarterly performance review of your life, then keep going or start over. */
 function renderEnd(): void {
-  const again = h('button', { class: 'big', id: 'again', style: 'flex:none;width:min(360px,100%)' }, 'Live another life');
+  const rv = lifeReview(state, content, tuning);
+  const cont = h('button', { class: 'big', id: 'continue-life', style: 'flex:none;width:min(360px,100%)' }, 'Continue your life');
+  cont.addEventListener('click', () => {
+    continueLife(state, tuning);
+    rollHiring(state, content, rng);
+    report = null; lastResult = null;
+    show('board'); placeCar(slotOf(state.at), false); renderHud();
+    flashTicker(`CHAPTER ${state.chapter}: The economy has not improved.`);
+  });
+  const again = h('button', { class: 'big alt', id: 'again', style: 'flex:none;width:min(360px,100%)' }, 'Start a new life');
   again.addEventListener('click', () => { renderSetup(); show('setup'); });
   endEl.replaceChildren(
-    podium(),
-    h('h1', { class: 'retro' }, state.won ? 'YOU MADE IT' : 'LIFE REVIEW'),
-    h('div', { style: 'font-weight:700' }, state.won ? 'Every goal reached' : 'Not every goal reached'),
-    h('div', { class: 'verdict' }, ...verdict(state, tuning).map(t => h('p', {}, t))),
-    h('div', { class: 'stats' },
-      h('div', { class: 'chip' }, 'Money', h('b', {}, money(state.money))),
-      ...ACTIVE_STATS.map(k => h('div', { class: 'chip' }, STAT_NAMES[k], h('b', {}, String(state.stats[k]))))),
-    again);
+    h('div', { class: 'review', 'data-testid': 'life-review' },
+      h('div', { class: 'review-kicker retro' }, `FAST FORWARD · QUARTERLY LIFE REVIEW · CHAPTER ${state.chapter}`),
+      h('h1', { class: 'retro' }, state.won ? 'Goals: met. Somehow.' : "Congratulations. You're a Person."),
+      h('p', { class: 'review-sub' }, `${tuning.weeksPerGame} weeks of questionable financial and personal decisions.`),
+      h('div', { class: 'review-grades' }, ...rv.grades.map(g => h('div', { class: 'review-row' }, h('span', {}, g.label), h('b', {}, g.text)))),
+      h('div', { class: 'review-award' }, h('div', { class: 'review-trophy' }, '🏆'), h('b', {}, rv.award.title), h('p', {}, rv.award.why)),
+      h('div', { class: 'review-traits' }, h('span', {}, 'Your personality this chapter:'), ...rv.traits.map(t => h('i', {}, t))),
+      h('div', { class: 'verdict' }, ...verdict(state, tuning).map(t => h('p', {}, t)))),
+    cont, again);
 }
 
 // ---- Hook for the checks ---------------------------------------------------------------

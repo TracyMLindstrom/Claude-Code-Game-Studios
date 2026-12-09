@@ -2578,5 +2578,194 @@
     "lonely_happiness": 3,
     "partner_split": 15
   },
-  "_pay_doc": "Job pay is an hourly wage. One Work is one turn of work_hours_per_turn hours (data/config.json). The day's pay lands when you leave work. needs.shifts counts turns worked."
+  "_pay_doc": "Job pay is an hourly wage. One Work is one turn of work_hours_per_turn hours (data/config.json). The day's pay lands when you leave work. needs.shifts counts turns worked.",
+  "_review_doc": "Quarterly Life Review (end of each 12-week chapter). Tiers are checked high to low; awards and traits are picked in rules.ts lifeReview() from what you did.",
+  "review": {
+    "grades": {
+      "wealth": [
+        {
+          "min": 3000,
+          "text": "Accidentally rich"
+        },
+        {
+          "min": 1000,
+          "text": "Comfortably anxious"
+        },
+        {
+          "min": 200,
+          "text": "Financially adjacent"
+        },
+        {
+          "min": 0,
+          "text": "One flat tire from chaos"
+        },
+        {
+          "min": -100000,
+          "text": "In the red, emotionally and literally"
+        }
+      ],
+      "career": [
+        {
+          "min": 50,
+          "text": "Corner office energy"
+        },
+        {
+          "min": 25,
+          "text": "Middle management material"
+        },
+        {
+          "min": 8,
+          "text": "Employed, technically"
+        },
+        {
+          "min": 0,
+          "text": "Open to opportunities"
+        }
+      ],
+      "education": [
+        {
+          "min": 50,
+          "text": "Insufferable at trivia"
+        },
+        {
+          "min": 20,
+          "text": "Student loan enthusiast"
+        },
+        {
+          "min": 5,
+          "text": "Watched a documentary once"
+        },
+        {
+          "min": 0,
+          "text": "Street smart, allegedly"
+        }
+      ],
+      "happiness": [
+        {
+          "min": 75,
+          "text": "Suspiciously content"
+        },
+        {
+          "min": 50,
+          "text": "Mostly vibing"
+        },
+        {
+          "min": 30,
+          "text": "Intermittently available"
+        },
+        {
+          "min": 0,
+          "text": "Running on iced coffee"
+        }
+      ],
+      "health": [
+        {
+          "min": 75,
+          "text": "Annoyingly well-rested"
+        },
+        {
+          "min": 50,
+          "text": "Functional"
+        },
+        {
+          "min": 30,
+          "text": "Subscription pending"
+        },
+        {
+          "min": 0,
+          "text": "Held together by snacks"
+        }
+      ],
+      "love": [
+        {
+          "min": 75,
+          "text": "Group chat MVP"
+        },
+        {
+          "min": 50,
+          "text": "Has a +1"
+        },
+        {
+          "min": 25,
+          "text": "Read receipts enabled"
+        },
+        {
+          "min": 0,
+          "text": "In a long-term relationship with your phone"
+        }
+      ],
+      "clout": [
+        {
+          "min": 60,
+          "text": "Brands know your name"
+        },
+        {
+          "min": 30,
+          "text": "Mid-tier micro-influencer"
+        },
+        {
+          "min": 10,
+          "text": "14 people and a bot"
+        },
+        {
+          "min": 0,
+          "text": "Lurker"
+        }
+      ]
+    },
+    "awards": {
+      "wellness": {
+        "title": "The Suspiciously Well-Adjusted Award",
+        "why": "For staying healthy and happy in this economy. Nobody trusts you."
+      },
+      "soft_launch": {
+        "title": "The Hard Launch Award",
+        "why": "For making it official. Your shared calendar is color-coded."
+      },
+      "situationship": {
+        "title": "The Serial Situationship Award",
+        "why": "For a dating history that reads like a group chat recap."
+      },
+      "blue_check": {
+        "title": "The Blue Check Energy Award",
+        "why": "For becoming someone strangers screenshot."
+      },
+      "diploma": {
+        "title": "The Framed Debt Award",
+        "why": "For earning a diploma and the loan payments to match."
+      },
+      "grind": {
+        "title": "Employee of the Quarter (Unpaid Title)",
+        "why": "For working so much the time clock knows your birthday."
+      },
+      "emergency_fund": {
+        "title": "The Emergency Fund Survivor Award",
+        "why": "For saving money on purpose, like some kind of adult."
+      },
+      "illusion": {
+        "title": "The Illusion of Progress Award",
+        "why": "For buying the lifestyle before affording it."
+      },
+      "burnout": {
+        "title": "The Burnout Speedrun Award",
+        "why": "For treating your body like a rental car."
+      },
+      "participation": {
+        "title": "The Participation Trophy (Digital)",
+        "why": "For showing up. Twelve whole weeks of showing up."
+      }
+    },
+    "traits": {
+      "ambitious": "Ambitious",
+      "overextended": "Overextended",
+      "online": "Chronically online",
+      "romantic": "Hopeful romantic",
+      "scholarly": "Studious-ish",
+      "thrifty": "Coupon-curious",
+      "in_debt": "Credit-dependent",
+      "rested": "Well-rested",
+      "lonely": "Emotionally unavailable",
+      "mysterious": "Mysterious"
+    }
+  }
 }

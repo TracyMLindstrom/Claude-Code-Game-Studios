@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import config from '../../data/config.json';
 import stops from '../../data/board_stops.json';
 import {
-  HOME, act, actionsAt, payday, hourlyWage, rentNow, pickSurprise, advanceMarket, blocker, netWorth, pickWeekend, startMarket, crisisStats, endWeek, goalProgress, goalScores, pickTheft, rollHiring, isHiring, rivalWeek, rivalProgress, marketRent, makeRng, newState, preview, stopById, travel, travelCost, applyPerk, tuningFrom,
+  HOME, act, actionsAt, payday, hourlyWage, lifeReview, continueLife, rentNow, pickSurprise, advanceMarket, blocker, netWorth, pickWeekend, startMarket, crisisStats, endWeek, goalProgress, goalScores, pickTheft, rollHiring, isHiring, rivalWeek, rivalProgress, marketRent, makeRng, newState, preview, stopById, travel, travelCost, applyPerk, tuningFrom,
   type Content, type State,
 } from '../../src/game/rules';
 
@@ -269,6 +269,35 @@ describe("Don't care goals", () => {
   it('with every goal at 0, all goals count again', () => {
     const s = at(HOME, { goal: { wealth: 0, happiness: 0, education: 0, career: 0, love: 0, clout: 0 } });
     expect(goalProgress(s, tuning).met).toBe(true);
+  });
+});
+
+describe('Quarterly Life Review', () => {
+  it('grades every part of life and always has an award and a trait', () => {
+    const rv = lifeReview(newState(tuning), content, tuning);
+    expect(rv.grades.map(g => g.label)).toEqual(['Wealth', 'Career', 'Education', 'Happiness', 'Health', 'Love', 'Clout']);
+    expect(rv.award.title).toBeTruthy();
+    expect(rv.traits.length).toBeGreaterThan(0);
+  });
+
+  it('awards come from what you actually did', () => {
+    const s = newState(tuning);
+    s.romance = { match: 'kai', spark: 60, status: 'committed', sawThisWeek: false, exes: [] };
+    expect(lifeReview(s, content, tuning).award).toEqual(content.review!.awards.soft_launch);
+    const grinder = newState(tuning);
+    grinder.experience = 80; grinder.stats.health = 50;
+    expect(lifeReview(grinder, content, tuning).award).toEqual(content.review!.awards.grind);
+  });
+
+  it('continuing starts the next chapter and keeps everything you built', () => {
+    const s = at(HOME, { week: tuning.weeksPerGame, ateThisWeek: true, money: 900 });
+    s.diplomas = ['cert'];
+    endWeek(s, tuning);
+    expect(s.over).toBe(true);
+    continueLife(s, tuning);
+    expect(s).toMatchObject({ chapter: 2, week: 1, over: false, diplomas: ['cert'] });
+    expect(s.turnsLeft).toBe(tuning.turnsPerWeek);
+    expect(s.money).toBeGreaterThan(0);
   });
 });
 

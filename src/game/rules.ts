@@ -138,6 +138,15 @@ export interface SocialTuning {
   partner_split: number;
 }
 
+/** Grade tiers: the first entry whose `min` the score reaches wins (list them high to low). */
+export type Tiers = { min: number; text: string }[];
+/** The Quarterly Life Review's words. Which award and traits apply is decided in code from what you did. */
+export interface ReviewText {
+  grades: Record<'wealth' | 'career' | 'education' | 'happiness' | 'health' | 'love' | 'clout', Tiers>;
+  awards: Record<string, { title: string; why: string }>;
+  traits: Record<string, string>;
+}
+
 /** A stop on the board. */
 export interface Stop {
   id: string;
@@ -263,6 +272,8 @@ export interface Content {
   /** People you can match with at Love.exe, and how dating behaves. */
   matches?: Match[];
   dating?: DatingTuning;
+  /** The Quarterly Life Review's words: grade tiers per category, awards and traits (data "review"). */
+  review?: ReviewText;
   /** What Love and Clout do for you each week (data "social"). */
   social?: SocialTuning;
   /** Playable characters picked at the start (portrait and walker palettes; cosmetic). */
@@ -338,6 +349,8 @@ export interface HeldJob {
 export interface State {
   /** Your love life at Love.exe. */
   romance: Romance;
+  /** Which 12-week chapter of this life you're in (1 for the first). */
+  chapter: number;
   /** Hours worked and pay earned today, paid out when you leave work. */
   today: { hours: number; pay: number };
   week: number;
@@ -520,7 +533,7 @@ export function applyPerk(state: State, perk?: Perk): State {
 export function newState(tuning: Tuning, goal: Targets = defaultTargets(tuning)): State {
   return {
     romance: { match: null, spark: 0, status: 'single', sawThisWeek: false, exes: [] },
-    today: { hours: 0, pay: 0 },
+    today: { hours: 0, pay: 0 }, chapter: 1,
     week: 1, turnsLeft: tuning.turnsPerWeek, money: tuning.startMoney, debt: 0,
     stats: { career: 0, education: 0, health: tuning.startHealth, happiness: tuning.startHappiness, relationships: 40, influence: 5 },
     goal, at: HOME, ateThisWeek: false, pantry: 0, job: null, outfit: 'comfy', outfitWeeksLeft: tuning.outfitWeeks, classes: {}, experience: 0, enrolled: [], diplomas: [], loan: 0, prices: {}, shares: {}, event: null, nextEvent: null, paperWeek: 0, eventWeeks: {}, priceLevel: 1, rentDip: 1, rentDipWeeks: 0, hiring: {}, rival: { scores: { wealth: Math.round(tuning.startMoney / tuning.wealthPerPoint), happiness: tuning.startHappiness, education: 0, career: 0, love: 40, clout: 5 }, line: '' }, home: HOME, rent: tuning.rent, homeBonus: tuning.homeBonus, items: [], extension: false, extensionUsed: false, tickets: 0, pendingWinnings: 0, savings: 0, bankLoan: 0, bonusTurns: 0, weeklyFx: {}, over: false, won: false,
@@ -1266,6 +1279,67 @@ export function verdict(state: State, tuning: Tuning): string[] {
   if (state.stats.happiness < 40) lines.push('Happiness is low, but your coping mechanisms have never been more efficient.');
   else if (state.stats.happiness > 75) lines.push('You are, against all odds, kind of thriving.');
   return lines.filter(Boolean);
+}
+
+/** The Quarterly Life Review, built from what you actually did this chapter. */
+export interface LifeReview {
+  grades: { label: string; text: string }[];
+  award: { title: string; why: string };
+  traits: string[];
+}
+
+/** Grades each part of your life, picks the award you earned and three words for your chapter. */
+export function lifeReview(state: State, content: Content, tuning: Tuning): LifeReview {
+  const r = content.review!;
+  const st = state.stats, nw = netWorth(state);
+  const tier = (t: Tiers, v: number): string => (t.find(x => v >= x.min) ?? t[t.length - 1]).text;
+  const grades = [
+    { label: 'Wealth', text: tier(r.grades.wealth, nw) },
+    { label: 'Career', text: tier(r.grades.career, st.career) },
+    { label: 'Education', text: tier(r.grades.education, st.education) },
+    { label: 'Happiness', text: tier(r.grades.happiness, st.happiness) },
+    { label: 'Health', text: tier(r.grades.health, st.health) },
+    { label: 'Love', text: tier(r.grades.love, st.relationships) },
+    { label: 'Clout', text: tier(r.grades.clout, st.influence) },
+  ];
+  // Earned awards, most specific first: the first that fits is yours.
+  const owes = state.debt + state.bankLoan + state.loan;
+  const checks: [string, boolean][] = [
+    ['wellness', st.health >= 75 && st.happiness >= 75],
+    ['soft_launch', state.romance.status === 'committed'],
+    ['situationship', state.romance.exes.length >= 2],
+    ['blue_check', st.influence >= 50],
+    ['diploma', state.diplomas.length > 0 && state.loan > 0],
+    ['grind', state.experience >= 60],
+    ['emergency_fund', state.savings >= 500],
+    ['illusion', owes > 0 && state.items.length > 0],
+    ['burnout', st.health < 30],
+  ];
+  const id = checks.find(([, ok]) => ok)?.[0] ?? 'participation';
+  const traitChecks: [string, boolean][] = [
+    ['ambitious', !!state.job && state.job.rung > 0],
+    ['overextended', state.experience >= 50 || st.health < 40],
+    ['online', st.influence >= 30],
+    ['romantic', state.romance.match !== null || state.romance.exes.length > 0],
+    ['scholarly', state.diplomas.length > 0 || st.education >= 30],
+    ['thrifty', state.savings >= 200],
+    ['in_debt', owes > 0],
+    ['rested', st.health >= 70],
+    ['lonely', st.relationships < 25],
+  ];
+  const traits = traitChecks.filter(([, ok]) => ok).map(([k]) => r.traits[k]).slice(0, 3);
+  if (!traits.length) traits.push(r.traits.mysterious);
+  return { grades, award: r.awards[id], traits };
+}
+
+/** Starts the next 12-week chapter of the same life: everything you built carries over. */
+export function continueLife(state: State, tuning: Tuning): void {
+  state.chapter += 1;
+  state.week = 1;
+  state.over = false;
+  state.won = false;
+  state.turnsLeft = tuning.turnsPerWeek + state.bonusTurns;
+  state.at = state.home;
 }
 
 /** Maybe picks a surprise bill for the coming week; low Health makes a medical one likelier. */

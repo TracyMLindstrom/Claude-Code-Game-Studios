@@ -489,3 +489,28 @@ html, body { background: var(--night); }
 .love-pair { align-items: center; margin-top: 14px; }
 .love-heart { font-size: 40px; color: #ff3d8b; animation: love-beat 0.8s ease-in-out infinite; }
 @keyframes love-beat { 50% { transform: scale(1.25); } }
+
+/* Trip cost badge on each building: what the drive there costs from where you are. */
+.stop .trip { position: absolute; top: 2px; left: 50%; transform: translateX(-50%); z-index: 3; font-style: normal; font-size: clamp(8px, calc(var(--cell) * 0.12), 11px); font-weight: 800;
+  background: var(--ink); color: #fff; border-radius: 6px; padding: 0 4px; line-height: 1.4; pointer-events: none; }
+.stop .trip.far { background: #b4202a; }
+.stop .trip.cant { background: #555; color: #bbb; text-decoration: line-through; }
+
+/* Quarterly Life Review: a performance review of your life, on paper. */
+.review { width: min(380px, 100%); background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 8px; padding: 14px; text-align: left; box-shadow: 4px 4px 0 var(--ink); }
+.review-kicker { font-size: 10px; letter-spacing: 0.08em; color: #8a3b7a; }
+.review h1 { font-size: 22px !important; color: var(--ink) !important; text-shadow: none !important; margin: 6px 0 2px !important; }
+.review-sub { margin: 0 0 10px; font-size: 13px; opacity: 0.75; }
+.review-grades { display: flex; flex-direction: column; border-top: 2px solid var(--ink); }
+.review-row { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px dashed #c9b8a0; font-size: 14px; }
+.review-row b { text-align: right; }
+.review-award { margin-top: 12px; background: #fff4c2; border: 2px solid var(--ink); border-radius: 6px; padding: 10px; text-align: center; }
+.review-trophy { font-size: 28px; }
+.review-award p { margin: 4px 0 0; font-size: 13px; }
+.review-traits { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; }
+.review-traits i { font-style: normal; font-weight: 700; background: #ffd1e6; border: 2px solid var(--ink); border-radius: 12px; padding: 1px 8px; }
+.review .verdict { margin-top: 10px; }
+.review .verdict p { font-size: 13px; }
+/* The clock is the game's central resource: bigger, and the number reads at a glance. */
+.big-clock .clock { width: calc(var(--cell) * 1.02); height: calc(var(--cell) * 1.02); }
+.big-clock .turns { font-size: clamp(28px, calc(var(--cell) * 0.5), 52px); }
