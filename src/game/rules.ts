@@ -6,9 +6,9 @@
 export type StatKey = 'career' | 'education' | 'health' | 'happiness' | 'relationships' | 'influence';
 
 /** The two goals the prototype offers. */
-/** The four life goals the player sets with sliders at the start, like the classic genre. */
-export type GoalKey = 'wealth' | 'happiness' | 'education' | 'career';
-export const GOAL_KEYS: GoalKey[] = ['wealth', 'happiness', 'education', 'career'];
+/** The six life goals the player sets with sliders at the start: the classic four, plus Love and Clout (Tracy, 12-09). */
+export type GoalKey = 'wealth' | 'happiness' | 'education' | 'career' | 'love' | 'clout';
+export const GOAL_KEYS: GoalKey[] = ['wealth', 'happiness', 'education', 'career', 'love', 'clout'];
 /** The player's targets, 10 to 100 each. Wealth points are net worth divided by `wealthPerPoint`. */
 export type Targets = Record<GoalKey, number>;
 
@@ -321,6 +321,8 @@ export interface Tuning {
   outfitWeeks: number;
   /** Each goal slider starts here. */
   goalDefault: number;
+  /** Starting slider values for Love and Clout, which start at different places than the others. */
+  loveGoalDefault: number; cloutGoalDefault: number;
   /** Dollars of net worth per wealth point. */
   wealthPerPoint: number;
 }
@@ -470,7 +472,7 @@ export function tuningFrom(config: Record<string, unknown>): Tuning {
     homeBonus: v('home_bonus'), crisisThreshold: v('crisis_threshold'),
     lowHealthThreshold: v('low_health_threshold'), lowHealthPayCut: v('low_health_pay_cut'),
     promotionCareerBonus: v('promotion_career_bonus'), outfitWeeks: v('outfit_weeks'),
-    goalDefault: v('goal_default'), wealthPerPoint: v('wealth_per_point'),
+    goalDefault: v('goal_default'), loveGoalDefault: v('goal_default_love'), cloutGoalDefault: v('goal_default_clout'), wealthPerPoint: v('wealth_per_point'),
   };
 }
 
@@ -491,7 +493,7 @@ export function makeRng(seed: number): () => number {
 /** A new game's state. */
 /** Every slider at its starting value. */
 export function defaultTargets(tuning: Tuning): Targets {
-  return { wealth: tuning.goalDefault, happiness: tuning.goalDefault, education: tuning.goalDefault, career: tuning.goalDefault };
+  return { wealth: tuning.goalDefault, happiness: tuning.goalDefault, education: tuning.goalDefault, career: tuning.goalDefault, love: tuning.loveGoalDefault, clout: tuning.cloutGoalDefault };
 }
 
 /** A character's starting trade-off: what they begin the game with, good and bad. */
@@ -521,7 +523,7 @@ export function newState(tuning: Tuning, goal: Targets = defaultTargets(tuning))
     today: { hours: 0, pay: 0 },
     week: 1, turnsLeft: tuning.turnsPerWeek, money: tuning.startMoney, debt: 0,
     stats: { career: 0, education: 0, health: tuning.startHealth, happiness: tuning.startHappiness, relationships: 40, influence: 5 },
-    goal, at: HOME, ateThisWeek: false, pantry: 0, job: null, outfit: 'comfy', outfitWeeksLeft: tuning.outfitWeeks, classes: {}, experience: 0, enrolled: [], diplomas: [], loan: 0, prices: {}, shares: {}, event: null, nextEvent: null, paperWeek: 0, eventWeeks: {}, priceLevel: 1, rentDip: 1, rentDipWeeks: 0, hiring: {}, rival: { scores: { wealth: Math.round(tuning.startMoney / tuning.wealthPerPoint), happiness: tuning.startHappiness, education: 0, career: 0 }, line: '' }, home: HOME, rent: tuning.rent, homeBonus: tuning.homeBonus, items: [], extension: false, extensionUsed: false, tickets: 0, pendingWinnings: 0, savings: 0, bankLoan: 0, bonusTurns: 0, weeklyFx: {}, over: false, won: false,
+    goal, at: HOME, ateThisWeek: false, pantry: 0, job: null, outfit: 'comfy', outfitWeeksLeft: tuning.outfitWeeks, classes: {}, experience: 0, enrolled: [], diplomas: [], loan: 0, prices: {}, shares: {}, event: null, nextEvent: null, paperWeek: 0, eventWeeks: {}, priceLevel: 1, rentDip: 1, rentDipWeeks: 0, hiring: {}, rival: { scores: { wealth: Math.round(tuning.startMoney / tuning.wealthPerPoint), happiness: tuning.startHappiness, education: 0, career: 0, love: 40, clout: 5 }, line: '' }, home: HOME, rent: tuning.rent, homeBonus: tuning.homeBonus, items: [], extension: false, extensionUsed: false, tickets: 0, pendingWinnings: 0, savings: 0, bankLoan: 0, bonusTurns: 0, weeklyFx: {}, over: false, won: false,
   };
 }
 
@@ -924,7 +926,7 @@ export function netWorth(state: State): number {
 /** Where each goal stands, 0 to 100: wealth from net worth, the rest from the stats. */
 export function goalScores(state: State, tuning: Tuning): Targets {
   const wealth = Math.max(0, Math.min(100, Math.round(netWorth(state) / tuning.wealthPerPoint)));
-  return { wealth, happiness: state.stats.happiness, education: state.stats.education, career: state.stats.career };
+  return { wealth, happiness: state.stats.happiness, education: state.stats.education, career: state.stats.career, love: state.stats.relationships, clout: state.stats.influence };
 }
 
 /**
@@ -1210,6 +1212,8 @@ export function rivalWeek(state: State, content: Content, rng: () => number): st
   s.education = clamp(s.education + Math.floor(rng() * 6));
   s.career = clamp(s.career + 1 + Math.floor(rng() * 5));
   s.happiness = clamp(s.happiness + Math.floor(rng() * 7) - 3);
+  s.love = clamp(s.love + Math.floor(rng() * 5) - 1);
+  s.clout = clamp(s.clout + Math.floor(rng() * 5));
   const lines = content.rival?.week_lines ?? [];
   state.rival.line = lines.length ? lines[Math.floor(rng() * lines.length)] : '';
   return state.rival.line;
@@ -1236,6 +1240,8 @@ export function verdict(state: State, tuning: Tuning): string[] {
       happiness: 'Happiness fell short. You have a lot of saved self-care videos.',
       education: 'Education fell short. You have a Totally Real Certificate of Participation.',
       career: 'Career fell short. Your LinkedIn headline now says "Open to Opportunities."',
+      love: 'Love fell short. Your closest relationship is with your delivery driver.',
+      clout: 'Clout fell short. Your last post got four likes, two of them from bots.',
     };
     for (const k of short) lines.push(words[k]);
   } else {

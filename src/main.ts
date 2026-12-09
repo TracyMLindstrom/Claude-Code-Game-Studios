@@ -26,6 +26,8 @@ const GOAL_NAMES: Record<GoalKey, { name: string; low: string; high: string }> =
   happiness: { name: 'Happiness', low: 'Coping', high: 'Glowing' },
   education: { name: 'Education', low: 'Street smart', high: 'Insufferable' },
   career: { name: 'Career', low: 'A job', high: 'Corner office' },
+  love: { name: 'Love', low: 'A plant', high: 'Soulmate' },
+  clout: { name: 'Clout', low: 'Lurker', high: 'Blue check' },
 };
 
 // ---- State ------------------------------------------------------------------------------

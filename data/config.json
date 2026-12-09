@@ -151,5 +151,19 @@
     "max": 12,
     "step": 1,
     "_doc": "Hours in one turn of work. Pay per Work = hourly wage x these hours; the day's pay lands when you leave work. Tracy 2026-12-09."
+  },
+  "goal_default_love": {
+    "value": 60,
+    "min": 10,
+    "max": 100,
+    "step": 10,
+    "_doc": "Starting Love goal slider. Love starts near 40."
+  },
+  "goal_default_clout": {
+    "value": 30,
+    "min": 10,
+    "max": 100,
+    "step": 10,
+    "_doc": "Starting Clout goal slider. Clout starts near 5."
   }
 }

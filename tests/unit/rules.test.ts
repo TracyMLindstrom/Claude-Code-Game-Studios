@@ -31,7 +31,7 @@ describe('makeRng', () => {
 
 describe('newState', () => {
   it('starts at home with a full week of turns and the starting money', () => {
-    const s = newState(tuning, { wealth: 70, happiness: 30, education: 50, career: 20 });
+    const s = newState(tuning, { wealth: 70, happiness: 30, education: 50, career: 20, love: 40, clout: 10 });
     expect(s.at).toBe(HOME);
     expect(s.turnsLeft).toBe(tuning.turnsPerWeek);
     expect(s.money).toBe(tuning.startMoney);
@@ -214,10 +214,10 @@ describe('endWeek', () => {
   });
 
   it('ends the game after the last week: win needs every goal met and no crisis stat', () => {
-    const low = { wealth: 10, happiness: 10, education: 10, career: 10 };
+    const low = { wealth: 10, happiness: 10, education: 10, career: 10, love: 10, clout: 10 };
     const ready = (): State => {
       const s = at(HOME, { week: tuning.weeksPerGame, ateThisWeek: true, money: 10 * tuning.wealthPerPoint + tuning.rent + 50, goal: low });
-      s.stats.education = 20; s.stats.career = 20;
+      s.stats.education = 20; s.stats.career = 20; s.stats.influence = 10;
       return s;
     };
     const s = ready();
@@ -247,11 +247,11 @@ describe('goal sliders', () => {
   });
 
   it('progress averages each goal\'s share of its target, and is met only when all are', () => {
-    const s = at(HOME, { money: 0, goal: { wealth: 10, happiness: 10, education: 20, career: 10 } });
-    s.stats.happiness = 50; s.stats.career = 50; s.stats.education = 10;
-    // wealth 0/10, happiness 1, education 0.5, career 1 -> 62.5%
-    expect(goalProgress(s, tuning)).toEqual({ value: 63, target: 100, met: false });
-    s.money = 10 * tuning.wealthPerPoint; s.stats.education = 20;
+    const s = at(HOME, { money: 0, goal: { wealth: 10, happiness: 10, education: 20, career: 10, love: 10, clout: 10 } });
+    s.stats.happiness = 50; s.stats.career = 50; s.stats.education = 10; s.stats.relationships = 40; s.stats.influence = 5;
+    // wealth 0/10, happiness 1, education 0.5, career 1, love 1, clout 0.5 -> 4/6 = 67%
+    expect(goalProgress(s, tuning)).toEqual({ value: 67, target: 100, met: false });
+    s.money = 10 * tuning.wealthPerPoint; s.stats.education = 20; s.stats.influence = 10;
     expect(goalProgress(s, tuning).met).toBe(true);
   });
 });

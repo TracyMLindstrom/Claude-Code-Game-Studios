@@ -2246,7 +2246,7 @@
         "shoe": "#ffffff"
       },
       "perk": {
-        "text": "+$150 from freelance gigs. Always somewhere else, so friends drifted (Relationships down).",
+        "text": "+$150 from freelance gigs. Always somewhere else, so friends drifted (Love down).",
         "money": 150,
         "stats": {
           "relationships": -15,
@@ -2308,7 +2308,7 @@
         "shoe": "#ff3db8"
       },
       "perk": {
-        "text": "Starts with a real following (Influence up). Spent the rent money on a ring light ($100 less).",
+        "text": "Starts with a real following (Clout up). Spent the rent money on a ring light ($100 less).",
         "money": -100,
         "stats": {
           "influence": 25,
@@ -2366,7 +2366,7 @@
         "shoe": "#ffffff"
       },
       "perk": {
-        "text": "Everybody loves her (Relationships and Happiness up). Broke: starts with $75 less.",
+        "text": "Everybody loves her (Love and Happiness up). Broke: starts with $75 less.",
         "money": -75,
         "stats": {
           "relationships": 15,
