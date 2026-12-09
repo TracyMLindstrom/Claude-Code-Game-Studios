@@ -7,9 +7,10 @@ import config from '../data/config.json';
 import data from '../data/board_stops.json';
 import {
   ACTIVE_STATS, act, actionsAt, weeksToRent, pickTheft, rollHiring, isHiring, rivalWeek, rivalProgress, advanceMarket, currentEvent, portfolioValue, startMarket, rentNow, marketRent, pickSurprise, type MarketEvent, type MarketReport, type Rung, blocker, degreeUnlocked, pickWeekend, crisisStats, endWeek, goalProgress, makeRng, netWorth, newState, preview, shiftPay,
-  stopById, travel, tuningFrom, verdict, type Action, type Content, GOAL_KEYS, defaultTargets, type GoalKey, type Targets, type StatKey, type State, type WeekReport,
+  stopById, travel, travelCost, tuningFrom, verdict, type Action, type Content, GOAL_KEYS, defaultTargets, type GoalKey, type Targets, type StatKey, type State, type WeekReport,
 } from './game/rules';
 import { audioContext, install, params, seedFrom } from './hook';
+import { drawStorefront } from './storefront';
 import { drawAmbulance, drawBuilding, drawCar, drawPerson, drawClock, drawRoom, drawSignHolder, drawTile, drawTown, drawWalker, drawIcon, RIVAL_LOOK, PLAYER_LOOK, POSE_FRAMES, type WalkerLook, type Pose, type Side } from './sprites';
 
 // ---- Data -------------------------------------------------------------------------------
@@ -150,8 +151,10 @@ function buildBoard(): void {
     const stop = lot ? null : stopById(content, slot);
     const name = lot ? slot.slice(4) : stop!.short;
     const el = h('button', { class: `stop${lot ? ' lot' : ''}`, style: `grid-row:${r};grid-column:${c}`, 'data-stop': slot, 'aria-label': lot ? `${name}, coming soon` : stop!.name },
-      sprite(32, 32, ctx => drawTile(ctx, lot ? 'lot' : stop!.sprite, lot ? '#555' : stop!.colors[0], lot ? '#888' : stop!.colors[1], i, lot, sideOf(r, c)), 'tile'),
-      h('span', {}, name));
+      lot ? sprite(32, 32, ctx => drawTile(ctx, 'lot', '#555', '#888', i, true, sideOf(r, c)), 'tile')
+        : sprite(64, 64, ctx => drawStorefront(ctx, stop!.sprite, stop!.colors[0], stop!.colors[1], stop!.sign ?? stop!.short), 'tile'),
+      // A building's name is painted on its own sign; empty lots keep a label.
+      lot ? h('span', {}, name) : '');
     if (!lot) el.addEventListener('click', () => onStop(slot));
     stopEls.push(el);
     boardGrid.append(el);
@@ -253,10 +256,12 @@ function onStop(id: string): void {
   if (moving || state.over) return;
   if (state.at === id) { openPanel(); return; }
   const from = slotOf(state.at);
-  const out = travel(state, id);
+  const cost = travelCost(content.board, state.at, id, tuning.slotsPerTurn);
+  const out = travel(state, id, cost);
   if (!out.ok) { flashTicker(out.reason ?? ''); tone(110, 0.15); return; }
   lastResult = null;
   renderHud();
+  if (cost > 1) flashTicker(`A long drive: ${cost} turns.`);
   driveTo(from, slotOf(id), () => { openPanel(); });
 }
 
@@ -264,8 +269,8 @@ function renderHud(): void {
   stopEls.forEach(el => el.classList.toggle('here', el.dataset.stop === state.at));
   // The board shows only what a person would glance at: goal, cash, time. Scores live on the Stats page.
   dashEl.replaceChildren(
+    h('div', { class: 'where retro' }, `YOUR TURN · ${stopById(content, state.at).short.toUpperCase()}`),
     h('div', {},
-      h('div', { class: 'goal-name' }, 'Wallet'),
       h('div', { class: 'goal-value', 'data-testid': 'money' }, money(state.money)),
       h('div', { class: 'goal-target' }, 'cash on hand')),
     h('div', { class: 'clock-row' },
@@ -469,7 +474,6 @@ function renderPanel(): void {
     h('div', { class: 'sheet-head' },
       sprite(20, 20, ctx => drawBuilding(ctx, stop.sprite, stop.colors[0], stop.colors[1])),
       h('div', {}, h('h2', {}, stop.name), h('p', {}, `"${stop.flavor}"`))),
-    clerkRow(stop.id),
     h('div', { class: 'sheet-meta' }, ...meta),
     stop.rent !== undefined && state.home === stop.id
       ? sprite(64, 40, ctx => drawRoom(ctx, (stop.home_bonus ?? 0) > tuning.homeBonus, state.items), 'room') : '',
@@ -480,7 +484,7 @@ function renderPanel(): void {
     body.splice(1, 0, h('div', { class: 'result', 'data-testid': 'result' }, lastResult.text));
   }
   // Little buttons along the bottom: Work (where you have a job) and Done.
-  const foot: HTMLElement[] = [];
+  const foot: (HTMLElement | string)[] = [clerkRow(stop.id)];
   if (work) {
     const why = blocker(state, content, tuning, work);
     const label = state.job?.id === work.shift ? `Work ($${preview(state, content, tuning, work).money})` : 'Work';
@@ -615,7 +619,7 @@ function showHired(promoted: boolean): void {
   done.addEventListener('click', () => { clearInterval(timer); hiredVeil.classList.remove('on'); });
   hiredVeil.replaceChildren(h('div', { class: 'hired', role: 'dialog', 'aria-label': promoted ? 'Promoted' : 'Hired' },
     h('div', { class: 'hired-burst retro' }, promoted ? 'PROMOTED!' : "YOU'RE HIRED!"),
-    sprite(32, 32, ctx => drawTile(ctx, place.sprite, place.colors[0], place.colors[1], 0), 'hired-building'),
+    sprite(64, 64, ctx => drawStorefront(ctx, place.sprite, place.colors[0], place.colors[1], place.sign ?? place.short), 'hired-building'),
     h('div', { class: 'hired-pair' }, fig, me),
     h('div', { class: 'hired-title' }, rung.title),
     h('div', { class: 'hired-place' }, place.name),

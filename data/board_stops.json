@@ -390,7 +390,8 @@
         "#c0cbdc"
       ],
       "flavor": "Entry-level positions. Five years of experience preferred.",
-      "actions": []
+      "actions": [],
+      "sign": "Job Center"
     },
     {
       "id": "university",
@@ -413,7 +414,8 @@
           },
           "result": "Quiet, free and warm. The library remains undefeated."
         }
-      ]
+      ],
+      "sign": "Totally Real U"
     },
     {
       "id": "drop_zone",
@@ -485,7 +487,8 @@
           "short": "Smoothie",
           "icon": "smoothie"
         }
-      ]
+      ],
+      "sign": "Buff Dude"
     },
     {
       "id": "bank",
@@ -534,7 +537,8 @@
           "effects": {},
           "result": "Approved instantly. That should worry you."
         }
-      ]
+      ],
+      "sign": "Bank of Regrets"
     },
     {
       "id": "luxe",
@@ -584,7 +588,8 @@
         "#ffd54f"
       ],
       "flavor": "Would you like the extended warranty? That wasn't a question.",
-      "actions": []
+      "actions": [],
+      "sign": "Upsell Emporium"
     }
   ],
   "headlines": [

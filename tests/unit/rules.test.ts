@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import config from '../../data/config.json';
 import stops from '../../data/board_stops.json';
 import {
-  HOME, act, actionsAt, rentNow, pickSurprise, advanceMarket, blocker, netWorth, pickWeekend, startMarket, crisisStats, endWeek, goalProgress, goalScores, pickTheft, rollHiring, isHiring, rivalWeek, rivalProgress, marketRent, makeRng, newState, preview, stopById, travel, tuningFrom,
+  HOME, act, actionsAt, rentNow, pickSurprise, advanceMarket, blocker, netWorth, pickWeekend, startMarket, crisisStats, endWeek, goalProgress, goalScores, pickTheft, rollHiring, isHiring, rivalWeek, rivalProgress, marketRent, makeRng, newState, preview, stopById, travel, travelCost, tuningFrom,
   type Content, type State,
 } from '../../src/game/rules';
 
@@ -45,6 +45,22 @@ describe('travel', () => {
     expect(travel(s, 'gym').ok).toBe(true);
     expect(s.at).toBe('gym');
     expect(s.turnsLeft).toBe(tuning.turnsPerWeek - 1);
+  });
+
+  it('costs more turns the farther the drive, the short way round', () => {
+    const board = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+    expect(travelCost(board, 'a', 'b', 2)).toBe(1);
+    expect(travelCost(board, 'a', 'c', 2)).toBe(1);
+    expect(travelCost(board, 'a', 'd', 2)).toBe(2);
+    expect(travelCost(board, 'a', 'h', 2)).toBe(1);
+    expect(travelCost(board, 'a', 'a', 2)).toBe(0);
+  });
+
+  it('refuses a drive longer than the turns left', () => {
+    const s = newState(tuning);
+    s.turnsLeft = 1;
+    expect(travel(s, 'gym', 2).ok).toBe(false);
+    expect(s.at).toBe(HOME);
   });
 
   it('is free when already there', () => {

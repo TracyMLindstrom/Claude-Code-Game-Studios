@@ -137,5 +137,12 @@
     "min": 0,
     "max": 6,
     "step": 1
+  },
+  "travel_slots_per_turn": {
+    "value": 4,
+    "min": 1,
+    "max": 16,
+    "step": 1,
+    "_doc": "How many board spaces the car covers per turn, the short way round. 4 on a 16-space board: next door costs 1 turn, the far side costs 2."
   }
 }

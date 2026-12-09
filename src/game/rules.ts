@@ -82,6 +82,8 @@ export interface Stop {
   id: string;
   name: string;
   short: string;
+  /** What its painted sign says, when not `short`. */
+  sign?: string;
   kind?: string;
   sprite: string;
   colors: [string, string];
@@ -224,6 +226,8 @@ export interface Content {
 /** Every tuning value the rules read, from data/config.json. */
 export interface Tuning {
   turnsPerWeek: number;
+  /** Board spaces the car covers per turn of travel. */
+  slotsPerTurn: number;
   weeksPerGame: number;
   startMoney: number;
   rent: number;
@@ -378,7 +382,7 @@ export const HOME = 'econonest';
 export function tuningFrom(config: Record<string, unknown>): Tuning {
   const v = (k: string): number => (config[k] as { value: number }).value;
   return {
-    turnsPerWeek: v('turns_per_week'), weeksPerGame: v('weeks_per_game'),
+    turnsPerWeek: v('turns_per_week'), weeksPerGame: v('weeks_per_game'), slotsPerTurn: v('travel_slots_per_turn'),
     startMoney: v('start_money'), rent: v('rent'), rentPeriod: v('rent_period_weeks'), lateFee: v('late_fee'), shortRentHappiness: v('short_rent_happiness'),
     startHealth: v('start_health'), startHappiness: v('start_happiness'),
     weeklyHealthDrain: v('weekly_health_drain'), weeklyHappinessDrain: v('weekly_happiness_drain'),
@@ -591,11 +595,24 @@ export function stopById(content: Content, id: string): Stop {
 }
 
 /** Drives to another stop: one turn, or nothing when already there. */
-export function travel(state: State, to: string): Outcome {
+/**
+ * Turns a drive costs: the short way round the board, `slotsPerTurn` spaces per
+ * turn, at least one. Travel spends the same weekly time as everything else, so
+ * where you go is a real choice.
+ */
+export function travelCost(board: string[], from: string, to: string, slotsPerTurn: number): number {
+  const n = board.length, a = board.indexOf(from), b = board.indexOf(to);
+  if (a < 0 || b < 0 || a === b) return a === b ? 0 : 1;
+  const steps = Math.min((b - a + n) % n, (a - b + n) % n);
+  return Math.max(1, Math.ceil(steps / Math.max(1, slotsPerTurn)));
+}
+
+export function travel(state: State, to: string, cost = 1): Outcome {
   if (state.over) return fail('The game is over.');
   if (state.at === to) return { ok: true, message: '', money: 0, effects: {} };
   if (state.turnsLeft < 1) return fail('No turns left this week.');
-  state.turnsLeft -= 1;
+  if (state.turnsLeft < cost) return fail(`That drive takes ${cost} turns. You have ${state.turnsLeft}.`);
+  state.turnsLeft -= cost;
   state.at = to;
   return { ok: true, message: '', money: 0, effects: {} };
 }

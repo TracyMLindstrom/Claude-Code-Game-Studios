@@ -29,14 +29,15 @@ test('boots to the goal choice with no errors @boot', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('driving costs a turn and opens the stop, and a job pays per shift', async ({ page }) => {
+test('driving costs turns by distance and opens the stop, and a job pays per shift', async ({ page }) => {
   const errors = await open(page);
   await page.click('#start-game');
   expect(await turns(page)).toBe(config.turns_per_week.value);
 
   await page.click('[data-stop="employment"]');
   await expect(page.locator('#panel .sheet')).toBeVisible();
-  expect(await turns(page)).toBe(config.turns_per_week.value - 1);
+  // EconoNest to the Job Center is 5 spaces the short way round.
+  expect(await turns(page)).toBe(config.turns_per_week.value - Math.ceil(5 / config.travel_slots_per_turn.value));
   await page.click('[data-business="dropzone"]');
   await page.click('[data-action="apply:dropzone:0"]');
   await expect(page.locator('#hired')).toContainText('Package Picker');
@@ -48,7 +49,8 @@ test('driving costs a turn and opens the stop, and a job pays per shift', async 
   await page.click('[data-action="shift"]');
   const after = await page.evaluate(() => (window.game!.state as { money: number }).money);
   expect(after - before).toBe(55);
-  expect(await turns(page)).toBe(config.turns_per_week.value - 1 - 1 - 1 - 3);
+  // Drive to the Job Center (2), apply (1), drive next door to Drop Zone (1), one shift (3).
+  expect(await turns(page)).toBe(config.turns_per_week.value - 2 - 1 - 1 - 3);
   await expect(page.locator('[data-testid="result"]')).toBeVisible();
   expect(errors).toEqual([]);
 });
