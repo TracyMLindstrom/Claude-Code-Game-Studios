@@ -55,7 +55,7 @@ Everything below serves that question. Anything that doesn't, waits.
 
 **Jobs and education (minimal)**
 - No-requirement shifts at Grease Bucket and Thrifty Mart.
-- Apply at the Employment Center to start at Drop Zone Fulfillment; promotion to Airspace Coordinator needs Education 1).
+- Apply at the Employment Center to start at Drop Zone Fulfillment; promotion to Airspace Coordinator needs Education 1.
 - Classes at the University raise Education.
 
 **One character, two goals**
