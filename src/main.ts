@@ -10,7 +10,7 @@ import {
   stopById, travel, tuningFrom, verdict, type Action, type Content, type GoalId, type StatKey, type State, type WeekReport,
 } from './game/rules';
 import { audioContext, install, params, seedFrom } from './hook';
-import { drawBuilding, drawCar, drawClock } from './sprites';
+import { drawBuilding, drawCar, drawClock, drawTile } from './sprites';
 
 // ---- Data -------------------------------------------------------------------------------
 const tuning = tuningFrom(config);
@@ -141,7 +141,7 @@ function buildBoard(): void {
     const stop = lot ? null : stopById(content, slot);
     const name = lot ? slot.slice(4) : stop!.short;
     const el = h('button', { class: `stop${lot ? ' lot' : ''}`, style: `grid-row:${r};grid-column:${c}`, 'data-stop': slot, 'aria-label': lot ? `${name}, coming soon` : stop!.name },
-      sprite(20, 20, ctx => drawBuilding(ctx, lot ? 'lot' : stop!.sprite, lot ? '#555' : stop!.colors[0], lot ? '#888' : stop!.colors[1], lot)),
+      sprite(32, 32, ctx => drawTile(ctx, lot ? 'lot' : stop!.sprite, lot ? '#555' : stop!.colors[0], lot ? '#888' : stop!.colors[1], i, lot), 'tile'),
       h('span', {}, name));
     if (!lot) el.addEventListener('click', () => onStop(slot));
     stopEls.push(el);
@@ -163,7 +163,7 @@ function placeCar(i: number, animate: boolean): void {
   const [r, c] = cellOf(i);
   const cell = boardGrid.clientWidth / 5;
   let x = (c - 0.5) * cell, y = (r - 0.5) * cell;
-  const pull = cell * 0.48;
+  const pull = cell * 0.62; // onto the ring road just inside the town
   if (r === 1) y += pull; else if (r === 5) y -= pull;
   if (c === 1) x += pull; else if (c === 5) x -= pull;
   carEl.style.transition = animate ? '' : 'none';
