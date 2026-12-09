@@ -6,7 +6,7 @@ import config from '../../data/config.json';
 import stops from '../../data/board_stops.json';
 import {
   act, actionsAt, blocker, endWeek, makeRng, newState, pickSurprise, pickTheft, pickWeekend, rollHiring, travel, travelCost, tuningFrom,
-  type Content, type Tuning,
+  type Content, type State, type Tuning,
 } from '../../src/game/rules';
 
 const CONTENT = stops as unknown as Content;
@@ -18,6 +18,10 @@ export interface Strategy {
   rests: number;
   /** Take a class at the University each week (first open degree). */
   school: boolean;
+  /** Only take this job (otherwise the best-paying open entry job). */
+  job?: string;
+  /** Changes the starting state, e.g. a bad start. */
+  setup?: (s: State) => void;
 }
 
 /** Works every spare turn and nothing else. */
@@ -32,18 +36,22 @@ export interface GameResult { cash: number[]; short: number; net: number; health
 export function playGame(seed: number, strat: Strategy, content: Content = CONTENT, tuning: Tuning = TUNING): GameResult {
   const rng = makeRng(seed);
   const s = newState(tuning);
+  strat.setup?.(s);
   const go = (to: string): boolean => s.at === to || travel(s, to, travelCost(content.board, s.at, to, tuning.slotsPerTurn)).ok;
   const tryAct = (id: string): boolean => {
     const a = actionsAt(s, content, s.at).find(x => x.id === id);
     return !!a && !blocker(s, content, tuning, a) && act(s, content, tuning, id, rng).ok;
   };
   const week = (): void => {
+    // A dress-coded job needs the outfit first (Thrifty Mart sells Tech Bro).
+    const dress = strat.job ? content.jobs[strat.job].rungs[s.job?.rung ?? 0].dress : undefined;
+    if (dress === 'biz' && content.outfits[s.outfit].rank < content.outfits.biz.rank && go('thrifty_mart')) tryAct('buy_biz');
     if (!s.job && go('employment')) {
-      const applies = actionsAt(s, content, 'employment').filter(a => a.apply !== undefined && !blocker(s, content, tuning, a));
+      const applies = actionsAt(s, content, 'employment').filter(a => a.apply !== undefined && (!strat.job || a.apply === strat.job) && !blocker(s, content, tuning, a));
       applies.sort((a, b) => content.jobs[b.apply!].rungs[b.rung ?? 0].pay - content.jobs[a.apply!].rungs[a.rung ?? 0].pay);
       if (applies[0]) act(s, content, tuning, applies[0].id, rng);
     }
-    if ((s.outfit === 'box' || s.outfitWeeksLeft <= 1) && go('thrifty_mart')) tryAct('buy_comfy');
+    if ((s.outfit === 'box' || s.outfitWeeksLeft <= 1) && go('thrifty_mart')) tryAct(dress === 'biz' ? 'buy_biz' : 'buy_comfy');
     if (!s.ateThisWeek && !s.pantry && go('kwick_buy')) { if (!(s.money > 250 && tryAct('groceries_4'))) tryAct('groceries'); }
     if (strat.school && go('university')) {
       const cls = actionsAt(s, content, 'university').find(a => !blocker(s, content, tuning, a) && (a.degree || a.enroll));
@@ -97,6 +105,18 @@ describe('economy balance', () => {
   it('a balanced player has a month of rent saved by mid-game', () => {
     const mid = Math.floor(TUNING.weeksPerGame / 2) - 1;
     expect(median(balanced.map(g => g.cash[mid]))).toBeGreaterThanOrEqual(TUNING.rent);
+  });
+
+  it('no job track is obviously best: median earnings stay within 2x of each other', () => {
+    const nets = Object.keys(CONTENT.jobs).map(job => median(SEEDS.map(seed => playGame(seed, { ...BALANCED, job }).net)));
+    expect(Math.max(...nets) / Math.min(...nets)).toBeLessThan(2);
+    expect(Math.min(...nets)).toBeGreaterThan(0);
+  });
+
+  it('a broke, sick start can still climb out (no death spiral)', () => {
+    const rough = SEEDS.map(seed => playGame(seed, { ...BALANCED, setup: s => { s.money = 0; s.debt = 150; s.stats.health = 30; s.stats.happiness = 30; } }));
+    expect(median(rough.map(g => g.net))).toBeGreaterThan(0);
+    expect(median(rough.map(g => g.health))).toBeGreaterThan(TUNING.crisisThreshold);
   });
 
   it('grinding out-earns a balanced life but costs health', () => {

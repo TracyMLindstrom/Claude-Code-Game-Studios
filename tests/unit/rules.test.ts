@@ -256,6 +256,22 @@ describe('goal sliders', () => {
   });
 });
 
+describe("Don't care goals", () => {
+  it('a goal set to 0 is left out: a love-only player wins without money', () => {
+    const goal = { wealth: 0, happiness: 0, education: 0, career: 0, love: 60, clout: 0 };
+    const s = at(HOME, { money: 0, goal });
+    s.stats.relationships = 59;
+    expect(goalProgress(s, tuning).met).toBe(false);
+    s.stats.relationships = 60;
+    expect(goalProgress(s, tuning)).toEqual({ value: 100, target: 100, met: true });
+  });
+
+  it('with every goal at 0, all goals count again', () => {
+    const s = at(HOME, { goal: { wealth: 0, happiness: 0, education: 0, career: 0, love: 0, clout: 0 } });
+    expect(goalProgress(s, tuning).met).toBe(true);
+  });
+});
+
 describe('weekend recap', () => {
   it('applies its cost and effects when the next week starts', () => {
     const s = at(HOME, { ateThisWeek: true, money: 200 });

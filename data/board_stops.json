@@ -157,7 +157,7 @@
         },
         {
           "title": "Personal Stylist",
-          "pay": 10.75,
+          "pay": 10.25,
           "dress": "biz",
           "needs": {
             "shifts": 8
@@ -165,7 +165,7 @@
         },
         {
           "title": "Head of Trend Forecasting",
-          "pay": 16.0,
+          "pay": 14.0,
           "dress": "power",
           "needs": {
             "shifts": 14,
@@ -188,7 +188,7 @@
         {
           "title": "Content Intern",
           "pay": 7.25,
-          "clout_pay": 0.1
+          "clout_pay": 0.05
         },
         {
           "title": "Brand Ambassador",
@@ -196,7 +196,7 @@
           "needs": {
             "shifts": 8
           },
-          "clout_pay": 0.12
+          "clout_pay": 0.06
         },
         {
           "title": "Lead Creator",
@@ -206,7 +206,7 @@
             "shifts": 16,
             "career": 25
           },
-          "clout_pay": 0.15
+          "clout_pay": 0.08
         }
       ]
     }
@@ -2571,7 +2571,7 @@
   "_social_doc": "Love and Clout each week. Clout at sponsor_at or more pays (Clout - sponsor_at + 1) x sponsor_per_point in brand deals. Love at close_at or more adds close_happiness; under lonely_at takes lonely_happiness. Committed partners split groceries (partner_split dollars). Creator rungs add clout_pay dollars per shift for each point of Clout.",
   "social": {
     "sponsor_at": 25,
-    "sponsor_per_point": 2,
+    "sponsor_per_point": 1.5,
     "close_at": 60,
     "close_happiness": 3,
     "lonely_at": 25,

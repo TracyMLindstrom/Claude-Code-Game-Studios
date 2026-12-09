@@ -935,8 +935,19 @@ export function goalScores(state: State, tuning: Tuning): Targets {
  */
 export function goalProgress(state: State, tuning: Tuning): { value: number; target: number; met: boolean } {
   const score = goalScores(state, tuning);
-  const shares = GOAL_KEYS.map(k => Math.min(1, score[k] / Math.max(1, state.goal[k])));
-  const value = Math.round((shares.reduce((a, b) => a + b, 0) / GOAL_KEYS.length) * 100);
+  return shareProgress(activeGoals(state).map(k => score[k] / state.goal[k]));
+}
+
+/** The goals the player cares about: a slider set to 0 ("Don't care") is left out of winning. */
+export function activeGoals(state: State): GoalKey[] {
+  const on = GOAL_KEYS.filter(k => state.goal[k] > 0);
+  return on.length ? on : GOAL_KEYS;
+}
+
+/** Averages each goal's share of its target (capped at 1); met when every share is full. */
+function shareProgress(raw: number[]): { value: number; target: number; met: boolean } {
+  const shares = raw.map(r => Math.min(1, Number.isFinite(r) ? r : 1));
+  const value = Math.round((shares.reduce((a, b) => a + b, 0) / Math.max(1, shares.length)) * 100);
   return { value, target: 100, met: shares.every(s => s >= 1) };
 }
 
@@ -1221,8 +1232,7 @@ export function rivalWeek(state: State, content: Content, rng: () => number): st
 
 /** The rival's overall progress toward the player's own targets, 0 to 100. */
 export function rivalProgress(state: State): number {
-  const shares = GOAL_KEYS.map(k => Math.min(1, state.rival.scores[k] / Math.max(1, state.goal[k])));
-  return Math.round((shares.reduce((a, b) => a + b, 0) / GOAL_KEYS.length) * 100);
+  return shareProgress(activeGoals(state).map(k => state.rival.scores[k] / state.goal[k])).value;
 }
 
 /** A short satirical verdict for the end screen. */
@@ -1231,7 +1241,7 @@ export function verdict(state: State, tuning: Tuning): string[] {
   const lines: string[] = [];
   const crisis = crisisStats(state, tuning);
   const score = goalScores(state, tuning);
-  const short = GOAL_KEYS.filter(k => score[k] < state.goal[k]);
+  const short = activeGoals(state).filter(k => score[k] < state.goal[k]);
   if (state.won) {
     lines.push(`You hit every goal you set. A financial influencer has already called it "a solid start."`);
   } else if (!g.met) {

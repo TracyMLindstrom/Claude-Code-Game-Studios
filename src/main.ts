@@ -127,9 +127,11 @@ function renderSetup(): void {
     h('p', {}, `${tuning.weeksPerGame} weeks to get your life together. Pick who you are, then set your goals.`),
     charPicker(),
     ...GOAL_KEYS.map(k => {
-      const out = h('b', { class: 'slider-val' }, String(targets[k]));
-      const input = h('input', { type: 'range', min: '10', max: '100', step: '10', value: String(targets[k]), 'data-slider': k, 'aria-label': GOAL_NAMES[k].name });
-      input.addEventListener('input', () => { targets[k] = Number(input.value); out.textContent = input.value; });
+      // All the way left is "Don't care": that goal is left out of winning.
+      const shown = (v: number): string => (v === 0 ? "Don't care" : String(v));
+      const out = h('b', { class: 'slider-val' }, shown(targets[k]));
+      const input = h('input', { type: 'range', min: '0', max: '100', step: '10', value: String(targets[k]), 'data-slider': k, 'aria-label': GOAL_NAMES[k].name });
+      input.addEventListener('input', () => { targets[k] = Number(input.value); out.textContent = shown(targets[k]); });
       return h('label', { class: 'slider' }, h('div', { class: 'slider-head' }, h('span', {}, GOAL_NAMES[k].name), out), input,
         h('div', { class: 'slider-ends' }, h('span', {}, GOAL_NAMES[k].low), h('span', {}, GOAL_NAMES[k].high)));
     }),
