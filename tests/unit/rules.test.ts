@@ -78,12 +78,20 @@ describe('travel', () => {
 });
 
 describe('act', () => {
-  it('spends the action\'s turns and money and applies its effects', () => {
+  it('spends an activity\'s turns', () => {
+    const s = at('gym');
+    const workout = actionsAt(s, content, 'gym').find(a => a.id === 'workout')!;
+    expect(act(s, content, tuning, 'workout', rng()).ok).toBe(true);
+    expect(s.turnsLeft).toBe(tuning.turnsPerWeek - workout.turns);
+    expect(workout.turns).toBeGreaterThan(0);
+  });
+
+  it('buying takes no time, but spends money and applies its effects', () => {
     const s = at('grease_bucket');
     const before = { ...s.stats };
     const out = act(s, content, tuning, 'eat', rng());
     expect(out.ok).toBe(true);
-    expect(s.turnsLeft).toBe(tuning.turnsPerWeek - 1);
+    expect(s.turnsLeft).toBe(tuning.turnsPerWeek);
     expect(s.money).toBe(tuning.startMoney - 8);
     expect(s.stats.happiness).toBe(before.happiness + 3);
     expect(s.ateThisWeek).toBe(true);

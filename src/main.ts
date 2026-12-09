@@ -820,7 +820,7 @@ function renderSummary(): void {
     if (report?.over) { renderEnd(); show('end'); }
     else { renderHud(); show('board'); placeCar(slotOf(state.at), false); afterWeekend(); }
   });
-  const sumSheet = h('div', { class: 'sheet', role: 'dialog', 'aria-label': 'Week summary' },
+  const sumSheet = h('div', { class: 'sheet summary-sheet', role: 'dialog', 'aria-label': 'Week summary' },
     h('h2', { class: 'retro', style: 'margin:0' }, `WEEK ${report.week} IS OVER`),
     h('ul', { class: 'summary-lines' }, ...report.lines.map(l => h('li', {}, l.label, h('div', { class: 'tags' }, ...effectTags(l.money ?? 0, {}))))),
     market && Object.values(state.shares).some(n => n > 0) ? h('div', { class: 'result market', style: 'margin:0 0 10px' }, h('b', {}, 'Your stocks over the weekend'),

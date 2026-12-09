@@ -171,7 +171,7 @@
         {
           "id": "groceries",
           "label": "Buy a week of groceries",
-          "turns": 1,
+          "turns": 0,
           "money": -25,
           "effects": {
             "health": 3
@@ -184,7 +184,7 @@
         {
           "id": "groceries_2",
           "label": "Buy 2 weeks of groceries",
-          "turns": 1,
+          "turns": 0,
           "money": -45,
           "effects": {
             "health": 3
@@ -197,7 +197,7 @@
         {
           "id": "groceries_4",
           "label": "Buy 4 weeks of groceries (bulk)",
-          "turns": 1,
+          "turns": 0,
           "money": -85,
           "effects": {
             "health": 3
@@ -221,7 +221,7 @@
         {
           "id": "scratch",
           "label": "Scratch-off ticket",
-          "turns": 1,
+          "turns": 0,
           "money": -5,
           "effects": {
             "happiness": 1
@@ -251,7 +251,7 @@
         {
           "id": "eat",
           "label": "Eat a Bucket Meal",
-          "turns": 1,
+          "turns": 0,
           "money": -8,
           "effects": {
             "happiness": 3,
@@ -298,7 +298,7 @@
         {
           "id": "buy_comfy",
           "label": "Buy fresh Athleisure",
-          "turns": 1,
+          "turns": 0,
           "money": -30,
           "outfit": "comfy",
           "effects": {
@@ -311,7 +311,7 @@
         {
           "id": "treat",
           "label": "Buy yourself a little treat",
-          "turns": 1,
+          "turns": 0,
           "money": -20,
           "effects": {
             "happiness": 6
@@ -323,7 +323,7 @@
         {
           "id": "buy_biz",
           "label": "Buy a Tech Bro outfit",
-          "turns": 1,
+          "turns": 0,
           "money": -60,
           "outfit": "biz",
           "effects": {
@@ -336,7 +336,7 @@
         {
           "id": "buy_power",
           "label": "Buy a Quiet Luxury outfit",
-          "turns": 1,
+          "turns": 0,
           "money": -150,
           "outfit": "power",
           "effects": {
@@ -477,7 +477,7 @@
         {
           "id": "smoothie",
           "label": "Protein smoothie",
-          "turns": 1,
+          "turns": 0,
           "money": -12,
           "effects": {
             "health": 3,
@@ -1546,5 +1546,6 @@
         "Financing available. Regret also available."
       ]
     }
-  }
+  },
+  "_shop_doc": "Buying something (food, clothes, tickets, smoothies, gadgets) takes no time. Driving, work, school and activities like a workout still spend turns."
 }
