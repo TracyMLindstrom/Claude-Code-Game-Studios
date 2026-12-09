@@ -24,6 +24,8 @@ export interface Job {
   title: string;
   employer: string;
   rungs: Rung[];
+  /** What the hiring manager says when you get any role here. */
+  hired?: string;
 }
 
 /** One thing to do at a stop. */
@@ -52,6 +54,8 @@ export interface Action {
   shift?: string;
   /** Apply for this job id. */
   apply?: string;
+  /** The rung applied for, 0 for the entry role. */
+  rung?: number;
   /** Ask for a promotion at this job id. */
   promote?: string;
   /** Buy this outfit id. */
@@ -239,6 +243,8 @@ export interface State {
   outfitWeeksLeft: number;
   /** Classes attended per degree id. */
   classes: Record<string, number>;
+  /** Shifts worked at any job this game: experience that counts when applying. */
+  experience: number;
   /** Degree ids the player has paid the enrollment fee for. */
   enrolled: string[];
   /** Degree ids earned, in order. */
@@ -355,7 +361,7 @@ export function newState(tuning: Tuning, goal: GoalId = 'rich'): State {
   return {
     week: 1, turnsLeft: tuning.turnsPerWeek, money: tuning.startMoney, debt: 0,
     stats: { career: 0, education: 0, health: tuning.startHealth, happiness: tuning.startHappiness, relationships: 40, influence: 5 },
-    goal, at: HOME, ateThisWeek: false, pantry: 0, job: null, outfit: 'comfy', outfitWeeksLeft: tuning.outfitWeeks, classes: {}, enrolled: [], diplomas: [], loan: 0, prices: {}, shares: {}, event: null, nextEvent: null, paperWeek: 0, eventWeeks: {}, priceLevel: 1, home: HOME, rent: tuning.rent, homeBonus: tuning.homeBonus, items: [], extension: false, extensionUsed: false, tickets: 0, pendingWinnings: 0, savings: 0, bankLoan: 0, bonusTurns: 0, weeklyFx: {}, over: false, won: false,
+    goal, at: HOME, ateThisWeek: false, pantry: 0, job: null, outfit: 'comfy', outfitWeeksLeft: tuning.outfitWeeks, classes: {}, experience: 0, enrolled: [], diplomas: [], loan: 0, prices: {}, shares: {}, event: null, nextEvent: null, paperWeek: 0, eventWeeks: {}, priceLevel: 1, home: HOME, rent: tuning.rent, homeBonus: tuning.homeBonus, items: [], extension: false, extensionUsed: false, tickets: 0, pendingWinnings: 0, savings: 0, bankLoan: 0, bonusTurns: 0, weeklyFx: {}, over: false, won: false,
   };
 }
 
@@ -417,6 +423,26 @@ export function itemActions(state: State, content: Content, stopId: string): Act
   }));
 }
 
+/** The Job Center's openings: every role at every business, entry roles first. */
+export function hireActions(content: Content): Action[] {
+  return Object.entries(content.jobs).flatMap(([id, job]) => job.rungs.map((rg, i) => ({
+    id: `apply:${id}:${i}`, label: `Apply: ${rg.title}`, turns: 1, money: 0, effects: {}, apply: id, rung: i,
+    result: job.hired ?? 'You got the job.',
+  })));
+}
+
+/** Why a role's needs are not met, or null. `worked` is the shifts that count toward it. */
+export function rungBlocker(state: State, content: Content, rg: Rung, worked: number, workedWhat: string): string | null {
+  const n = rg.needs ?? {};
+  if (n.shifts && worked < n.shifts) return `Needs ${n.shifts} ${workedWhat} (${worked} so far)`;
+  if (n.education && state.stats.education < n.education) return `Needs Education ${n.education}`;
+  if (n.degree && !n.degree.some(dg => state.diplomas.includes(dg))) {
+    return `Needs a diploma: ${n.degree.map(dg => content.degrees[dg].short).join(' or ')}`;
+  }
+  if (n.career && state.stats.career < n.career) return `Needs Career ${n.career}`;
+  return dressBlocker(state, content, rg.dress);
+}
+
 /** Every action at a stop right now: its own, plus degree classes, trades, leases or knickknacks. */
 export function actionsAt(state: State, content: Content, stopId: string): Action[] {
   const stop = stopById(content, stopId);
@@ -428,6 +454,7 @@ export function actionsAt(state: State, content: Content, stopId: string): Actio
   const items = itemActions(state, content, stopId);
   if (items.length) return [...own, ...items];
   if (stopId === 'university') return [...degreeActions(state, content), ...own];
+  if (stopId === 'employment') return [...hireActions(content), ...own];
   if (stop.rent !== undefined) {
     const desk: Action[] = [];
     if (state.debt > 0) desk.push({ id: 'payback', label: `Pay your back rent ($${state.debt})`, turns: 0, money: -state.debt, effects: {}, rentDesk: 'payback',
@@ -549,7 +576,7 @@ export function blocker(state: State, content: Content, tuning: Tuning, action: 
     const dress = dressBlocker(state, content, content.jobs[state.job.id].rungs[state.job.rung].dress);
     if (dress) return dress;
   }
-  if (action.apply && state.job?.id === action.apply) return 'You already work here';
+  if (action.apply && state.job?.id === action.apply && state.job.rung >= (action.rung ?? 0)) return 'You already have this job or better';
   if (action.item && state.items.includes(action.item)) return 'You already own one';
   if (action.bank === 'withdraw' && state.savings < (action.money ?? 0)) return `You have $${state.savings} in savings`;
   if (action.bank === 'repay' && state.bankLoan <= 0) return 'You have no bank loan';
@@ -559,8 +586,8 @@ export function blocker(state: State, content: Content, tuning: Tuning, action: 
   if (action.paper && state.paperWeek === state.week) return 'You already read this week\'s paper';
   if (action.paper && state.week >= tuning.weeksPerGame) return 'Final week: no next week to read about';
   if (action.apply) {
-    const dress = dressBlocker(state, content, content.jobs[action.apply].rungs[0].dress);
-    if (dress) return dress;
+    const why = rungBlocker(state, content, content.jobs[action.apply].rungs[action.rung ?? 0], state.experience, 'shifts of experience');
+    if (why) return why;
   }
   if (action.outfit && content.outfits[state.outfit].rank >= content.outfits[action.outfit].rank && state.outfitWeeksLeft > 1) {
     return 'You already own something this nice';
@@ -569,15 +596,8 @@ export function blocker(state: State, content: Content, tuning: Tuning, action: 
     if (state.job?.id !== action.promote) return 'You need to work here first';
     const next = content.jobs[action.promote].rungs[state.job.rung + 1];
     if (!next) return 'You are already at the top';
-    const n = next.needs ?? {};
-    if (n.shifts && state.job.shifts < n.shifts) return `Needs ${n.shifts} shifts worked (${state.job.shifts} so far)`;
-    if (n.education && state.stats.education < n.education) return `Needs Education ${n.education}`;
-    if (n.career && state.stats.career < n.career) return `Needs Career ${n.career}`;
-    if (n.degree && !n.degree.some(dg => state.diplomas.includes(dg))) {
-      return `Needs a diploma: ${n.degree.map(dg => content.degrees[dg].short).join(' or ')}`;
-    }
-    const dress = dressBlocker(state, content, next.dress);
-    if (dress) return dress;
+    const why = rungBlocker(state, content, next, state.job.shifts, 'shifts worked here');
+    if (why) return why;
   }
   const { money } = preview(state, content, tuning, action);
   if (money < 0 && state.money < -money) return `Needs $${-money}`;
@@ -631,9 +651,9 @@ export function act(state: State, content: Content, tuning: Tuning, actionId: st
     const lot = content.shares_per_trade ?? 5, own = state.shares[ticker] ?? 0;
     state.shares[ticker] = side === 'buy' ? own + lot : own - Math.min(lot, own);
   }
-  if (action.shift && state.job) state.job.shifts += 1;
+  if (action.shift && state.job) { state.job.shifts += 1; state.experience += 1; }
   if (action.apply) {
-    state.job = { id: action.apply, rung: 0, shifts: 0 };
+    state.job = { id: action.apply, rung: action.rung ?? 0, shifts: 0 };
   }
   if (action.outfit) {
     state.outfit = action.outfit;

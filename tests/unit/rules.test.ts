@@ -81,7 +81,7 @@ describe('act', () => {
 
   it('pays a shift from the held job after applying', () => {
     const s = at('employment');
-    act(s, content, tuning, 'apply_grease', rng());
+    act(s, content, tuning, 'apply:grease:0', rng());
     s.at = 'grease_bucket';
     const money = s.money;
     expect(act(s, content, tuning, 'shift', rng()).ok).toBe(true);
@@ -227,14 +227,42 @@ describe('weekend recap', () => {
   });
 });
 
+describe('Job Center', () => {
+  it('lists every role at every business, and hires straight into a higher role when you qualify', () => {
+    const s = at('employment', { turnsLeft: 99 });
+    const ids = actionsAt(s, content, 'employment').map(x => x.id);
+    for (const [jid, job] of Object.entries(content.jobs)) job.rungs.forEach((_, i) => expect(ids).toContain(`apply:${jid}:${i}`));
+    // Drone Wrangler needs experience: shifts worked anywhere count.
+    expect(act(s, content, tuning, 'apply:dropzone:1', rng()).reason).toMatch(/experience/);
+    s.experience = content.jobs.dropzone.rungs[1].needs!.shifts!;
+    expect(act(s, content, tuning, 'apply:dropzone:1', rng()).ok).toBe(true);
+    expect(s.job).toEqual({ id: 'dropzone', rung: 1, shifts: 0 });
+    expect(act(s, content, tuning, 'apply:dropzone:0', rng()).reason).toMatch(/already/);
+  });
+
+  it('needs the diploma before hiring into a role that asks for one', () => {
+    const s = at('employment');
+    expect(act(s, content, tuning, 'apply:dropzone:3', rng()).reason).toMatch(/diploma/);
+  });
+
+  it('counts every shift worked as experience', () => {
+    const s = at('employment', { turnsLeft: 99 });
+    act(s, content, tuning, 'apply:grease:0', rng());
+    s.at = 'grease_bucket';
+    act(s, content, tuning, 'shift', rng());
+    act(s, content, tuning, 'shift', rng());
+    expect(s.experience).toBe(2);
+  });
+});
+
 describe('dress code', () => {
   it('blocks a job whose dress code the outfit does not meet, and buying the outfit unblocks it', () => {
     const s = at('employment');
-    expect(act(s, content, tuning, 'apply_thrifty', rng()).reason).toMatch(/Dress code/);
+    expect(act(s, content, tuning, 'apply:thrifty:0', rng()).reason).toMatch(/Dress code/);
     s.at = 'thrifty_mart';
     expect(act(s, content, tuning, 'buy_biz', rng()).ok).toBe(true);
     s.at = 'employment';
-    expect(act(s, content, tuning, 'apply_thrifty', rng()).ok).toBe(true);
+    expect(act(s, content, tuning, 'apply:thrifty:0', rng()).ok).toBe(true);
   });
 
   it('warns the week before clothes wear out, then blocks all work until you buy more', () => {

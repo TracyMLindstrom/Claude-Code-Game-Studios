@@ -37,7 +37,8 @@ test('driving costs a turn and opens the stop, and a job pays per shift', async 
   await page.click('[data-stop="employment"]');
   await expect(page.locator('#panel .sheet')).toBeVisible();
   expect(await turns(page)).toBe(config.turns_per_week.value - 1);
-  await page.click('[data-action="apply_dropzone"]');
+  await page.click('[data-business="dropzone"]');
+  await page.click('[data-action="apply:dropzone:0"]');
   await page.click('#panel .close');
   await page.click('[data-stop="drop_zone"]');
   await expect(page.locator('[data-testid="ladder"]')).toContainText('Regional VP of Synergy');

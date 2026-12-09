@@ -130,6 +130,18 @@ export function drawTile(ctx: CanvasRenderingContext2D, kind: string, main: stri
     return;
   }
   tree(px, 0, 1); tree(px, 26, 3, '#1b5e20', '#388e3c');
+  // The building's facade is drawn flat on its own canvas, then extruded into a
+  // three-quarter view: a lit roof, a shaded, dithered side wall and a cast shadow.
+  const off = ctx.canvas.ownerDocument.createElement('canvas');
+  off.width = 32; off.height = 32;
+  const o = off.getContext('2d', { willReadFrequently: true })!;
+  const fpx: Px = (x, y, w, h, c) => { o.fillStyle = c; o.fillRect(x, y, w, h); };
+  facade(fpx, kind, main, accent);
+  extrude(ctx, o.getImageData(0, 0, 32, 32));
+}
+
+/** The flat front of each building kind, 32x32, before it is extruded. */
+function facade(px: Px, kind: string, main: string, accent: string): void {
   switch (kind) {
     case 'home': // a small apartment block
       box(px, 7, 4, 18, 24, '#c97b5a');
@@ -214,6 +226,55 @@ export function drawTile(ctx: CanvasRenderingContext2D, kind: string, main: stri
     default:
       box(px, 6, 8, 20, 20, main);
   }
+}
+
+const shade = (v: number, f: number): number => Math.max(0, Math.min(255, Math.round(v * f)));
+
+/**
+ * Paints a flat facade onto the tile in three-quarter view: the front sits low and
+ * left, copies stepped up and right become the roof (lit) and side wall (shaded,
+ * with a checker dither), the outer edge gets an ink line and the ground a shadow.
+ */
+function extrude(ctx: CanvasRenderingContext2D, src: ImageData, d = 3, ox = -1, oy = 2): void {
+  const out = ctx.getImageData(0, 0, 32, 32);
+  const S = src.data, O = out.data;
+  const at = (x: number, y: number): number => (x < 0 || y < 0 || x > 31 || y > 31 ? -1 : (y * 32 + x) * 4);
+  const solid = (x: number, y: number): boolean => { const i = at(x, y); return i >= 0 && S[i + 3] > 0; };
+  const ink = (x: number, y: number): boolean => { const i = at(x, y); return i >= 0 && S[i] === 0x1b && S[i + 1] === 0x1b && S[i + 2] === 0x2f; };
+  const mask = new Uint8Array(1024);
+  const put = (x: number, y: number, i: number, f: number): void => {
+    const j = at(x, y); O[j] = shade(S[i], f); O[j + 1] = shade(S[i + 1], f); O[j + 2] = shade(S[i + 2], f); O[j + 3] = 255;
+  };
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+    if (solid(x - ox, y - oy)) { put(x, y, at(x - ox, y - oy), 1); mask[y * 32 + x] = 1; continue; }
+    let hit = false;
+    for (let k = 1; k <= d && !hit; k++) {
+      const sx = x - ox - k, sy = y - oy + k;
+      if (!solid(sx, sy)) continue;
+      hit = true;
+      const top = !solid(sx, sy - 1);
+      let cx = sx, cy = sy;
+      // Sample just inside the outline, so walls and roofs take the building's color.
+      if (ink(sx, sy)) {
+        if (!top && solid(sx - 1, sy) && !ink(sx - 1, sy)) cx = sx - 1;
+        else if (top && solid(sx, sy + 1) && !ink(sx, sy + 1)) cy = sy + 1;
+      }
+      const dither = (x + y) & 1;
+      put(x, y, at(cx, cy), top ? (dither ? 1.2 : 1.1) : (dither ? 0.56 : 0.66));
+      mask[y * 32 + x] = 2;
+    }
+    if (!hit && solid(x - ox - d - 1, y - oy - 1)) {
+      // The cast shadow on the ground, to the lower right.
+      const j = at(x, y); O[j] = shade(O[j], 0.72); O[j + 1] = shade(O[j + 1], 0.72); O[j + 2] = shade(O[j + 2], 0.78);
+    }
+  }
+  const m = (x: number, y: number): number => (x < 0 || y < 0 || x > 31 || y > 31 ? 0 : mask[y * 32 + x]);
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+    if (m(x, y) === 2 && (!m(x + 1, y) || !m(x, y - 1) || !m(x + 1, y - 1) || !m(x, y + 1))) {
+      const j = at(x, y); O[j] = 0x1b; O[j + 1] = 0x1b; O[j + 2] = 0x2f; O[j + 3] = 255;
+    }
+  }
+  ctx.putImageData(out, 0, 0);
 }
 
 /**
@@ -319,4 +380,82 @@ export function drawPerson(ctx: CanvasRenderingContext2D, rival: boolean, cheer:
   else { px(1, 10, 2, 6, skin); px(13, 10, 2, 6, skin); }
   px(4, 17, 3, 6, legs); px(9, 17, 3, 6, legs);
   px(3, 23, 4, 1, INK); px(9, 23, 4, 1, INK);
+}
+
+// ---- The walking character -------------------------------------------------------------
+// Our own character: a tired purple hoodie, dark jeans and white sneakers. Poses follow a
+// classic adventure-game set: walk cycles facing side, front and back, idle, wave, crouch.
+
+/** The poses the walker can strike. */
+export type Pose = 'side' | 'front' | 'back' | 'idle' | 'wave' | 'crouch';
+/** Frames in each pose's loop. */
+export const POSE_FRAMES: Record<Pose, number> = { side: 4, front: 4, back: 4, idle: 1, wave: 2, crouch: 1 };
+
+/** Colors for one walker; the player and the rival can differ. */
+export interface WalkerLook { skin: string; hair: string; top: string; topDark: string; legs: string; legsDark: string; shoe: string }
+export const PLAYER_LOOK: WalkerLook = { skin: '#e0a878', hair: '#4e342e', top: '#7e57c2', topDark: '#5e35b1', legs: '#3f5a7a', legsDark: '#2c3f57', shoe: '#f5f5f5' };
+
+/** Draws one 16x24 frame of the walker in `pose`, facing right for 'side', with an ink outline. */
+export function drawWalker(ctx: CanvasRenderingContext2D, pose: Pose, frame: number, look: WalkerLook = PLAYER_LOOK): void {
+  const px: Px = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+  const line = (x0: number, y0: number, x1: number, y1: number, w: number, c: string): void => {
+    const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+    for (let i = 0; i <= n; i++) px(Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), w, 1, c);
+  };
+  ctx.clearRect(0, 0, 16, 24);
+  const f = frame % POSE_FRAMES[pose];
+  const L = look, mouth = '#8d4a3a';
+  if (pose === 'side') {
+    const b = f % 2 ? -1 : 0;
+    const near = [[10, 21], [6, 20], [4, 21], [7, 21]][f], far = [[4, 21], [7, 21], [10, 21], [6, 20]][f];
+    const nearHand = [[5, 13], [7, 14], [10, 13], [7, 14]][f], farHand = [[10, 13], [7, 14], [5, 13], [7, 14]][f];
+    line(7, 15 + b, far[0], far[1], 2, L.legsDark); px(far[0], far[1] + 1, 3, 1, '#c9c9c9');
+    line(7, 9 + b, farHand[0], farHand[1] + b, 2, L.topDark); px(farHand[0], farHand[1] + b + 1, 2, 1, L.skin);
+    px(5, 8 + b, 6, 8, L.top); px(4, 8 + b, 2, 3, L.topDark); px(5, 14 + b, 6, 1, L.topDark);
+    line(7, 15 + b, near[0], near[1], 2, L.legs); px(near[0], near[1] + 1, 3, 1, L.shoe);
+    line(7, 9 + b, nearHand[0], nearHand[1] + b, 2, L.top); px(nearHand[0], nearHand[1] + b + 1, 2, 1, L.skin);
+    px(5, 1 + b, 6, 7, L.skin); px(5, 1 + b, 6, 2, L.hair); px(5, 1 + b, 3, 5, L.hair); px(11, 4 + b, 1, 1, L.skin);
+    px(9, 4 + b, 1, 1, INK); px(9, 6 + b, 2, 1, mouth);
+  } else if (pose === 'crouch') {
+    px(4, 6, 8, 7, L.skin); px(4, 6, 8, 2, L.hair); px(4, 8, 1, 2, L.hair); px(11, 8, 1, 2, L.hair);
+    px(6, 9, 1, 1, INK); px(9, 9, 1, 1, INK); px(7, 11, 2, 1, mouth);
+    px(4, 13, 8, 6, L.top); px(6, 16, 4, 1, L.topDark);
+    line(5, 19, 2, 21, 2, L.legs); line(10, 19, 12, 21, 2, L.legs);
+    px(1, 22, 3, 1, L.shoe); px(12, 22, 3, 1, L.shoe);
+    px(2, 14, 2, 6, L.top); px(12, 14, 2, 6, L.top); px(2, 20, 2, 1, L.skin); px(12, 20, 2, 1, L.skin);
+  } else {
+    const walking = pose === 'front' || pose === 'back';
+    const b = walking && f % 2 ? -1 : 0;
+    const lf = walking && f === 2 ? 20 : 21, rf = walking && f === 0 ? 20 : 21;
+    const la = walking ? [15, 14, 13, 14][f] : 14, ra = walking ? [13, 14, 15, 14][f] : 14;
+    px(5, 15 + b, 2, lf - 15 - b, L.legs); px(9, 15 + b, 2, rf - 15 - b, L.legs); px(7, 15 + b, 2, 1, L.legsDark);
+    px(4, lf + 1, 3, 1, L.shoe); px(9, rf + 1, 3, 1, L.shoe);
+    px(4, 8 + b, 8, 7, L.top);
+    px(2, 9 + b, 2, la - 9, L.top); px(2, la + b, 2, 1, L.skin);
+    if (pose === 'wave') {
+      const hx = f ? 14 : 13;
+      line(12, 9, hx, 3, 2, L.top); px(hx, 1, 2, 2, L.skin);
+    } else { px(12, 9 + b, 2, ra - 9, L.top); px(12, ra + b, 2, 1, L.skin); }
+    if (pose === 'back') {
+      px(4, 1 + b, 8, 7, L.hair); px(5, 7 + b, 6, 1, L.skin); px(5, 8 + b, 6, 3, L.topDark);
+    } else {
+      px(6, 12 + b, 4, 2, L.topDark); px(7, 8 + b, 2, 2, L.topDark);
+      px(4, 1 + b, 8, 7, L.skin); px(4, 1 + b, 8, 2, L.hair); px(4, 3 + b, 1, 2, L.hair); px(11, 3 + b, 1, 2, L.hair);
+      px(6, 4 + b, 1, 1, INK); px(9, 4 + b, 1, 1, INK);
+      if (pose === 'wave') px(6, 6, 4, 1, mouth); else px(7, 6 + b, 2, 1, mouth);
+    }
+  }
+  outline(ctx, 16, 24);
+}
+
+/** Adds a one-pixel ink outline around everything drawn on the canvas. */
+function outline(ctx: CanvasRenderingContext2D, w: number, h: number): void {
+  const img = ctx.getImageData(0, 0, w, h), d = img.data;
+  const on = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < w && y < h && d[(y * w + x) * 4 + 3] > 0 && !(d[(y * w + x) * 4] === 0x1b && d[(y * w + x) * 4 + 2] === 0x2f && d[(y * w + x) * 4 + 3] === 254);
+  const add: number[] = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (d[(y * w + x) * 4 + 3] === 0 && (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1))) add.push(x, y);
+  }
+  ctx.fillStyle = INK;
+  for (let i = 0; i < add.length; i += 2) ctx.fillRect(add[i], add[i + 1], 1, 1);
 }

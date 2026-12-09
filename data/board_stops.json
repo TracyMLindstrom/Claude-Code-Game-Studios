@@ -27,7 +27,8 @@
             ]
           }
         }
-      ]
+      ],
+      "hired": "Hired on the spot. That should have been your first clue."
     },
     "thrifty": {
       "title": "Thrifty Mart Sales Associate",
@@ -59,7 +60,8 @@
             ]
           }
         }
-      ]
+      ],
+      "hired": "You're hired! Please bring your own name tag."
     },
     "dropzone": {
       "title": "Drop Zone Package Picker",
@@ -112,7 +114,8 @@
           },
           "dress": "power"
         }
-      ]
+      ],
+      "hired": "Welcome aboard! The drones voted, and it was close."
     }
   },
   "stops": [
@@ -355,35 +358,7 @@
         "#c0cbdc"
       ],
       "flavor": "Entry-level positions. Five years of experience preferred.",
-      "actions": [
-        {
-          "id": "apply_grease",
-          "label": "Apply: Crew Member at Grease Bucket",
-          "turns": 1,
-          "money": 0,
-          "apply": "grease",
-          "effects": {},
-          "result": "Hired on the spot. That should have been your first clue."
-        },
-        {
-          "id": "apply_thrifty",
-          "label": "Apply: Sales Associate at Thrifty Mart",
-          "turns": 1,
-          "money": 0,
-          "apply": "thrifty",
-          "effects": {},
-          "result": "You're hired! Please bring your own name tag."
-        },
-        {
-          "id": "apply_dropzone",
-          "label": "Apply: Package Picker at Drop Zone",
-          "turns": 1,
-          "money": 0,
-          "apply": "dropzone",
-          "effects": {},
-          "result": "Welcome aboard! The drones voted, and it was close."
-        }
-      ]
+      "actions": []
     },
     {
       "id": "university",
