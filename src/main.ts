@@ -259,20 +259,33 @@ function setPose(p: Pose, flip = false, ms = 0): void {
 }
 
 /** Drives slot by slot the short way round, then calls done. */
-function driveTo(from: number, to: number, done: () => void): void {
+function driveTo(from: number, to: number, done: () => void, cost = 0): void {
   const n = content.board.length;
   const fwd = (to - from + n) % n, back = (from - to + n) % n;
   const dir = fwd <= back ? 1 : -1, steps = Math.min(fwd, back);
   if (params.get('manual') === '1' || steps === 0) { placeCar(to, false); setPose('idle'); done(); return; }
   moving = true;
   // While the car drives, the character strolls across the middle of the board.
-  const goRight = walkerX < 50, hopMs = 160;
+  const goRight = walkerX < 50, hopMs = 210;
   walkerX = goRight ? 82 : 18;
   walkerEl.style.transition = `left ${steps * hopMs}ms linear`;
   walkerEl.style.left = `${walkerX}%`;
   setPose('side', !goRight);
+  // The route lights up ahead of the car, and the time it costs pops over the destination.
+  const crumbs = Array.from({ length: steps }, (_, i) => {
+    const [x, y] = posOf((from + dir * (i + 1) + n) % n);
+    const el = h('i', { class: 'crumb', style: `left:${x}px;top:${y}px;animation-delay:${i * 40}ms` });
+    boardGrid.append(el);
+    return el;
+  });
+  if (cost) {
+    const pop = h('span', { class: 'cost-pop retro' }, `−${cost} turn${cost === 1 ? '' : 's'}`);
+    stopEls[to]?.append(pop);
+    setTimeout(() => pop.remove(), steps * hopMs + 900);
+  }
   let k = 0;
   const hop = (): void => {
+    crumbs[k]?.remove();
     const a = posOf((from + dir * k + n) % n);
     k += 1;
     const b = posOf((from + dir * k + n) % n);
@@ -298,7 +311,7 @@ function onStop(id: string): void {
   lastResult = null;
   renderHud();
   if (cost > 1) flashTicker(`A long drive: ${cost} turns.`);
-  driveTo(from, slotOf(id), () => { openPanel(); });
+  driveTo(from, slotOf(id), () => { openPanel(); }, cost);
 }
 
 function renderHud(): void {
@@ -306,15 +319,22 @@ function renderHud(): void {
   // The board shows only what a person would glance at: goal, cash, time. Scores live on the Stats page.
   const c = me();
   heroEl = c ? sprite(48, 48, ctx => drawPortrait(ctx, c, mood), 'hero') : null;
+  const jobLine = state.job ? content.jobs[state.job.id].rungs[state.job.rung].title : 'No job yet';
+  const total = tuning.turnsPerWeek + state.bonusTurns;
   dashEl.replaceChildren(
     h('div', { class: 'where retro' }, `WEEK ${state.week}/${tuning.weeksPerGame} · AT ${stopById(content, state.at).short.toUpperCase()}`),
-    heroEl ? h('div', { class: 'hero-wrap' }, heroEl) : '',
-    h('div', { class: 'dash-foot' },
-      h('div', { class: 'mini-stat' }, h('div', { class: 'goal-value', 'data-testid': 'money' }, money(state.money))),
-      h('div', { class: 'mini-stat clock-row' },
-        sprite(32, 32, ctx => drawClock(ctx, tuning.turnsPerWeek + state.bonusTurns, state.turnsLeft), 'clock'),
-        h('div', { class: 'turns', 'data-testid': 'turns' }, String(state.turnsLeft), h('small', {}, 'turns'))),
-      ),
+    h('div', { class: 'dash-top' },
+      heroEl ? h('div', { class: 'hero-wrap' }, heroEl) : '',
+      h('div', { class: 'life' },
+        h('div', { class: 'goal-value', 'data-testid': 'money' }, money(state.money)),
+        h('div', { class: 'life-line' }, `💼 ${jobLine}`),
+        h('div', { class: 'life-line' }, `🏠 ${stopById(content, state.home).short}`),
+        state.savings ? h('div', { class: 'life-line' }, `🐷 ${money(state.savings)} saved`) : '',
+        state.debt ? h('div', { class: 'life-line owe' }, `⚠ ${money(state.debt)} owed`) : '')),
+    h('div', { class: 'big-clock' },
+      sprite(32, 32, ctx => drawClock(ctx, total, state.turnsLeft), 'clock'),
+      h('div', { class: 'turns', 'data-testid': 'turns' }, String(state.turnsLeft),
+        h('small', {}, `of ${total} turns left this week`))),
   );
 
   // The Stats button pulses when a score changes behind the scenes.

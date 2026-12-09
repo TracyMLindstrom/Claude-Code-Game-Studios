@@ -442,3 +442,24 @@ html, body { background: var(--night); }
 .hired-pair .hired-face { width: 96px; height: 96px; image-rendering: pixelated; background: radial-gradient(circle, #ff3d8b55, transparent 70%); border-radius: 50%; }
 .dash-foot { justify-content: space-around; }
 .where { font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---- Center: you and your life up top, a big week clock below ---- */
+.dash-top { flex: 1; min-height: 0; display: flex; align-items: center; gap: 6px; }
+.dash-top .hero-wrap { flex: 0 0 auto; height: 100%; }
+.dash-top .hero { max-height: calc(var(--cell) * 1.15); }
+.life { flex: 1; min-width: 0; text-align: left; display: flex; flex-direction: column; gap: 1px; }
+.life .goal-value { font-size: clamp(16px, calc(var(--cell) * 0.24), 24px); }
+.life-line { font-size: clamp(9px, calc(var(--cell) * 0.12), 12px); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.life-line.owe { color: var(--bad); }
+.big-clock { display: flex; align-items: center; justify-content: center; gap: 8px; border-top: 2px dashed #1b1b2f33; padding-top: 4px; }
+.big-clock .clock { width: calc(var(--cell) * 0.78); height: calc(var(--cell) * 0.78); }
+.big-clock .turns { font-size: clamp(22px, calc(var(--cell) * 0.36), 38px); font-weight: 800; line-height: 1; text-align: left; }
+.big-clock .turns small { display: block; font-size: 10px; color: var(--muted); font-weight: 700; }
+
+/* Route preview: glowing dots along the road, and the turn cost over the destination. */
+.crumb { position: absolute; z-index: 3; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--gold);
+  border: 2px solid var(--ink); pointer-events: none; animation: crumb-in 0.2s ease-out both; }
+@keyframes crumb-in { from { transform: scale(0); } to { transform: scale(1); } }
+.cost-pop { position: absolute; z-index: 5; top: 4px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--gold);
+  font-size: 11px; font-weight: 800; padding: 2px 6px; border-radius: 3px; white-space: nowrap; animation: pop-up 1s ease-out both; pointer-events: none; }
+@keyframes pop-up { 0% { opacity: 0; transform: translate(-50%, 6px); } 20% { opacity: 1; transform: translate(-50%, 0); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -6px); } }
