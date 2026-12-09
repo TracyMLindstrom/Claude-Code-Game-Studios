@@ -345,3 +345,32 @@ canvas.pod-person.sulk { animation: stomp 0.5s steps(2) infinite; }
 .mini { padding: 3px 12px; }
 .shop-grid { grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 5px; }
 .prod-icon { width: 30px; height: 30px; }
+
+/* ---- The town follows the road: one continuous floor, a rounded ring road, and a middle that fills the ring ---- */
+.streets { image-rendering: pixelated; }
+.dash, .stage { grid-area: auto; position: absolute; margin: 0;
+  inset: calc(var(--cell) * 1.42); border-radius: calc(var(--cell) * 0.56); }
+.dash { border: 0; box-shadow: inset 0 0 0 2px #00000022; }
+.stage { border-radius: 0; inset: calc(var(--cell) * 1.42) calc(var(--cell) * 1.5); }
+
+/* ---- The clerk behind each counter ---- */
+.clerk { display: flex; align-items: flex-end; gap: 6px; margin: 2px 0 6px; }
+.clerk-fig { width: 28px; height: 42px; image-rendering: pixelated; flex: none; }
+.bubble { position: relative; background: #fff; border: 2px solid var(--ink); border-radius: 8px; padding: 4px 8px; font-size: 13px; line-height: 1.3; }
+.bubble::before { content: ""; position: absolute; left: -7px; bottom: 8px; border: 6px solid transparent; border-right-color: var(--ink); border-left: 0; }
+.bubble b { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+
+/* ---- You're hired: a full-screen moment ---- */
+.hired-veil { align-items: center; z-index: 25; background: #1b1b2f; }
+.hired { width: min(400px, 94vw); text-align: center; color: #fff; padding: 16px; animation: card-pop-c 0.35s ease-out both; }
+.hired-burst { font-size: 30px; font-weight: 800; color: var(--gold); text-shadow: 3px 3px 0 #b4202a; letter-spacing: 0.04em; }
+.hired-building { width: 128px; height: 128px; image-rendering: pixelated; display: block; margin: 10px auto 0; }
+.hired-pair { display: flex; justify-content: center; gap: 14px; margin-top: -26px; }
+.hired-pair canvas { width: 48px; height: 72px; image-rendering: pixelated; }
+.hired-title { font-size: 24px; font-weight: 800; margin-top: 8px; }
+.hired-place { opacity: 0.8; }
+.hired-pay { font-size: 22px; color: #7ee081; margin-top: 6px; }
+.hired-quote { background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 8px; padding: 8px 10px; margin: 12px 0 0; font-size: 15px; }
+.hired-tip { font-size: 13px; opacity: 0.75; margin-top: 8px; }
+@keyframes card-pop-c { 0% { transform: scale(0.6); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.mini.close { width: auto; height: auto; align-self: center; margin-left: 0; }

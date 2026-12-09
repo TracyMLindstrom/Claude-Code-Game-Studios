@@ -128,10 +128,11 @@ function sidewalk(px: Px, side: Side): void {
 export function drawTile(ctx: CanvasRenderingContext2D, kind: string, main: string, accent: string, slot: number, dim = false, side: Side = 'top'): void {
   const px: Px = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
   ctx.clearRect(0, 0, 32, 32);
+  // The ground itself is one continuous town layer (drawTown), so a tile only adds
+  // its lot: a soft patch of yard, never a hard square.
   const ground = dim ? '#8d8f84' : GROUNDS[slot % GROUNDS.length];
-  px(0, 0, 32, 32, ground);
-  // A little texture so the ground reads as grass or dirt.
-  for (let i = 0; i < 18; i++) px((i * 13 + slot * 7) % 31, (i * 7 + slot * 5) % 31, 1, 1, dim ? '#7b7d72' : 'rgba(0,0,0,0.12)');
+  if (dim) { px(4, 3, 24, 25, ground); px(3, 5, 26, 21, ground); px(5, 2, 22, 27, ground); }
+  if (dim) for (let i = 0; i < 12; i++) px(5 + (i * 13 + slot * 7) % 22, 4 + (i * 7 + slot * 5) % 22, 1, 1, dim ? '#7b7d72' : 'rgba(0,0,0,0.12)');
   if (dim) {
     // Empty lot: a fence and a sign post.
     for (let x = 3; x < 29; x += 3) px(x, 18, 1, 6, '#5d4037');
@@ -141,7 +142,7 @@ export function drawTile(ctx: CanvasRenderingContext2D, kind: string, main: stri
     tree(px, 1, 1, '#556b2f', '#6b8e23');
     return;
   }
-  sidewalk(px, side);
+  void side; void sidewalk;
   if (side === 'bottom') tree(px, 26, 1, '#1b5e20', '#388e3c'); else { tree(px, 0, 1); tree(px, 26, 3, '#1b5e20', '#388e3c'); }
   // The building's facade is drawn flat on its own canvas, then extruded into a
   // three-quarter view: a lit roof, a shaded, dithered side wall and a cast shadow.
@@ -534,4 +535,63 @@ export function drawIcon(ctx: CanvasRenderingContext2D, id: string): void {
     const c = ICON_PAL[ch];
     if (c) { ctx.fillStyle = c; ctx.fillRect(ox + x, oy + y, 1, 1); }
   }));
+}
+
+/**
+ * The town's street plan, in cell units on the 5x5 board: a ring road whose
+ * centerline is a rounded square inset D from the edge, with corner radius R and
+ * half-width HW. Lots, sidewalks and the middle panel all follow this one shape.
+ */
+export const TOWN = { D: 1.2, R: 0.8, HW: 0.18, CURB: 0.04, WALK: 0.13 };
+
+/** Signed distance (cells) from the road's centerline: positive is the town side. */
+export function townDist(x: number, y: number): number {
+  const b = 2.5 - TOWN.D - TOWN.R;
+  const qx = Math.abs(x - 2.5) - b, qy = Math.abs(y - 2.5) - b;
+  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - TOWN.R;
+}
+
+/** A point on the road's centerline toward board point (x, y). */
+export function roadPoint(x: number, y: number): [number, number] {
+  const b = 2.5 - TOWN.D - TOWN.R;
+  const dx = x - 2.5, dy = y - 2.5;
+  const cx = Math.max(-b, Math.min(b, dx)), cy = Math.max(-b, Math.min(b, dy));
+  let vx = dx - cx, vy = dy - cy;
+  if (Math.abs(dx) <= b && Math.abs(dy) <= b) { vx = 0; vy = dy < 0 ? -1 : 1; }
+  const len = Math.hypot(vx, vy) || 1;
+  return [2.5 + cx + (vx / len) * TOWN.R, 2.5 + cy + (vy / len) * TOWN.R];
+}
+
+/** Draws the whole town floor, 32 px per cell: grass, a curb and sidewalk that follow the curve, and the road. */
+export function drawTown(ctx: CanvasRenderingContext2D): void {
+  const N = 160, S = 32, img = ctx.createImageData(N, N);
+  const { HW, CURB, WALK } = TOWN, b = 2.5 - TOWN.D - TOWN.R;
+  const hex = (h: string): number[] => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const C = {
+    grass: hex('#5f9e45'), grass2: hex('#55913d'), walk: hex('#c9c0ac'), joint: hex('#a89f8b'), curb: hex('#1b1b2f'),
+    road: hex('#5b5f73'), road2: hex('#545869'), line: hex('#fee761'), mid: hex('#3e7a33'),
+  };
+  for (let py = 0; py < N; py++) for (let px = 0; px < N; px++) {
+    const x = (px + 0.5) / S, y = (py + 0.5) / S, s = townDist(x, y), a = Math.abs(s);
+    const qx = Math.abs(x - 2.5) - b, qy = Math.abs(y - 2.5) - b;
+    const along = qx > 0 && qy > 0 ? Math.atan2(qy, qx) * TOWN.R : qx > qy ? y : x;
+    let c: number[];
+    if (a < HW) c = a < 0.024 && ((along + 10) % 0.25) < 0.12 ? C.line : (px + py) % 2 && (px * 7 + py * 3) % 5 === 0 ? C.road2 : C.road;
+    else if (a < HW + CURB) c = C.curb;
+    else if (s > 0 && s < HW + CURB + WALK) c = ((along + 10) % 0.19) < 0.035 ? C.joint : C.walk;
+    else if (s > 0 && s < HW + CURB + WALK + 0.03) c = C.curb;
+    else if (s < 0) c = C.mid;
+    else c = (px + py) % 2 === 0 && (px * 5 + py * 11) % 7 < 2 ? C.grass2 : C.grass;
+    const o = (py * N + px) * 4;
+    img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  // Little parks fill the space where the road bends away from the corner lots.
+  const px: Px = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+  const pockets: [number, number][] = [[36, 36], [118, 36], [36, 116], [118, 116]];
+  for (const [x, y] of pockets) {
+    tree(px, x - 3, y - 4, '#1b5e20', '#388e3c');
+    tree(px, x + 4 * (x < 80 ? 1 : -1) - 3, y - 12 * (y < 80 ? 1 : -1) * 0.5 - 4);
+    px(x - 6 * (x < 80 ? 1 : -1) - 1, y + 5 * (y < 80 ? 1 : -1), 3, 1, '#8d6e63');
+  }
 }

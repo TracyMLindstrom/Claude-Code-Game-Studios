@@ -1332,5 +1332,214 @@
   "hiring": {
     "entry_chance": 0.8,
     "other_chance": 0.55
+  },
+  "_clerks_doc": "One little character behind each counter. lines: said when you walk in (one at random). hire: said on the full-screen hire card at that employer. Looks are walker palette overrides.",
+  "clerks": {
+    "econonest": {
+      "name": "Gus, the super",
+      "look": {
+        "skin": "#c68642",
+        "hair": "#9e9e9e",
+        "top": "#5d7b8a",
+        "topDark": "#455f6b",
+        "legs": "#4e4e4e",
+        "legsDark": "#333333"
+      },
+      "lines": [
+        "The radiator knocks twice for yes.",
+        "Hot water is a state of mind.",
+        "Rent is due when I say \"rent.\" I just said it.",
+        "That stain was there before you. Probably."
+      ]
+    },
+    "kwick_buy": {
+      "name": "Dee at the register",
+      "look": {
+        "skin": "#8d5524",
+        "hair": "#1b1b1b",
+        "top": "#e53935",
+        "topDark": "#b71c1c"
+      },
+      "lines": [
+        "Roller dogs are fresh. Fresh-ish. Fresh this week.",
+        "You want a bag for that? Bags are a dollar now.",
+        "Feeling lucky? The scratchers aren't.",
+        "Paper's right there. News is free if you read fast."
+      ]
+    },
+    "grease_bucket": {
+      "name": "Manager Brent",
+      "look": {
+        "skin": "#f1c27d",
+        "hair": "#6d4c41",
+        "top": "#fdd835",
+        "topDark": "#c6a700",
+        "legs": "#212121",
+        "legsDark": "#000000"
+      },
+      "lines": [
+        "Smile! It's in the handbook.",
+        "We're a family here. A tired, greasy family.",
+        "Fryer's been on since 1998. Respect it.",
+        "Combo number three. It's always combo number three."
+      ],
+      "hire": [
+        "Welcome to the family. Your hairnet is in the mail.",
+        "You start Monday. Wear shoes you hate."
+      ]
+    },
+    "thrifty_mart": {
+      "name": "Pam in Returns",
+      "look": {
+        "skin": "#e0ac69",
+        "hair": "#b5651d",
+        "top": "#1e88e5",
+        "topDark": "#1565c0"
+      },
+      "lines": [
+        "Everything is on sale. Nothing is cheaper.",
+        "Receipt? No receipt? Then it never happened.",
+        "Aisle nine has a mystery smell. Avoid aisle nine.",
+        "Rewards card? It rewards us, mostly."
+      ],
+      "hire": [
+        "Here's your vest. Its previous owner is fine. Probably.",
+        "Congrats! Folding starts now and never ends."
+      ]
+    },
+    "rent_office": {
+      "name": "Mr. Grimwell",
+      "look": {
+        "skin": "#ffe0bd",
+        "hair": "#eeeeee",
+        "top": "#37474f",
+        "topDark": "#263238",
+        "legs": "#263238",
+        "legsDark": "#1c262b"
+      },
+      "lines": [
+        "I don't raise rent. The market does. I just help.",
+        "Your lease is very clear. Clear to me.",
+        "Late fees build character.",
+        "Have you considered earning more?"
+      ]
+    },
+    "employment": {
+      "name": "Counselor Joy",
+      "look": {
+        "skin": "#c68642",
+        "hair": "#3e2723",
+        "top": "#8e24aa",
+        "topDark": "#6a1b9a"
+      },
+      "lines": [
+        "Have you tried having more experience?",
+        "Entry level: three years required. Totally normal.",
+        "Your resume is very... a resume.",
+        "Every job is a stepping stone. Some stones are wet."
+      ]
+    },
+    "university": {
+      "name": "Professor Ashby",
+      "look": {
+        "skin": "#f1c27d",
+        "hair": "#bdbdbd",
+        "top": "#6d4c41",
+        "topDark": "#4e342e",
+        "legs": "#5d4037",
+        "legsDark": "#3e2723"
+      },
+      "lines": [
+        "Knowledge is priceless. Tuition is not.",
+        "Fully accredited by us.",
+        "Office hours are whenever I'm not here.",
+        "The syllabus answers that. Nobody reads the syllabus."
+      ]
+    },
+    "drop_zone": {
+      "name": "Shift Bot 9000",
+      "look": {
+        "skin": "#b0bec5",
+        "hair": "#607d8b",
+        "top": "#fb8c00",
+        "topDark": "#ef6c00",
+        "legs": "#455a64",
+        "legsDark": "#37474f"
+      },
+      "lines": [
+        "Bathroom break approved. Timer started.",
+        "You are 94% as fast as yesterday. Noted.",
+        "Smile for the camera. All the cameras.",
+        "Productivity is fun. That is not a question."
+      ],
+      "hire": [
+        "Badge issued. Wellness scan scheduled. Welcome, unit.",
+        "Hired. Your locker is a cubby. Your cubby is a dream."
+      ]
+    },
+    "gym": {
+      "name": "Coach Tank",
+      "look": {
+        "skin": "#a1665e",
+        "hair": "#212121",
+        "top": "#e53935",
+        "topDark": "#c62828",
+        "legs": "#212121",
+        "legsDark": "#111111"
+      },
+      "lines": [
+        "Pain is just weakness asking for a refund.",
+        "Do you even lift? Groceries count.",
+        "Hydrate. Then hydrate about hydrating.",
+        "Membership cancels in person, by fax, at midnight."
+      ]
+    },
+    "bank": {
+      "name": "Teller Lynn",
+      "look": {
+        "skin": "#ffdbac",
+        "hair": "#212121",
+        "top": "#2e7d32",
+        "topDark": "#1b5e20"
+      },
+      "lines": [
+        "Your money is safe. Your feelings, less so.",
+        "Interest rates are interesting. To us.",
+        "Overdraft? That's a premium feature.",
+        "Would you like a lollipop? They're $2."
+      ]
+    },
+    "luxe": {
+      "name": "Concierge Pierre",
+      "look": {
+        "skin": "#f1c27d",
+        "hair": "#3e2723",
+        "top": "#212121",
+        "topDark": "#000000",
+        "legs": "#212121",
+        "legsDark": "#000000"
+      },
+      "lines": [
+        "The lobby has a waterfall. Inside. For reasons.",
+        "Our elevator plays jazz. Ironically.",
+        "Residents only. Are you... a resident?",
+        "The rooftop is for vibes, not sitting."
+      ]
+    },
+    "upsell": {
+      "name": "Kyle, Product Genius",
+      "look": {
+        "skin": "#ffe0bd",
+        "hair": "#ff7043",
+        "top": "#00acc1",
+        "topDark": "#00838f"
+      },
+      "lines": [
+        "That one's fine, but this one has a light on it.",
+        "Extended warranty? It extends my commission.",
+        "This model is basically last year's, but newer.",
+        "Financing available. Regret also available."
+      ]
+    }
   }
 }

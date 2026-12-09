@@ -10,7 +10,7 @@ import {
   stopById, travel, tuningFrom, verdict, type Action, type Content, GOAL_KEYS, defaultTargets, type GoalKey, type Targets, type StatKey, type State, type WeekReport,
 } from './game/rules';
 import { audioContext, install, params, seedFrom } from './hook';
-import { drawAmbulance, drawBuilding, drawCar, drawPerson, drawClock, drawRoom, drawSignHolder, drawTile, drawWalker, drawIcon, RIVAL_LOOK, POSE_FRAMES, type Pose, type Side } from './sprites';
+import { drawAmbulance, drawBuilding, drawCar, drawPerson, drawClock, drawRoom, drawSignHolder, drawTile, drawTown, roadPoint, drawWalker, drawIcon, RIVAL_LOOK, PLAYER_LOOK, POSE_FRAMES, type WalkerLook, type Pose, type Side } from './sprites';
 
 // ---- Data -------------------------------------------------------------------------------
 const tuning = tuningFrom(config);
@@ -142,7 +142,7 @@ function cellOf(i: number): [number, number] {
 
 function buildBoard(): void {
   boardGrid = h('div', { class: 'board' });
-  boardGrid.append(roadSvg());
+  boardGrid.append(sprite(160, 160, drawTown, 'streets'));
   stopEls.length = 0;
   content.board.forEach((slot, i) => {
     const [r, c] = cellOf(i);
@@ -174,55 +174,10 @@ function sideOf(r: number, c: number): Side {
   return r === 1 ? 'top' : r === 5 ? 'bottom' : c === 5 ? 'right' : 'left';
 }
 
-/**
- * The street beside slot i, in cell units: just inside the town, nudged in and out
- * from slot to slot so the road winds instead of running a ruler-straight square.
- */
+/** The street beside slot i, in cell units: the point on the ring road straight in from the lot. */
 function roadPt(i: number): [number, number] {
   const [r, c] = cellOf(i);
-  let x = c - 0.5, y = r - 0.5;
-  const pull = 0.64;
-  if (r === 1) y += pull; else if (r === 5) y -= pull;
-  if (c === 1) x += pull; else if (c === 5) x -= pull;
-  const corner = (r === 1 || r === 5) && (c === 1 || c === 5);
-  if (!corner) {
-    const w = i % 2 ? 0.1 : -0.06; // positive bends inward, toward the middle
-    if (r === 1) y += w; else if (r === 5) y -= w; else if (c === 1) x += w; else x -= w;
-  } else {
-    // Round the corners: cut each one diagonally toward the middle.
-    x += c === 1 ? 0.14 : -0.14; y += r === 1 ? 0.14 : -0.14;
-  }
-  return [x, y];
-}
-
-/** The winding street as an SVG path through every slot's road point (a closed Catmull-Rom curve). */
-function roadPath(): string {
-  const n = content.board.length, p = Array.from({ length: n }, (_, i) => roadPt(i));
-  const at = (k: number): [number, number] => p[(k + n) % n];
-  let d = `M${at(0)[0].toFixed(3)},${at(0)[1].toFixed(3)}`;
-  for (let k = 0; k < n; k++) {
-    const [p0, p1, p2, p3] = [at(k - 1), at(k), at(k + 1), at(k + 2)];
-    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
-    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
-    d += ` C${c1[0].toFixed(3)},${c1[1].toFixed(3)} ${c2[0].toFixed(3)},${c2[1].toFixed(3)} ${p2[0].toFixed(3)},${p2[1].toFixed(3)}`;
-  }
-  return `${d} Z`;
-}
-
-/** The street, drawn over the grass and the tiles' inner edges. */
-function roadSvg(): SVGSVGElement {
-  const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('class', 'streets'); svg.setAttribute('viewBox', '0 0 5 5'); svg.setAttribute('preserveAspectRatio', 'none');
-  const d = roadPath();
-  for (const [stroke, width, dash] of [['#1b1b2f', '0.4', ''], ['#5b5f73', '0.32', ''], ['#6b7085', '0.2', ''], ['#fee761', '0.025', '0.12 0.1']]) {
-    const path = document.createElementNS(ns, 'path');
-    path.setAttribute('d', d); path.setAttribute('fill', 'none'); path.setAttribute('stroke', stroke);
-    path.setAttribute('stroke-width', width); path.setAttribute('stroke-linejoin', 'round');
-    if (dash) path.setAttribute('stroke-dasharray', dash);
-    svg.append(path);
-  }
-  return svg;
+  return roadPoint(c - 0.5, r - 0.5);
 }
 
 /** Where the car sits on the ring road beside slot i, in board pixels. */
@@ -391,7 +346,20 @@ function flashTicker(text: string): void {
 }
 
 // ---- Location panel -------------------------------------------------------------------
-function openPanel(): void { panelOpen = true; renderPanel(); show('board'); }
+function openPanel(): void { panelOpen = true; clerkLine = pickLine(content.clerks?.[state.at]?.lines); renderPanel(); show('board'); }
+/** What the stop's clerk said when you walked in. */
+let clerkLine = '';
+const pickLine = (lines?: string[]): string => lines?.length ? lines[Math.floor(Math.random() * lines.length)] : '';
+/** A clerk's look: the player's palette with the clerk's overrides. */
+const clerkLook = (id: string): WalkerLook => ({ ...PLAYER_LOOK, ...(content.clerks?.[id]?.look ?? {}) });
+/** The little clerk behind the counter, with a speech bubble. */
+function clerkRow(id: string): HTMLElement | string {
+  const c = content.clerks?.[id];
+  if (!c || !clerkLine) return '';
+  const fig = sprite(16, 24, ctx => drawWalker(ctx, 'front', 0, clerkLook(id)), 'clerk-fig');
+  return h('div', { class: 'clerk', 'data-testid': 'clerk' }, fig,
+    h('div', { class: 'bubble' }, h('b', {}, c.name), h('span', {}, clerkLine)));
+}
 function closePanel(): void { panelOpen = false; brokerOpen = false; jobPick = null; lastResult = null; show('board'); }
 
 /** The broker: a table of stocks with prices and your holdings; pick a row, then Buy or Sell. */
@@ -490,6 +458,7 @@ function renderPanel(): void {
     h('div', { class: 'sheet-head' },
       sprite(20, 20, ctx => drawBuilding(ctx, stop.sprite, stop.colors[0], stop.colors[1])),
       h('div', {}, h('h2', {}, stop.name), h('p', {}, `"${stop.flavor}"`))),
+    clerkRow(stop.id),
     h('div', { class: 'sheet-meta' }, ...meta),
     stop.rent !== undefined && state.home === stop.id
       ? sprite(64, 40, ctx => drawRoom(ctx, (stop.home_bonus ?? 0) > tuning.homeBonus, state.items), 'room') : '',
@@ -583,6 +552,7 @@ function actionButton(a: Action): HTMLButtonElement {
 }
 
 function doAction(id: string): void {
+  const a0 = actionsAt(state, content, state.at).find(x => x.id === id);
   const out = act(state, content, tuning, id, rng);
   if (!out.ok) { tone(110, 0.15); return; }
   tone(660, 0.06); tone(880, 0.08);
@@ -590,6 +560,7 @@ function doAction(id: string): void {
   renderHud(); renderPanel();
   if (out.money < 0) setPose('crouch', false, 450);
   if (out.diploma) showDiploma(out.diploma);
+  if (a0?.apply !== undefined || a0?.promote) showHired(!!a0.promote);
   if (out.headline) showNews(out.headline);
 }
 
@@ -617,6 +588,34 @@ function showDiploma(id: string): void {
   diplomaVeil.classList.add('on');
 }
 
+const hiredVeil = h('div', { class: 'veil hired-veil', id: 'hired' });
+app.append(hiredVeil);
+
+/** The full-screen moment you land a job (or a promotion): the workplace, your new boss, and the pay. */
+function showHired(promoted: boolean): void {
+  if (!state.job) return;
+  const job = content.jobs[state.job.id], rung = job.rungs[state.job.rung], boss = job.employer;
+  const place = stopById(content, boss), clerk = content.clerks?.[boss];
+  const done = h('button', { class: 'big', id: 'hired-done' }, promoted ? 'Act surprised' : 'Clock in');
+  const fig = sprite(16, 24, ctx => drawWalker(ctx, 'wave', 0, clerkLook(boss)), 'hired-boss');
+  const me = sprite(16, 24, ctx => drawWalker(ctx, 'wave', 0), 'hired-me');
+  let f = 0;
+  const timer = window.setInterval(() => { f += 1; drawWalker(fig.getContext('2d')!, 'wave', f, clerkLook(boss)); drawWalker(me.getContext('2d')!, 'wave', f + 1); }, 260);
+  done.addEventListener('click', () => { clearInterval(timer); hiredVeil.classList.remove('on'); });
+  hiredVeil.replaceChildren(h('div', { class: 'hired', role: 'dialog', 'aria-label': promoted ? 'Promoted' : 'Hired' },
+    h('div', { class: 'hired-burst retro' }, promoted ? 'PROMOTED!' : "YOU'RE HIRED!"),
+    sprite(32, 32, ctx => drawTile(ctx, place.sprite, place.colors[0], place.colors[1], 0), 'hired-building'),
+    h('div', { class: 'hired-pair' }, fig, me),
+    h('div', { class: 'hired-title' }, rung.title),
+    h('div', { class: 'hired-place' }, place.name),
+    h('div', { class: 'hired-pay retro' }, `$${rung.pay} a shift`),
+    clerk ? h('p', { class: 'hired-quote' }, h('b', {}, `${clerk.name}: `), `"${pickLine(clerk.hire ?? clerk.lines)}"`) : '',
+    h('div', { class: 'hired-tip' }, `Tap Work at ${place.short} to earn it.`),
+    h('div', { class: 'row', style: 'margin-top:12px' }, done)));
+  hiredVeil.classList.add('on');
+  tone(523, 0.1); setTimeout(() => tone(659, 0.1), 110); setTimeout(() => tone(784, 0.18), 220);
+}
+
 // ---- Between weeks: the weekend card, then any big news, in the middle of the board ----
 const newsVeil = h('div', { class: 'veil news-veil', id: 'news' });
 const weekendVeil = h('div', { class: 'veil news-veil', id: 'weekend' });
@@ -633,7 +632,12 @@ function inMiddle(card: HTMLElement, fill = false): void {
   card.style.top = `${b.top - a.top + pad}px`;
   card.style.width = `${b.width - pad * 2}px`;
   card.style.maxHeight = `${b.height - pad * 2}px`;
-  if (fill) card.style.height = `${b.height - pad * 2}px`;
+  if (fill) { card.style.height = `${b.height - pad * 2}px`; return; }
+  // A short card sits centered in the middle of the board, not pinned to the top.
+  requestAnimationFrame(() => {
+    const free = b.height - card.offsetHeight;
+    card.style.top = `${b.top - a.top + Math.max(pad, free / 2)}px`;
+  });
 }
 const centerOnBoard = (card: HTMLElement): void => inMiddle(card);
 

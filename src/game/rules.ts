@@ -197,6 +197,8 @@ export interface Content {
   thefts?: Theft[];
   /** Chance each role is hiring in a given week: entry roles, and the rest. */
   hiring?: { entry_chance: number; other_chance: number };
+  /** One character behind each stop's counter: snarky greetings, and lines for the hire card. */
+  clerks?: Record<string, { name: string; look?: Record<string, string>; lines: string[]; hire?: string[] }>;
   /** The AI rival. */
   rival?: { name: string; tagline: string; sore_loser: string; smug_winner: string; week_lines: string[] };
   surprise_chance?: number;
