@@ -124,12 +124,12 @@
       "rungs": [
         {
           "title": "Delivery Driver",
-          "pay": 40,
+          "pay": 22,
           "health": -1
         },
         {
           "title": "Five-Star Courier",
-          "pay": 58,
+          "pay": 30,
           "health": -1,
           "needs": {
             "shifts": 4
@@ -137,7 +137,7 @@
         },
         {
           "title": "Fleet Captain",
-          "pay": 78,
+          "pay": 40,
           "needs": {
             "shifts": 8,
             "career": 20
@@ -187,18 +187,18 @@
       "rungs": [
         {
           "title": "Content Intern",
-          "pay": 42
+          "pay": 22
         },
         {
           "title": "Brand Ambassador",
-          "pay": 68,
+          "pay": 36,
           "needs": {
             "shifts": 4
           }
         },
         {
           "title": "Lead Creator",
-          "pay": 110,
+          "pay": 58,
           "dress": "biz",
           "needs": {
             "shifts": 8,
@@ -355,7 +355,7 @@
         {
           "id": "shift",
           "label": "Work a shift",
-          "turns": 3,
+          "turns": 2,
           "shift": "grease",
           "effects": {
             "career": 2,
@@ -426,7 +426,7 @@
         {
           "id": "shift",
           "label": "Work a shift",
-          "turns": 3,
+          "turns": 2,
           "shift": "thrifty",
           "effects": {
             "career": 2,
@@ -508,7 +508,7 @@
         {
           "id": "shift",
           "label": "Work a shift",
-          "turns": 3,
+          "turns": 2,
           "shift": "dropzone",
           "effects": {
             "career": 3,
@@ -716,7 +716,7 @@
         {
           "id": "shift",
           "label": "Work a shift",
-          "turns": 2,
+          "turns": 1,
           "shift": "gig",
           "effects": {
             "career": 1,
@@ -816,7 +816,7 @@
         {
           "id": "shift",
           "label": "Work a shift",
-          "turns": 3,
+          "turns": 2,
           "shift": "haul",
           "effects": {
             "career": 2,
@@ -884,7 +884,7 @@
         {
           "id": "shift",
           "label": "Work a shift",
-          "turns": 2,
+          "turns": 1,
           "shift": "creator",
           "effects": {
             "influence": 2,
@@ -1617,7 +1617,7 @@
     "loan_rate": 0.05
   },
   "_surprise_doc": "A surprise bill can land at the start of a week (surprise_chance). Health under low_health_threshold makes a medical one more likely.",
-  "surprise_chance": 0.22,
+  "surprise_chance": 0.12,
   "surprise_bills": [
     {
       "title": "TELEHEALTH BILL",
@@ -1681,7 +1681,7 @@
       "Ryder Di invested in a friend's startup. It pivoted to the metaverse."
     ]
   },
-  "theft_chance": 0.14,
+  "theft_chance": 0.07,
   "thefts": [
     {
       "title": "PORCH PIRATE",

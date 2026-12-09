@@ -7,7 +7,7 @@
     "step": 0.05
   },
   "turns_per_week": {
-    "value": 12,
+    "value": 15,
     "min": 6,
     "max": 20,
     "step": 1
@@ -91,7 +91,7 @@
     "step": 1
   },
   "outfit_weeks": {
-    "value": 4,
+    "value": 6,
     "min": 1,
     "max": 12,
     "step": 1
@@ -139,10 +139,10 @@
     "step": 1
   },
   "travel_slots_per_turn": {
-    "value": 4,
+    "value": 6,
     "min": 1,
     "max": 16,
     "step": 1,
-    "_doc": "How many board spaces the car covers per turn, the short way round. 4 on a 16-space board: next door costs 1 turn, the far side costs 2."
+    "_doc": "How many board spaces the car covers per turn, the short way round. 6 on a 16-space board: most trips cost 1 turn, the far side costs 2. Retuned 2026-12-09 (economy pass: travel was eating 40% of a week)."
   }
 }

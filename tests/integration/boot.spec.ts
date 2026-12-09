@@ -7,6 +7,8 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const config = JSON.parse(readFileSync('data/config.json', 'utf8'));
+const stops = JSON.parse(readFileSync('data/board_stops.json', 'utf8'));
+const shiftTurns = (stop: string): number => stops.stops.find((st: { id: string }) => st.id === stop).actions.find((a: { id: string }) => a.id === 'shift').turns;
 const build = (query = ''): string => `${pathToFileURL(resolve('dist-single/index.html')).href}?${query}`;
 
 /** Opens the build at phone size and collects every page error and console error. */
@@ -50,8 +52,8 @@ test('driving costs turns by distance and opens the stop, and a job pays per shi
   await page.click('[data-action="shift"]');
   const after = await page.evaluate(() => (window.game!.state as { money: number }).money);
   expect(after - before).toBe(55);
-  // Drive to the Job Center (2), apply (1), drive next door to Drop Zone (1), one shift (3).
-  expect(await turns(page)).toBe(config.turns_per_week.value - 2 - 1 - 1 - 3);
+  // Drive to the Job Center (5 spaces), apply (1), drive next door to Drop Zone (1), one shift.
+  expect(await turns(page)).toBe(config.turns_per_week.value - Math.ceil(5 / config.travel_slots_per_turn.value) - 1 - 1 - shiftTurns('drop_zone'));
   await expect(page.locator('[data-testid="result"]')).toBeVisible();
   expect(errors).toEqual([]);
 });
