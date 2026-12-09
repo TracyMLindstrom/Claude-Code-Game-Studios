@@ -10,7 +10,7 @@ import {
   stopById, travel, tuningFrom, verdict, type Action, type Content, GOAL_KEYS, defaultTargets, type GoalKey, type Targets, type StatKey, type State, type WeekReport,
 } from './game/rules';
 import { audioContext, install, params, seedFrom } from './hook';
-import { drawAmbulance, drawBuilding, drawCar, drawPerson, drawClock, drawRoom, drawSignHolder, drawTile, drawTown, roadPoint, spurEnds, drawWalker, drawIcon, RIVAL_LOOK, PLAYER_LOOK, POSE_FRAMES, type WalkerLook, type Pose, type Side } from './sprites';
+import { drawAmbulance, drawBuilding, drawCar, drawPerson, drawClock, drawRoom, drawSignHolder, drawTile, drawTown, drawWalker, drawIcon, RIVAL_LOOK, PLAYER_LOOK, POSE_FRAMES, type WalkerLook, type Pose, type Side } from './sprites';
 
 // ---- Data -------------------------------------------------------------------------------
 const tuning = tuningFrom(config);
@@ -142,7 +142,7 @@ function cellOf(i: number): [number, number] {
 
 function buildBoard(): void {
   boardGrid = h('div', { class: 'board' });
-  boardGrid.append(sprite(160, 160, drawTown, 'streets'));
+  boardGrid.append(sprite(160, 160, ctx => drawTown(ctx, content.board.map((_, i) => roadPt(i))), 'streets'));
   stopEls.length = 0;
   content.board.forEach((slot, i) => {
     const [r, c] = cellOf(i);
@@ -174,12 +174,21 @@ function sideOf(r: number, c: number): Side {
   return r === 1 ? 'top' : r === 5 ? 'bottom' : c === 5 ? 'right' : 'left';
 }
 
-/** The street beside slot i, in cell units: the point on the ring road straight in from the lot. */
+/**
+ * The street beside slot i, in cell units. The road hugs the lots: it swings out
+ * into each corner to reach the corner lot, and wanders a little in and out along
+ * the sides, so the loop reads as an organic street rather than a ruler square.
+ */
 function roadPt(i: number): [number, number] {
   const [r, c] = cellOf(i);
-  // Corner lots are reached by a short side street; the car pulls up at its end.
-  if ((r === 1 || r === 5) && (c === 1 || c === 5)) { const [a, b] = spurEnds(c === 1 ? -1 : 1, r === 1 ? -1 : 1); return [a[0] + (b[0] - a[0]) * 0.55, a[1] + (b[1] - a[1]) * 0.55]; }
-  return roadPoint(c - 0.5, r - 0.5);
+  const corner = (r === 1 || r === 5) && (c === 1 || c === 5);
+  if (corner) return [c === 1 ? 1.08 : 3.92, r === 1 ? 1.08 : 3.92];
+  const w = [0, 0.05, -0.02][i % 3]; // + bends toward the middle
+  const d = 1.2 + w;
+  if (r === 1) return [c - 0.5, d];
+  if (r === 5) return [c - 0.5, 5 - d];
+  if (c === 1) return [d, r - 0.5];
+  return [5 - d, r - 0.5];
 }
 
 /** Where the car sits on the ring road beside slot i, in board pixels. */

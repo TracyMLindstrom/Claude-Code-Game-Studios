@@ -374,3 +374,6 @@ canvas.pod-person.sulk { animation: stomp 0.5s steps(2) infinite; }
 .hired-tip { font-size: 13px; opacity: 0.75; margin-top: 8px; }
 @keyframes card-pop-c { 0% { transform: scale(0.6); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
 .mini.close { width: auto; height: auto; align-self: center; margin-left: 0; }
+
+/* The paper middle is painted into the town floor itself, so it follows the road exactly. */
+.dash { background: transparent; box-shadow: none; }
