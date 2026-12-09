@@ -391,3 +391,54 @@ canvas.pod-person.sulk { animation: stomp 0.5s steps(2) infinite; }
 .summary-sheet h2 { margin: 0 0 8px; }
 .summary-sheet .summary-lines { margin: 0 0 8px; padding: 0; }
 .summary-sheet .summary-lines li { padding: 8px 10px; margin-bottom: 6px; }
+
+/* ---- Character select ---- */
+.char-pick { width: min(400px, 100%); }
+.char-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.char-card { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px 4px; border: 2px solid #ffffff33;
+  border-radius: 10px; background: #2a1450; color: #fff; font-size: 11px; font-weight: 700; line-height: 1.1; }
+.char-card.on { border-color: var(--hot); background: linear-gradient(#3a1660, #5a1b6e); box-shadow: 0 0 0 2px var(--hot), 0 0 14px #ff3d8b88; }
+.char-face { width: 100%; max-width: 76px; aspect-ratio: 1; image-rendering: pixelated; }
+.char-tag { margin: 8px 0 0; font-size: 14px; opacity: 0.9; min-height: 2.6em; }
+
+/* ---- The middle of the board: your character big, clock and money small at the bottom ---- */
+.stage { display: none; }
+.dash { justify-content: space-between; padding: 4px 6px 6px; gap: 0; }
+.hero-wrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.hero { height: 100%; max-height: calc(var(--cell) * 1.45); aspect-ratio: 1; image-rendering: pixelated; animation: bob 2.4s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-2px); } }
+.dash-foot { display: flex; align-items: center; justify-content: space-between; gap: 4px; border-top: 2px dashed #1b1b2f33; padding-top: 3px; }
+.mini-stat { display: flex; align-items: center; gap: 3px; }
+.mini-stat .goal-value { font-size: clamp(13px, calc(var(--cell) * 0.2), 20px); }
+.mini-stat small { font-size: 10px; color: var(--muted); font-weight: 700; }
+.dash-foot .clock { width: calc(var(--cell) * 0.36); height: calc(var(--cell) * 0.36); }
+.dash-foot .turns { font-size: clamp(13px, calc(var(--cell) * 0.2), 20px); display: flex; align-items: baseline; gap: 2px; }
+.dash-foot .turns small { display: inline; }
+.dash-foot .week { font-size: 10px; font-weight: 800; }
+
+/* ---- Miami vibes: sunset pink, teal, purple night ---- */
+:root { --hot: #ff3d8b; --teal: #19d3c5; --night: #1a0f33; --accent: #ff5e7e; --gold: #ffd166; --paper: #fff1e0; }
+html, body { background: var(--night); }
+#setup { background: linear-gradient(180deg, #1a0f33 0%, #3d1660 45%, #ff3d8b 80%, #ffb26b 100%); }
+#setup h1 { color: #fff; text-shadow: 3px 3px 0 var(--teal), 6px 6px 0 #00000055; }
+#board-screen { background: linear-gradient(180deg, #1a0f33, #2a1450); }
+.big { background: linear-gradient(90deg, #ff3d8b, #ff7a59); color: #fff; }
+.big.alt { background: #fff1e0; color: var(--ink); }
+.ticker { background: #12092a; color: var(--teal); border-color: #3d1660; }
+.mini.work { background: var(--teal); }
+.board { border-color: #12092a; box-shadow: 0 0 0 2px var(--hot), 0 0 18px #ff3d8b55; }
+.where { color: #9c2a6b; }
+.dash-foot .week { white-space: nowrap; }
+.dash-foot { padding-left: 2px; padding-right: 2px; }
+
+/* ---- The clerk at the counter: a big portrait in the middle, talking ---- */
+.clerk.counter { flex-direction: column; align-items: center; gap: 0; margin: 2px 0 6px; }
+.clerk-face { width: calc(var(--cell) * 1.15); height: calc(var(--cell) * 1.15); image-rendering: pixelated;
+  background: radial-gradient(circle at 50% 60%, #ffd1e8, #fff1e0 70%); border-radius: 50%; border: 2px solid var(--ink); }
+.clerk.counter .bubble { margin-top: 6px; text-align: center; font-size: 13px; width: 100%; }
+.clerk.counter .bubble::before { left: 50%; top: -7px; bottom: auto; transform: translateX(-50%); border: 6px solid transparent; border-bottom-color: var(--ink); border-top: 0; }
+
+.hired-pair.portraits { margin-top: -20px; gap: 18px; }
+.hired-pair .hired-face { width: 96px; height: 96px; image-rendering: pixelated; background: radial-gradient(circle, #ff3d8b55, transparent 70%); border-radius: 50%; }
+.dash-foot { justify-content: space-around; }
+.where { font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

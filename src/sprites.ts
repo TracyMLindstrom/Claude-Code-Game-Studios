@@ -587,7 +587,7 @@ export function drawTown(ctx: CanvasRenderingContext2D, pts: [number, number][])
   const hex = (h: string): number[] => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const C = {
     grass: hex('#5f9e45'), grass2: hex('#55913d'), walk: hex('#c9c0ac'), joint: hex('#a89f8b'), curb: hex('#1b1b2f'),
-    road: hex('#5b5f73'), road2: hex('#545869'), line: hex('#fee761'), paper: hex('#efe6d2'),
+    road: hex('#5b5f73'), road2: hex('#545869'), line: hex('#fee761'), paper: hex('#fff1e0'),
   };
   const line = roadCurve(pts), m = line.length;
   const cum: number[] = [0];

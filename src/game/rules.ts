@@ -199,8 +199,10 @@ export interface Content {
   thefts?: Theft[];
   /** Chance each role is hiring in a given week: entry roles, and the rest. */
   hiring?: { entry_chance: number; other_chance: number };
+  /** Playable characters picked at the start (portrait and walker palettes; cosmetic). */
+  characters?: { id: string; name: string; tagline: string; walker: Record<string, string>; [k: string]: unknown }[];
   /** One character behind each stop's counter: snarky greetings, and lines for the hire card. */
-  clerks?: Record<string, { name: string; look?: Record<string, string>; lines: string[]; hire?: string[] }>;
+  clerks?: Record<string, { name: string; look?: Record<string, string>; lines: string[]; hire?: string[]; portrait?: Record<string, string> }>;
   /** The AI rival. */
   rival?: { name: string; tagline: string; sore_loser: string; smug_winner: string; week_lines: string[] };
   surprise_chance?: number;

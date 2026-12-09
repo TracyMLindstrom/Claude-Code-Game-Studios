@@ -11,6 +11,7 @@ import {
 } from './game/rules';
 import { audioContext, install, params, seedFrom } from './hook';
 import { drawStorefront } from './storefront';
+import { drawPortrait, type CharacterDef, type Mood } from './portraits';
 import { drawAmbulance, drawBuilding, drawCar, drawPerson, drawClock, drawRoom, drawSignHolder, drawTile, drawTown, drawWalker, drawIcon, RIVAL_LOOK, PLAYER_LOOK, POSE_FRAMES, type WalkerLook, type Pose, type Side } from './sprites';
 
 // ---- Data -------------------------------------------------------------------------------
@@ -39,6 +40,12 @@ let panelOpen = false;
 let lastResult: { text: string; money: number; effects: Partial<Record<StatKey, number>> } | null = null;
 let report: WeekReport | null = null;
 let moving = false;
+/** The character picked on the setup screen. */
+const CHARS = (content.characters ?? []) as unknown as (CharacterDef & { walker: Record<string, string> })[];
+let charId = CHARS[0]?.id ?? '';
+const me = (): (CharacterDef & { walker: Record<string, string> }) | undefined => CHARS.find(c => c.id === charId);
+/** The walker palette for the picked character. */
+const myLook = (): WalkerLook => ({ ...PLAYER_LOOK, ...(me()?.walker ?? {}) });
 
 // ---- DOM helpers ------------------------------------------------------------------------
 const app = document.querySelector<HTMLDivElement>('#app')!;
@@ -96,11 +103,25 @@ function show(name: string): void {
   panelVeil.classList.toggle('on', name === 'board' && panelOpen);
 }
 
+/** Four character cards; tapping one picks it. */
+function charPicker(): HTMLElement {
+  const tag = h('p', { class: 'char-tag' }, me()?.tagline ?? '');
+  const cards = CHARS.map(c => {
+    const b = h('button', { class: `char-card${c.id === charId ? ' on' : ''}`, 'data-char': c.id, 'aria-label': c.name },
+      sprite(48, 48, ctx => drawPortrait(ctx, c, c.id === charId ? 'happy' : 'idle'), 'char-face'),
+      h('span', {}, c.name.replace(/^The /, '')));
+    b.addEventListener('click', () => { charId = c.id; tone(660, 0.05); renderSetup(); });
+    return b;
+  });
+  return h('div', { class: 'char-pick' }, h('div', { class: 'char-grid' }, ...cards), tag);
+}
+
 function renderSetup(): void {
   setupEl.replaceChildren(
     sprite(16, 10, drawCar, 'setup-car'),
     h('h1', { class: 'retro' }, 'FAST FORWARD'),
-    h('p', {}, `${tuning.weeksPerGame} weeks to get your life together. Set your goals. Higher is harder.`),
+    h('p', {}, `${tuning.weeksPerGame} weeks to get your life together. Pick who you are, then set your goals.`),
+    charPicker(),
     ...GOAL_KEYS.map(k => {
       const out = h('b', { class: 'slider-val' }, String(targets[k]));
       const input = h('input', { type: 'range', min: '10', max: '100', step: '10', value: String(targets[k]), 'data-slider': k, 'aria-label': GOAL_NAMES[k].name });
@@ -109,7 +130,7 @@ function renderSetup(): void {
         h('div', { class: 'slider-ends' }, h('span', {}, GOAL_NAMES[k].low), h('span', {}, GOAL_NAMES[k].high)));
     }),
     (() => { const b = h('button', { class: 'big', id: 'start-game', style: 'flex:none;width:min(360px,100%);margin-top:12px' }, 'Start your life'); b.addEventListener('click', () => startGame({ ...targets })); return b; })(),
-    h('p', { style: 'font-size:12px;opacity:.7' }, 'Prototype. Placeholder art.'),
+    h('p', { style: 'font-size:12px;opacity:.7' }, 'Prototype.'),
   );
 }
 
@@ -125,6 +146,7 @@ function startGame(goal: Targets): void {
   panelOpen = false; lastResult = null; report = null;
   tone(523); tone(784, 0.12);
   buildBoard();
+  startBlink();
   show('board');
   placeCar(slotOf(state.at), false);
 }
@@ -161,7 +183,7 @@ function buildBoard(): void {
   });
   dashEl = h('div', { class: 'dash' });
   carEl = sprite(16, 10, drawCar, 'car');
-  walkerEl = sprite(16, 24, ctx => drawWalker(ctx, 'idle', 0), 'walker');
+  walkerEl = sprite(16, 24, ctx => drawWalker(ctx, 'idle', 0, myLook()), 'walker');
   walkerEl.style.left = `${walkerX}%`;
   boardGrid.append(dashEl, h('div', { class: 'stage' }, walkerEl), carEl);
   belowEl = h('div', { class: 'below' });
@@ -210,12 +232,26 @@ function placeCar(i: number, animate: boolean): void {
 
 // ---- The walker's poses: a frame timer that redraws the token's canvas ----------------
 let pose: Pose = 'idle', poseFrame = 0, poseTimer = 0, poseBack = 0;
+let heroEl: HTMLCanvasElement | null = null, mood: Mood = 'idle', moodBack = 0, blinkTimer = 0;
+/** Redraws the portrait in the middle of the board. */
+function drawHero(m: Mood = mood): void { const c = me(); if (heroEl && c) drawPortrait(heroEl.getContext('2d')!, c, m); }
+/** The portrait reacts: happy on arrival, a wince when money goes out; back to idle after `ms`. */
+function setMood(m: Mood, ms = 0): void {
+  mood = m; drawHero(); clearTimeout(moodBack);
+  if (ms && m !== 'idle') moodBack = window.setTimeout(() => { mood = 'idle'; drawHero(); }, Math.max(ms, 900));
+}
+/** Blinks now and then, so the middle of the board feels alive. */
+function startBlink(): void {
+  clearInterval(blinkTimer);
+  blinkTimer = window.setInterval(() => { if (mood !== 'idle') return; drawHero('blink'); setTimeout(() => drawHero(), 140); }, 3200);
+}
 /** Strikes a pose and loops its frames; with `ms`, returns to idle afterwards. */
 function setPose(p: Pose, flip = false, ms = 0): void {
   if (!walkerEl) return;
   pose = p; poseFrame = 0;
   walkerEl.classList.toggle('flip', flip);
-  const draw = (): void => drawWalker(walkerEl.getContext('2d')!, pose, poseFrame);
+  const draw = (): void => drawWalker(walkerEl.getContext('2d')!, pose, poseFrame, myLook());
+  setMood(p === 'wave' ? 'happy' : p === 'crouch' ? 'wince' : 'idle', ms);
   draw();
   clearInterval(poseTimer); clearTimeout(poseBack);
   if (POSE_FRAMES[p] > 1) poseTimer = window.setInterval(() => { poseFrame += 1; draw(); }, p === 'wave' ? 220 : 110);
@@ -268,15 +304,17 @@ function onStop(id: string): void {
 function renderHud(): void {
   stopEls.forEach(el => el.classList.toggle('here', el.dataset.stop === state.at));
   // The board shows only what a person would glance at: goal, cash, time. Scores live on the Stats page.
+  const c = me();
+  heroEl = c ? sprite(48, 48, ctx => drawPortrait(ctx, c, mood), 'hero') : null;
   dashEl.replaceChildren(
-    h('div', { class: 'where retro' }, `YOUR TURN · ${stopById(content, state.at).short.toUpperCase()}`),
-    h('div', {},
-      h('div', { class: 'goal-value', 'data-testid': 'money' }, money(state.money)),
-      h('div', { class: 'goal-target' }, 'cash on hand')),
-    h('div', { class: 'clock-row' },
-      sprite(32, 32, ctx => drawClock(ctx, tuning.turnsPerWeek + state.bonusTurns, state.turnsLeft), 'clock'),
-      h('div', { class: 'turns', 'data-testid': 'turns' }, String(state.turnsLeft), h('small', {}, 'turns left'))),
-    h('div', { class: 'week retro' }, `WEEK ${state.week} OF ${tuning.weeksPerGame}`),
+    h('div', { class: 'where retro' }, `WEEK ${state.week}/${tuning.weeksPerGame} · AT ${stopById(content, state.at).short.toUpperCase()}`),
+    heroEl ? h('div', { class: 'hero-wrap' }, heroEl) : '',
+    h('div', { class: 'dash-foot' },
+      h('div', { class: 'mini-stat' }, h('div', { class: 'goal-value', 'data-testid': 'money' }, money(state.money))),
+      h('div', { class: 'mini-stat clock-row' },
+        sprite(32, 32, ctx => drawClock(ctx, tuning.turnsPerWeek + state.bonusTurns, state.turnsLeft), 'clock'),
+        h('div', { class: 'turns', 'data-testid': 'turns' }, String(state.turnsLeft), h('small', {}, 'turns'))),
+      ),
   );
 
   // The Stats button pulses when a score changes behind the scenes.
@@ -371,14 +409,25 @@ let clerkLine = '';
 const pickLine = (lines?: string[]): string => lines?.length ? lines[Math.floor(Math.random() * lines.length)] : '';
 /** A clerk's look: the player's palette with the clerk's overrides. */
 const clerkLook = (id: string): WalkerLook => ({ ...PLAYER_LOOK, ...(content.clerks?.[id]?.look ?? {}) });
-/** The little clerk behind the counter, with a speech bubble. */
+/** The clerk, front and center at the counter: a full portrait talking to you in a big speech bubble. */
 function clerkRow(id: string): HTMLElement | string {
   const c = content.clerks?.[id];
   if (!c || !clerkLine) return '';
-  const fig = sprite(16, 24, ctx => drawWalker(ctx, 'front', 0, clerkLook(id)), 'clerk-fig');
-  return h('div', { class: 'clerk', 'data-testid': 'clerk' }, fig,
+  const face = c.portrait
+    ? sprite(48, 48, ctx => drawPortrait(ctx, c.portrait as unknown as CharacterDef, 'idle'), 'clerk-face')
+    : sprite(16, 24, ctx => drawWalker(ctx, 'front', 0, clerkLook(id)), 'clerk-fig');
+  if (c.portrait) {
+    let talk = 0;
+    const t = window.setInterval(() => {
+      if (!face.isConnected) { clearInterval(t); return; }
+      talk += 1;
+      drawPortrait(face.getContext('2d')!, c.portrait as unknown as CharacterDef, talk < 6 ? (talk % 2 ? 'happy' : 'idle') : talk % 12 === 0 ? 'blink' : 'idle');
+    }, 180);
+  }
+  return h('div', { class: 'clerk counter', 'data-testid': 'clerk' }, face,
     h('div', { class: 'bubble' }, h('b', {}, c.name), h('span', {}, clerkLine)));
 }
+
 function closePanel(): void { panelOpen = false; brokerOpen = false; jobPick = null; lastResult = null; show('board'); }
 
 /** The broker: a table of stocks with prices and your holdings; pick a row, then Buy or Sell. */
@@ -477,6 +526,7 @@ function renderPanel(): void {
     h('div', { class: 'sheet-head' },
       sprite(20, 20, ctx => drawBuilding(ctx, stop.sprite, stop.colors[0], stop.colors[1])),
       h('div', {}, h('h2', {}, stop.name), h('p', {}, `"${stop.flavor}"`))),
+    clerkRow(stop.id),
     h('div', { class: 'sheet-meta' }, ...meta),
     stop.rent !== undefined && state.home === stop.id
       ? sprite(64, 40, ctx => drawRoom(ctx, (stop.home_bonus ?? 0) > tuning.homeBonus, state.items), 'room') : '',
@@ -487,7 +537,7 @@ function renderPanel(): void {
     body.splice(1, 0, h('div', { class: 'result', 'data-testid': 'result' }, lastResult.text));
   }
   // Little buttons along the bottom: Work (where you have a job) and Done.
-  const foot: (HTMLElement | string)[] = [clerkRow(stop.id)];
+  const foot: (HTMLElement | string)[] = [];
   if (work) {
     const why = blocker(state, content, tuning, work);
     const label = state.job?.id === work.shift ? `Work ($${preview(state, content, tuning, work).money})` : 'Work';
@@ -616,14 +666,16 @@ function showHired(promoted: boolean): void {
   const place = stopById(content, boss), clerk = content.clerks?.[boss];
   const done = h('button', { class: 'big', id: 'hired-done' }, promoted ? 'Act surprised' : 'Clock in');
   const fig = sprite(16, 24, ctx => drawWalker(ctx, 'wave', 0, clerkLook(boss)), 'hired-boss');
-  const me = sprite(16, 24, ctx => drawWalker(ctx, 'wave', 0), 'hired-me');
+  const meFig = sprite(16, 24, ctx => drawWalker(ctx, 'wave', 0, myLook()), 'hired-me');
   let f = 0;
-  const timer = window.setInterval(() => { f += 1; drawWalker(fig.getContext('2d')!, 'wave', f, clerkLook(boss)); drawWalker(me.getContext('2d')!, 'wave', f + 1); }, 260);
+  const timer = window.setInterval(() => { f += 1; drawWalker(fig.getContext('2d')!, 'wave', f, clerkLook(boss)); drawWalker(meFig.getContext('2d')!, 'wave', f + 1, myLook()); }, 260);
   done.addEventListener('click', () => { clearInterval(timer); hiredVeil.classList.remove('on'); });
   hiredVeil.replaceChildren(h('div', { class: 'hired', role: 'dialog', 'aria-label': promoted ? 'Promoted' : 'Hired' },
     h('div', { class: 'hired-burst retro' }, promoted ? 'PROMOTED!' : "YOU'RE HIRED!"),
     sprite(64, 64, ctx => drawStorefront(ctx, place.sprite, place.colors[0], place.colors[1], place.sign ?? place.short), 'hired-building'),
-    h('div', { class: 'hired-pair' }, fig, me),
+    h('div', { class: 'hired-pair portraits' },
+      clerk?.portrait ? sprite(48, 48, ctx => drawPortrait(ctx, clerk.portrait as unknown as CharacterDef, 'happy'), 'hired-face') : fig,
+      me() ? sprite(48, 48, ctx => drawPortrait(ctx, me()!, 'happy'), 'hired-face') : meFig),
     h('div', { class: 'hired-title' }, rung.title),
     h('div', { class: 'hired-place' }, place.name),
     h('div', { class: 'hired-pay retro' }, `$${rung.pay} a shift`),
@@ -852,7 +904,7 @@ function podium(): HTMLElement {
   const rival = content.rival!;
   const youWin = state.won || goalProgress(state, tuning).value >= rivalProgress(state);
   const stand = (who: 'you' | 'rival', top: boolean): HTMLElement => h('div', { class: `pod-spot${top ? ' top' : ''}` },
-    sprite(16, 24, ctx => drawWalker(ctx, top ? 'wave' : 'crouch', 0, who === 'rival' ? RIVAL_LOOK : undefined), `pod-person${top ? '' : ' sulk'}`),
+    sprite(16, 24, ctx => drawWalker(ctx, top ? 'wave' : 'crouch', 0, who === 'rival' ? RIVAL_LOOK : myLook()), `pod-person${top ? '' : ' sulk'}`),
     top ? h('div', { class: 'pod-block retro' }, 'WINNER') : h('div', { class: 'pod-floor' }),
     h('div', { class: 'pod-name' }, who === 'you' ? 'You' : rival.name));
   return h('div', { class: 'podium-scene' },
