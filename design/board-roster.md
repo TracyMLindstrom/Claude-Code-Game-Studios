@@ -101,14 +101,83 @@ Anything you skip stays as proposed in Part 1.
 
 ---
 
+## Part 3: Tracy's answers (2026-12-09) and follow-ups
+
+| # | Edit | Answer | Result |
+|---|---|---|---|
+| 1 | Rent paid at home; add Gig Economy Depot | **Yes** | Pay-to-Stay leaves the board; Gig Economy Depot takes its slot |
+| 2 | Warehouse instead of office | **Maybe: drone delivery warehouse?** | Fleshed out below for approval |
+| 3 | Resale counter | **Yes** | Vibe: trendy secondhand clothes and gear resale. Name stays original |
+| 4 | Telehealth instead of a clinic | **Yes** | |
+| 5 | Food delivery | **Yes** | |
+| 6 | Remote shifts | **No** | Dropped |
+| 7 | Fast fashion wears out | **Yes** | |
+| 8 | Free ticker, paper reveals next week | **Yes** | |
+| 9 | Meme coins at the bank | **Maybe** | Options below |
+| 10 | Weekly charging fee | **Yes** | |
+| 11 | Gadgets that buy time | **Maybe** | Options below |
+
+### Follow-up A (edit 2): the drone delivery warehouse
+
+It replaces Synergy Tower as the big employer with a promotion ladder.
+The upper rungs are desk jobs on the "corporate mezzanine" and need
+education, so the "Climb the Ladder" goal still runs through school.
+
+**Name options:** SkyDrop Fulfillment, Hover & Out Logistics, Propeller
+Parcel Co., Drop Zone Fulfillment.
+
+**Promotion ladder (5 rungs):**
+
+| Rung | Title | Needs |
+|---|---|---|
+| 1 | Package Picker | Nothing |
+| 2 | Drone Wrangler | 4 weeks worked |
+| 3 | Airspace Coordinator | Education 1 |
+| 4 | Senior Manager of Throughput | Education 2 |
+| 5 | Regional VP of Synergy | Education 3, Career 80 |
+
+**Flavor:** shifts cost a little Health on the low rungs (it's physical);
+a weekly "packages per minute" leaderboard; events like a drone that
+delivers itself to the wrong city, or a "mandatory fun" pizza party that
+costs you a turn. Sample line: "Your performance review praises your
+throughput. Your knees file a separate review."
+
+### Follow-up B (edit 3): resale counter names
+
+Flip Side Resale (current), Second Wind Exchange, Pre-Loved & Overpriced,
+Gently Used Dreams. Mechanic: sell clothes and gear for cash, or take
+store credit worth 30% more; buy used items cheaply; rare "vintage" finds
+sell high.
+
+### Follow-up C (edit 9): money options at the bank (pick any)
+
+- **9a. Meme coins.** Can double or crash 80% each week. "Number go up. Usually."
+- **9b. Boring Index Fund.** Grows about 1% a week, never exciting. "The investment equivalent of a beige sweater."
+- **9c. Buy Now, Regret Later.** Pay for big purchases in 4 weekly installments; miss one and fees pile up.
+- **9d. High-Yield Savings, Low-Yield Joy.** Safe 0.5% a week; can't withdraw for 2 weeks.
+- **9e. A friend's startup.** Invest once; a later event either pays 5x or the startup "pivots to the metaverse."
+
+### Follow-up D (edit 11): gadgets at Upsell Emporium (pick any)
+
+Turn-giving gadgets are capped at **+2 turns a week in total**, so money
+can't fully buy time.
+
+- **11a. Sir Sweeps-a-Lot (robot vacuum).** +1 turn a week. Pricey.
+- **11b. Pressure Prepper (meal-prep cooker).** Groceries count as healthy meals: +Health each week.
+- **11c. Smart speaker that "helps."** +1 turn a week, but sometimes triggers a targeted-ad event that costs money.
+- **11d. Ring light.** Influence gains +25%.
+- **11e. Wrist Nag (fitness watch).** +Health each week, -Happiness ("You have not closed your rings, or your feelings").
+- **11f. Noise-cancelling headphones.** Shifts cost less Happiness.
+- **11g. Folding phone.** Big Happiness and Influence boost, but a weekly chance it breaks.
+
 ## Board order (proposal)
 
 Going around the loop, cheap life near the start and aspirational life
 across the board:
 
 EconoNest, Kwick-Buy, Grease Bucket, Thrifty Mart, Flip Side Resale,
-Employment Center, Totally Real University, Synergy Tower, Bank of Regrets,
-Pay-to-Stay (or Gig Depot), The One Percent-ish, Upsell Emporium, Haul Hall,
+Employment Center, Totally Real University, the drone warehouse (pending name), Bank of Regrets,
+Gig Economy Depot, The One Percent-ish, Upsell Emporium, Haul Hall,
 Influence Factory, Love.exe, Buff Dude! Gym.
 
 ---
