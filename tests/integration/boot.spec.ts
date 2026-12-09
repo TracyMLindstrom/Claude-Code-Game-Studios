@@ -44,7 +44,8 @@ test('driving costs turns by distance and opens the stop, and a job pays per shi
   await page.click('#hired-done');
   await page.click('#panel .close');
   await page.click('[data-stop="drop_zone"]');
-  await expect(page.locator('[data-testid="ladder"]')).toContainText('Regional VP of Synergy');
+  await expect(page.locator('[data-testid="my-title"]')).toContainText('Package Picker');
+  await expect(page.locator('[data-testid="ladder"]')).toHaveCount(0);
   const before = await page.evaluate(() => (window.game!.state as { money: number }).money);
   await page.click('[data-action="shift"]');
   const after = await page.evaluate(() => (window.game!.state as { money: number }).money);

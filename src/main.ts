@@ -516,6 +516,8 @@ function renderPanel(): void {
   const all = actionsAt(state, content, stop.id).filter(a => !a.trade && (!a.apply || a.apply === jobPick));
   // Work and promotions only show where you actually have the job.
   const work = all.find(a => a.shift && state.job?.id === a.shift);
+  // No ladder: just your title here, the chance to work, and maybe a promotion.
+  if (work && state.job) meta.push(h('span', { 'data-testid': 'my-title' }, `💼 You're ${content.jobs[state.job.id].rungs[state.job.rung].title}`));
   const shelf = all.filter(a => a.icon);
   const actions: HTMLElement[] = all.filter(a => !a.icon && !a.shift && !(a.promote && state.job?.id !== a.promote)).map(a => actionButton(a));
   // Grouped by purpose: things for sale, then things to do here.
@@ -554,7 +556,6 @@ function renderPanel(): void {
     h('div', { class: 'sheet-meta' }, ...meta),
     stop.rent !== undefined && state.home === stop.id
       ? sprite(64, 40, ctx => drawRoom(ctx, (stop.home_bonus ?? 0) > tuning.homeBonus, state.items), 'room') : '',
-    ...careerLadder(stop.id),
     h('div', { class: 'actions' }, ...actions, ...lockedDegrees(stop.id)),
   ];
   if (lastResult) {
