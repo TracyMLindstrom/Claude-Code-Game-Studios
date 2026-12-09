@@ -55,13 +55,14 @@ test('driving costs turns by distance and opens the stop, and a job pays per shi
   expect(errors).toEqual([]);
 });
 
-test('a shift is disabled with a reason before the player has the job', async ({ page }) => {
+test('a workplace shows no Work button or job ladder until you work there', async ({ page }) => {
   await open(page);
   await page.click('#start-game');
   await page.click('[data-stop="grease_bucket"]');
-  const shift = page.locator('[data-action="shift"]');
-  await expect(shift).toBeDisabled();
-  await expect(shift).toContainText('Needs a job');
+  await expect(page.locator('#panel .sheet')).toBeVisible();
+  await expect(page.locator('[data-action="shift"]')).toHaveCount(0);
+  await expect(page.locator('[data-action="promote"]')).toHaveCount(0);
+  await expect(page.locator('[data-testid="ladder"]')).toHaveCount(0);
 });
 
 test('ending every week reaches the life review, and the same play repeats exactly', async ({ page }) => {

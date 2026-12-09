@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import config from '../../data/config.json';
 import stops from '../../data/board_stops.json';
 import {
-  HOME, act, actionsAt, rentNow, pickSurprise, advanceMarket, blocker, netWorth, pickWeekend, startMarket, crisisStats, endWeek, goalProgress, goalScores, pickTheft, rollHiring, isHiring, rivalWeek, rivalProgress, marketRent, makeRng, newState, preview, stopById, travel, travelCost, tuningFrom,
+  HOME, act, actionsAt, rentNow, pickSurprise, advanceMarket, blocker, netWorth, pickWeekend, startMarket, crisisStats, endWeek, goalProgress, goalScores, pickTheft, rollHiring, isHiring, rivalWeek, rivalProgress, marketRent, makeRng, newState, preview, stopById, travel, travelCost, applyPerk, tuningFrom,
   type Content, type State,
 } from '../../src/game/rules';
 
@@ -714,5 +714,29 @@ describe('content integrity', () => {
       if (a.shift) expect(content.jobs[a.shift], a.shift).toBeDefined();
       if (a.promote) expect(content.jobs[a.promote], a.promote).toBeDefined();
     }
+  });
+});
+
+describe('character perks', () => {
+  it('apply money, savings, loans, experience, diplomas and stat shifts', () => {
+    const s = applyPerk(newState(tuning), { text: '', money: 50, savings: 300, bankLoan: 600, experience: 8, diplomas: ['cert'], stats: { happiness: -10, influence: 25 } });
+    expect(s.money).toBe(tuning.startMoney + 50);
+    expect(s.savings).toBe(300);
+    expect(s.bankLoan).toBe(600);
+    expect(s.experience).toBe(8);
+    expect(s.diplomas).toEqual(['cert']);
+    expect(s.stats.happiness).toBe(tuning.startHappiness - 10);
+  });
+
+  it('never start cash below zero or a stat outside 0 to 100', () => {
+    const s = applyPerk(newState(tuning), { text: '', money: -99999, stats: { influence: 500, health: -500 } });
+    expect(s.money).toBe(0);
+    expect(s.stats.influence).toBe(100);
+    expect(s.stats.health).toBe(0);
+  });
+
+  it('every playable character has a perk with a description', () => {
+    expect((content.characters ?? []).length).toBe(6);
+    for (const c of content.characters ?? []) expect(c.perk?.text, c.id).toBeTruthy();
   });
 });

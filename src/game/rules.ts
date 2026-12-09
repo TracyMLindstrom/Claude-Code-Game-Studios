@@ -200,7 +200,7 @@ export interface Content {
   /** Chance each role is hiring in a given week: entry roles, and the rest. */
   hiring?: { entry_chance: number; other_chance: number };
   /** Playable characters picked at the start (portrait and walker palettes; cosmetic). */
-  characters?: { id: string; name: string; tagline: string; walker: Record<string, string>; [k: string]: unknown }[];
+  characters?: { id: string; name: string; tagline: string; walker: Record<string, string>; perk?: Perk; [k: string]: unknown }[];
   /** One character behind each stop's counter: snarky greetings, and lines for the hire card. */
   clerks?: Record<string, { name: string; look?: Record<string, string>; lines: string[]; hire?: string[]; portrait?: Record<string, string> }>;
   /** The AI rival. */
@@ -414,6 +414,27 @@ export function makeRng(seed: number): () => number {
 /** Every slider at its starting value. */
 export function defaultTargets(tuning: Tuning): Targets {
   return { wealth: tuning.goalDefault, happiness: tuning.goalDefault, education: tuning.goalDefault, career: tuning.goalDefault };
+}
+
+/** A character's starting trade-off: what they begin the game with, good and bad. */
+export interface Perk {
+  /** One line the setup screen shows, e.g. "+$300 savings, owes $400 on flight school". */
+  text: string;
+  money?: number; savings?: number; bankLoan?: number; experience?: number;
+  diplomas?: string[];
+  stats?: Partial<Record<StatKey, number>>;
+}
+
+/** Applies a character's perk to a fresh state. Stats stay within 0 to 100; cash never starts below zero. */
+export function applyPerk(state: State, perk?: Perk): State {
+  if (!perk) return state;
+  state.money = Math.max(0, state.money + (perk.money ?? 0));
+  state.savings += perk.savings ?? 0;
+  state.bankLoan += perk.bankLoan ?? 0;
+  state.experience += perk.experience ?? 0;
+  for (const dg of perk.diplomas ?? []) if (!state.diplomas.includes(dg)) state.diplomas.push(dg);
+  for (const [k, v] of Object.entries(perk.stats ?? {}) as [StatKey, number][]) state.stats[k] = Math.max(0, Math.min(100, state.stats[k] + v));
+  return state;
 }
 
 export function newState(tuning: Tuning, goal: Targets = defaultTargets(tuning)): State {

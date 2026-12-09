@@ -6,7 +6,7 @@ import './style.css';
 import config from '../data/config.json';
 import data from '../data/board_stops.json';
 import {
-  ACTIVE_STATS, act, actionsAt, weeksToRent, pickTheft, rollHiring, isHiring, rivalWeek, rivalProgress, advanceMarket, currentEvent, portfolioValue, startMarket, rentNow, marketRent, pickSurprise, type MarketEvent, type MarketReport, type Rung, blocker, degreeUnlocked, pickWeekend, crisisStats, endWeek, goalProgress, makeRng, netWorth, newState, preview, shiftPay,
+  ACTIVE_STATS, applyPerk, act, actionsAt, weeksToRent, pickTheft, rollHiring, isHiring, rivalWeek, rivalProgress, advanceMarket, currentEvent, portfolioValue, startMarket, rentNow, marketRent, pickSurprise, type MarketEvent, type MarketReport, type Rung, type Perk, blocker, degreeUnlocked, pickWeekend, crisisStats, endWeek, goalProgress, makeRng, netWorth, newState, preview, shiftPay,
   stopById, travel, travelCost, tuningFrom, verdict, type Action, type Content, GOAL_KEYS, defaultTargets, type GoalKey, type Targets, type StatKey, type State, type WeekReport,
 } from './game/rules';
 import { audioContext, install, params, seedFrom } from './hook';
@@ -41,9 +41,9 @@ let lastResult: { text: string; money: number; effects: Partial<Record<StatKey, 
 let report: WeekReport | null = null;
 let moving = false;
 /** The character picked on the setup screen. */
-const CHARS = (content.characters ?? []) as unknown as (CharacterDef & { walker: Record<string, string> })[];
+const CHARS = (content.characters ?? []) as unknown as (CharacterDef & { walker: Record<string, string>; perk?: Perk })[];
 let charId = CHARS[0]?.id ?? '';
-const me = (): (CharacterDef & { walker: Record<string, string> }) | undefined => CHARS.find(c => c.id === charId);
+const me = (): (CharacterDef & { walker: Record<string, string>; perk?: Perk }) | undefined => CHARS.find(c => c.id === charId);
 /** The walker palette for the picked character. */
 const myLook = (): WalkerLook => ({ ...PLAYER_LOOK, ...(me()?.walker ?? {}) });
 
@@ -105,7 +105,7 @@ function show(name: string): void {
 
 /** Four character cards; tapping one picks it. */
 function charPicker(): HTMLElement {
-  const tag = h('p', { class: 'char-tag' }, me()?.tagline ?? '');
+  const tag = h('div', { class: 'char-tag' }, h('div', {}, me()?.tagline ?? ''), me()?.perk ? h('div', { class: 'char-perk' }, me()!.perk!.text) : '');
   const cards = CHARS.map(c => {
     const b = h('button', { class: `char-card${c.id === charId ? ' on' : ''}`, 'data-char': c.id, 'aria-label': c.name },
       sprite(48, 48, ctx => drawPortrait(ctx, c, c.id === charId ? 'happy' : 'idle'), 'char-face'),
@@ -139,7 +139,7 @@ const targets: Targets = defaultTargets(tuning);
 
 function startGame(goal: Targets): void {
   rng = makeRng(seedFrom(config.seed));
-  state = newState(tuning, goal);
+  state = applyPerk(newState(tuning, goal), me()?.perk);
   startMarket(state, content, tuning, rng);
   rollHiring(state, content, rng);
   market = undefined; shownStats = null;
@@ -514,9 +514,10 @@ function renderPanel(): void {
   if (stop.rent !== undefined && state.home !== stop.id) meta.push(h('span', {}, `🔑 $${marketRent(state, stop)} a month. Leases at the Rent Office.`));
   if (stop.id === 'rent_office') meta.push(h('span', {}, `🏠 ${stopById(content, state.home).short}: $${rentNow(state, tuning)} a month, due ${weeksToRent(state, tuning) === 1 ? 'this week' : `in ${weeksToRent(state, tuning)} weeks`}`));
   const all = actionsAt(state, content, stop.id).filter(a => !a.trade && (!a.apply || a.apply === jobPick));
-  const work = all.find(a => a.shift);
+  // Work and promotions only show where you actually have the job.
+  const work = all.find(a => a.shift && state.job?.id === a.shift);
   const shelf = all.filter(a => a.icon);
-  const actions: HTMLElement[] = all.filter(a => !a.icon && a !== work).map(a => actionButton(a));
+  const actions: HTMLElement[] = all.filter(a => !a.icon && !a.shift && !(a.promote && state.job?.id !== a.promote)).map(a => actionButton(a));
   // Grouped by purpose: things for sale, then things to do here.
   if (actions.length && stop.id !== 'employment') actions.unshift(h('div', { class: 'group-h retro' }, 'Things to do'));
   if (shelf.length) actions.unshift(h('div', { class: 'group-h retro' }, 'For sale'), h('div', { class: 'shop-grid' }, ...shelf.map(productTile)));
@@ -594,6 +595,8 @@ function careerLadder(stopId: string): HTMLElement[] {
   if (!entry) return [];
   const [id, job] = entry;
   const mine = state.job?.id === id ? state.job.rung : -1;
+  // A place you don't work at shows what a customer can do, not its org chart.
+  if (mine < 0) return [];
   const rows = job.rungs.map((r, i) => h('li', { class: i === mine ? 'here' : i < mine ? 'done' : '' },
     h('div', { class: 'rung-title' }, `${i === mine ? '👉 ' : ''}${r.title}`, h('span', { class: 'rung-pay' }, `$${r.pay}/shift`)),
     h('div', { class: 'rung-needs' }, rungNeeds(r)))).reverse();

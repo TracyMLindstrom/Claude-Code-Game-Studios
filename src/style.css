@@ -474,3 +474,6 @@ html, body { background: var(--night); }
 .scene .clerk.counter .bubble::before { left: -7px; top: auto; bottom: 8px; transform: none; border: 6px solid transparent; border-right-color: var(--ink); border-left: 0; }
 .group-h { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase; margin: 6px 0 2px; border-bottom: 2px solid #1b1b2f22; }
 .sheet.in-middle .sheet-head h2 { margin: 0; }
+
+.char-grid { grid-template-columns: repeat(3, 1fr); }
+.char-perk { margin-top: 4px; font-size: 12px; background: #00000033; border-radius: 6px; padding: 4px 8px; }

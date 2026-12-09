@@ -524,6 +524,39 @@
           "promote": "dropzone",
           "effects": {},
           "result": "Congratulations! You now supervise the drones that will replace you."
+        },
+        {
+          "id": "return_pkg",
+          "label": "Return a package",
+          "turns": 1,
+          "money": 0,
+          "effects": {
+            "happiness": 2
+          },
+          "result": "You returned a lamp you never opened. You feel lighter. So does your apartment."
+        },
+        {
+          "id": "same_day",
+          "label": "Order same-day delivery",
+          "turns": 0,
+          "money": -25,
+          "effects": {
+            "happiness": 3
+          },
+          "result": "It arrived in 41 minutes. You forgot what you ordered by minute 12.",
+          "short": "Same-day",
+          "icon": "bag"
+        },
+        {
+          "id": "tour",
+          "label": "Take the warehouse tour",
+          "turns": 1,
+          "money": 0,
+          "effects": {
+            "education": 1,
+            "happiness": -1
+          },
+          "result": "You learned the robots have names. The workers do not."
         }
       ]
     },
@@ -703,14 +736,28 @@
         },
         {
           "id": "gig_rate",
-          "label": "Check your rating",
+          "label": "Read the drivers’ complaint board",
           "turns": 1,
           "money": 0,
           "effects": {
-            "happiness": -2,
+            "happiness": 1,
             "influence": 1
           },
-          "result": "4.86 stars. Someone gave you three because it rained."
+          "result": "One note just says \"the app knows.\" Chilling. Also, free donuts."
+        },
+        {
+          "id": "delivery",
+          "label": "Order food delivery",
+          "turns": 0,
+          "money": -18,
+          "effects": {
+            "happiness": 2,
+            "health": -1
+          },
+          "feeds": true,
+          "result": "$9 of food, $9 of fees. It arrived cold and apologetic.",
+          "short": "Delivery",
+          "icon": "bucket"
         }
       ]
     },
@@ -2111,7 +2158,7 @@
     }
   },
   "_shop_doc": "Buying something (food, clothes, tickets, smoothies, gadgets) takes no time. Driving, work, school and activities like a workout still spend turns.",
-  "_characters_doc": "Playable characters picked on the setup screen. Cosmetic for now: portrait in the middle of the board and the walker colors.",
+  "_characters_doc": "Playable characters picked on the setup screen. Each has a perk: a starting trade-off (money, savings, loans, experience, diplomas, stat shifts).",
   "characters": [
     {
       "id": "nomad",
@@ -2132,6 +2179,14 @@
         "legs": "#2f5fa8",
         "legsDark": "#23477e",
         "shoe": "#ffffff"
+      },
+      "perk": {
+        "text": "+$150 from freelance gigs. Always somewhere else, so friends drifted (Relationships down).",
+        "money": 150,
+        "stats": {
+          "relationships": -15,
+          "happiness": 5
+        }
       }
     },
     {
@@ -2153,6 +2208,18 @@
         "legs": "#21bfae",
         "legsDark": "#168f82",
         "shoe": "#ffffff"
+      },
+      "perk": {
+        "text": "Starts with a Certificate and 6 shifts of experience. Running on fumes (Happiness down).",
+        "diplomas": [
+          "cert"
+        ],
+        "experience": 6,
+        "stats": {
+          "education": 10,
+          "health": 5,
+          "happiness": -12
+        }
       }
     },
     {
@@ -2174,6 +2241,14 @@
         "legs": "#f2f2f2",
         "legsDark": "#c9c9d6",
         "shoe": "#ff3db8"
+      },
+      "perk": {
+        "text": "Starts with a real following (Influence up). Spent the rent money on a ring light ($100 less).",
+        "money": -100,
+        "stats": {
+          "influence": 25,
+          "happiness": 5
+        }
       }
     },
     {
@@ -2197,7 +2272,73 @@
         "shoe": "#111111"
       },
       "mustache": true,
-      "hat": "pilot"
+      "hat": "pilot",
+      "perk": {
+        "text": "$300 in savings and 8 shifts of experience. Still owes $600 on flight school.",
+        "savings": 300,
+        "experience": 8,
+        "bankLoan": 600
+      }
+    },
+    {
+      "id": "barista",
+      "name": "Marisol",
+      "tagline": "Makes a perfect oat latte. Writes poems about it.",
+      "hair": "bun",
+      "glasses": "none",
+      "outfit": "top",
+      "skin": "#c68642",
+      "hairColor": "#2b1b17",
+      "top": "#8d5a3b",
+      "accent": "#ffd166",
+      "walker": {
+        "skin": "#c68642",
+        "hair": "#2b1b17",
+        "top": "#8d5a3b",
+        "topDark": "#6b4229",
+        "legs": "#33334d",
+        "legsDark": "#22223a",
+        "shoe": "#ffffff"
+      },
+      "perk": {
+        "text": "Everybody loves her (Relationships and Happiness up). Broke: starts with $75 less.",
+        "money": -75,
+        "stats": {
+          "relationships": 15,
+          "happiness": 10
+        }
+      }
+    },
+    {
+      "id": "grad",
+      "name": "Theo",
+      "tagline": "Fresh Associate's degree. Fresh student loan.",
+      "hair": "short",
+      "glasses": "thin",
+      "outfit": "top",
+      "skin": "#f1c6a0",
+      "hairColor": "#6d4c41",
+      "top": "#2e7d32",
+      "accent": "#ffffff",
+      "walker": {
+        "skin": "#f1c6a0",
+        "hair": "#6d4c41",
+        "top": "#2e7d32",
+        "topDark": "#1b5e20",
+        "legs": "#3f5a7a",
+        "legsDark": "#2c3f57",
+        "shoe": "#ffffff"
+      },
+      "perk": {
+        "text": "Starts with an Associate's degree. Owes $800 in student loans.",
+        "diplomas": [
+          "assoc"
+        ],
+        "bankLoan": 800,
+        "stats": {
+          "education": 20
+        }
+      }
     }
   ]
 }
