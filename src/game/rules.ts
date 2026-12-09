@@ -56,8 +56,10 @@ export interface Action {
   promote?: string;
   /** Buy this outfit id. */
   outfit?: string;
-  /** Attend one class toward this degree id. */
+  /** Attend one class toward this degree id. Classes are free once enrolled. */
   degree?: string;
+  /** Pay this degree's one-time enrollment fee. */
+  enroll?: string;
   lottery?: { chance: number; prize: number };
   result: string;
   win_result?: string;
@@ -99,6 +101,7 @@ export interface Degree {
   short: string;
   track: string;
   classes: number;
+  /** One-time enrollment fee for the whole degree; classes themselves are free. */
   cost: number;
   turns: number;
   education_per_class: number;
@@ -236,6 +239,8 @@ export interface State {
   outfitWeeksLeft: number;
   /** Classes attended per degree id. */
   classes: Record<string, number>;
+  /** Degree ids the player has paid the enrollment fee for. */
+  enrolled: string[];
   /** Degree ids earned, in order. */
   diplomas: string[];
   /** Student loan balance: counts against net worth. */
@@ -350,7 +355,7 @@ export function newState(tuning: Tuning, goal: GoalId = 'rich'): State {
   return {
     week: 1, turnsLeft: tuning.turnsPerWeek, money: tuning.startMoney, debt: 0,
     stats: { career: 0, education: 0, health: tuning.startHealth, happiness: tuning.startHappiness, relationships: 40, influence: 5 },
-    goal, at: HOME, ateThisWeek: false, pantry: 0, job: null, outfit: 'comfy', outfitWeeksLeft: tuning.outfitWeeks, classes: {}, diplomas: [], loan: 0, prices: {}, shares: {}, event: null, nextEvent: null, paperWeek: 0, eventWeeks: {}, priceLevel: 1, home: HOME, rent: tuning.rent, homeBonus: tuning.homeBonus, items: [], extension: false, extensionUsed: false, tickets: 0, pendingWinnings: 0, savings: 0, bankLoan: 0, bonusTurns: 0, weeklyFx: {}, over: false, won: false,
+    goal, at: HOME, ateThisWeek: false, pantry: 0, job: null, outfit: 'comfy', outfitWeeksLeft: tuning.outfitWeeks, classes: {}, enrolled: [], diplomas: [], loan: 0, prices: {}, shares: {}, event: null, nextEvent: null, paperWeek: 0, eventWeeks: {}, priceLevel: 1, home: HOME, rent: tuning.rent, homeBonus: tuning.homeBonus, items: [], extension: false, extensionUsed: false, tickets: 0, pendingWinnings: 0, savings: 0, bankLoan: 0, bonusTurns: 0, weeklyFx: {}, over: false, won: false,
   };
 }
 
@@ -359,15 +364,23 @@ export function degreeUnlocked(state: State, degree: Degree): boolean {
   return degree.requires.length === 0 || degree.requires.some(r => state.diplomas.includes(r));
 }
 
-/** The class actions the University offers now: one per unlocked, unfinished degree. */
+/** The University's actions now: enroll in an unlocked degree once (a fee), then attend its free classes. */
 export function degreeActions(state: State, content: Content): Action[] {
   return Object.entries(content.degrees)
     .filter(([id, deg]) => degreeUnlocked(state, deg) && !state.diplomas.includes(id))
-    .map(([id, deg]) => ({
+    .map(([id, deg]): Action => !state.enrolled.includes(id) ? ({
+      id: `enroll:${id}`,
+      label: `Enroll: ${deg.name}`,
+      turns: 1,
+      money: deg.loan ? 0 : -deg.cost,
+      effects: {},
+      enroll: id,
+      result: 'Enrolled. You got a lanyard and an email address you will never check.',
+    }) : ({
       id: `class:${id}`,
       label: `${deg.short}: class ${(state.classes[id] ?? 0) + 1} of ${deg.classes}`,
       turns: deg.turns,
-      money: deg.loan ? 0 : -deg.cost,
+      money: 0,
       effects: { education: deg.education_per_class },
       degree: id,
       result: 'Class attended. You took notes, or at least photos of the slides.',
@@ -634,9 +647,13 @@ export function act(state: State, content: Content, tuning: Tuning, actionId: st
     message = `${message} You are now ${content.jobs[state.job.id].rungs[state.job.rung].title}.`;
   }
   let diploma: string | undefined;
+  if (action.enroll) {
+    const deg = content.degrees[action.enroll];
+    state.enrolled.push(action.enroll);
+    if (deg.loan) state.loan += deg.cost;
+  }
   if (action.degree) {
     const deg = content.degrees[action.degree];
-    if (deg.loan) state.loan += deg.cost;
     if (deg.distraction && rng() < deg.distraction) {
       applyEffects(state, { education: -deg.education_per_class });
       delete effects.education;

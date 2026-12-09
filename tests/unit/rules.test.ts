@@ -98,13 +98,14 @@ describe('act', () => {
 
   it('refuses what the player cannot afford', () => {
     const s = at('university', { money: 10 });
-    expect(act(s, content, tuning, 'class:assoc', rng()).ok).toBe(false);
+    expect(act(s, content, tuning, 'enroll:assoc', rng()).ok).toBe(false);
     expect(s.money).toBe(10);
   });
 
   it('refuses an action that needs more turns than are left', () => {
     const s = at('university', { turnsLeft: 1 });
-    const action = actionsAt(s, content, 'university')[0];
+    s.enrolled = ['assoc'];
+    const action = actionsAt(s, content, 'university').find(a => a.degree === 'assoc')!;
     expect(blocker(s, content, tuning, action)).toMatch(/turn/);
   });
 
@@ -267,8 +268,9 @@ describe('dress code', () => {
 describe('degrees', () => {
   it('offers only open degrees at first, and finishing one awards a diploma and unlocks the next', () => {
     const s = at('university', { money: 1000, turnsLeft: 99 });
-    const offered = (): string[] => actionsAt(s, content, 'university').filter(a => a.degree).map(a => a.degree!);
+    const offered = (): string[] => actionsAt(s, content, 'university').filter(a => a.degree ?? a.enroll).map(a => (a.degree ?? a.enroll)!);
     expect(offered()).not.toContain('bach_biz');
+    act(s, content, tuning, 'enroll:assoc', rng());
     let out = act(s, content, tuning, 'class:assoc', rng());
     for (let i = 1; i < content.degrees.assoc.classes; i++) out = act(s, content, tuning, 'class:assoc', rng());
     expect(out.diploma).toBe('assoc');
@@ -280,12 +282,14 @@ describe('degrees', () => {
   it('adds the diploma bonus to education on the last class', () => {
     const s = at('university', { money: 1000, turnsLeft: 99 });
     const deg = content.degrees.cert;
+    act(s, content, tuning, 'enroll:cert', rng());
     for (let i = 0; i < deg.classes; i++) act(s, content, tuning, 'class:cert', rng());
     expect(s.stats.education).toBe(deg.classes * deg.education_per_class + deg.diploma_bonus);
   });
 
-  it('loses a bootcamp class to doomscrolling when the roll says so, still spending turns and money', () => {
-    const s = at('university', { money: 1000 });
+  it('loses a bootcamp class to doomscrolling when the roll says so, still spending turns', () => {
+    const s = at('university', { money: 1000, turnsLeft: 99 });
+    act(s, content, tuning, 'enroll:bootcamp', rng());
     const out = act(s, content, tuning, 'class:bootcamp', () => 0);
     expect(out.ok).toBe(true);
     expect(s.classes.bootcamp ?? 0).toBe(0);
@@ -296,10 +300,22 @@ describe('degrees', () => {
   it('pays for the MBA with a student loan that counts against net worth', () => {
     const s = at('university', { money: 500 });
     s.diplomas = ['bach_biz'];
-    act(s, content, tuning, 'class:mba', rng());
+    act(s, content, tuning, 'enroll:mba', rng());
     expect(s.money).toBe(500);
     expect(s.loan).toBe(content.degrees.mba.cost);
     expect(goalProgress(s, tuning).value).toBe(500 - content.degrees.mba.cost);
+  });
+
+  it('charges one enrollment fee per degree, then classes are free', () => {
+    const s = at('university', { money: 1000, turnsLeft: 99 });
+    const fee = content.degrees.assoc.cost;
+    expect(act(s, content, tuning, 'class:assoc', rng()).ok).toBe(false);
+    act(s, content, tuning, 'enroll:assoc', rng());
+    expect(s.money).toBe(1000 - fee);
+    act(s, content, tuning, 'class:assoc', rng());
+    act(s, content, tuning, 'class:assoc', rng());
+    expect(s.money).toBe(1000 - fee);
+    expect(actionsAt(s, content, 'university').some(a => a.enroll === 'assoc')).toBe(false);
   });
 
   it('gates the Senior Manager rung on a bachelor\'s diploma', () => {

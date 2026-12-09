@@ -436,7 +436,7 @@ function actionButton(a: Action): HTMLButtonElement {
   // Only time and price show; stat changes happen behind the scenes on the score chips.
   const tags = [h('span', { class: 'tag time' }, a.turns ? `${a.turns} turn${a.turns === 1 ? '' : 's'}` : 'quick')];
   if (p.money) tags.push(h('span', { class: `tag ${p.money > 0 ? 'up' : 'down'}` }, p.money > 0 ? `+$${p.money}` : `$${-p.money}`));
-  if (a.degree && content.degrees[a.degree].loan) tags.push(h('span', { class: 'tag down' }, `$${content.degrees[a.degree].cost} student loan`));
+  if (a.enroll && content.degrees[a.enroll].loan) tags.push(h('span', { class: 'tag down' }, `$${content.degrees[a.enroll].cost} student loan`));
   const b = h('button', { class: 'action', 'data-action': a.id }, h('div', { class: 'label' }, label), h('div', { class: 'tags' }, ...tags));
   if (why) { b.disabled = true; b.append(h('div', { class: 'why' }, why)); }
   b.addEventListener('click', () => doAction(a.id));

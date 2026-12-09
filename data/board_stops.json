@@ -828,7 +828,7 @@
       "short": "Vibes Certificate",
       "track": "Certificate Mill",
       "classes": 3,
-      "cost": 40,
+      "cost": 80,
       "turns": 2,
       "education_per_class": 4,
       "diploma_bonus": 6,
@@ -840,20 +840,20 @@
       "short": "Bootcamp",
       "track": "Online Bootcamp",
       "classes": 4,
-      "cost": 70,
+      "cost": 150,
       "turns": 2,
       "education_per_class": 5,
       "diploma_bonus": 8,
       "requires": [],
       "distraction": 0.25,
-      "blurb": "Learn from home, where your phone also lives. 1 in 4 sessions you doomscroll instead."
+      "blurb": "Learn from home, where your phone also lives."
     },
     "assoc": {
       "name": "Associate's in General Studies",
       "short": "Associate's",
       "track": "Community College",
       "classes": 5,
-      "cost": 60,
+      "cost": 200,
       "turns": 2,
       "education_per_class": 4,
       "diploma_bonus": 8,
@@ -865,7 +865,7 @@
       "short": "Bachelor's (Business)",
       "track": "Bachelor's",
       "classes": 6,
-      "cost": 90,
+      "cost": 300,
       "turns": 2,
       "education_per_class": 5,
       "diploma_bonus": 12,
@@ -879,7 +879,7 @@
       "short": "Bachelor's (Tech)",
       "track": "Bachelor's",
       "classes": 6,
-      "cost": 90,
+      "cost": 300,
       "turns": 2,
       "education_per_class": 5,
       "diploma_bonus": 12,
@@ -894,7 +894,7 @@
       "short": "MBA",
       "track": "Master's",
       "classes": 6,
-      "cost": 150,
+      "cost": 500,
       "turns": 2,
       "education_per_class": 6,
       "diploma_bonus": 15,
@@ -903,7 +903,7 @@
         "bach_tech"
       ],
       "loan": true,
-      "blurb": "Paid with a student loan, because of course it is. The loan counts against your net worth."
+      "blurb": "Paid with a student loan, because of course it is."
     }
   },
   "stocks": {
