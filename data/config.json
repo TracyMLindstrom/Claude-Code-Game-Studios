@@ -144,5 +144,12 @@
     "max": 16,
     "step": 1,
     "_doc": "How many board spaces the car covers per turn, the short way round. 6 on a 16-space board: most trips cost 1 turn, the far side costs 2. Retuned 2026-12-09 (economy pass: travel was eating 40% of a week)."
+  },
+  "work_hours_per_turn": {
+    "value": 4,
+    "min": 1,
+    "max": 12,
+    "step": 1,
+    "_doc": "Hours in one turn of work. Pay per Work = hourly wage x these hours; the day's pay lands when you leave work. Tracy 2026-12-09."
   }
 }

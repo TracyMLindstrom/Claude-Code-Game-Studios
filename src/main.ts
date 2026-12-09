@@ -6,7 +6,7 @@ import './style.css';
 import config from '../data/config.json';
 import data from '../data/board_stops.json';
 import {
-  ACTIVE_STATS, applyPerk, act, actionsAt, weeksToRent, pickTheft, rollHiring, isHiring, rivalWeek, rivalProgress, advanceMarket, currentEvent, portfolioValue, startMarket, rentNow, marketRent, pickSurprise, type MarketEvent, type MarketReport, type Rung, type Perk, blocker, degreeUnlocked, pickWeekend, crisisStats, endWeek, goalProgress, makeRng, netWorth, newState, preview, shiftPay,
+  ACTIVE_STATS, applyPerk, act, actionsAt, weeksToRent, pickTheft, rollHiring, isHiring, rivalWeek, rivalProgress, advanceMarket, currentEvent, portfolioValue, startMarket, rentNow, marketRent, pickSurprise, type MarketEvent, type MarketReport, type Rung, type Perk, blocker, degreeUnlocked, pickWeekend, crisisStats, endWeek, goalProgress, makeRng, netWorth, newState, preview, hourlyWage, payday,
   stopById, travel, travelCost, tuningFrom, verdict, currentMatch, sparkHearts, type Match, type Action, type Content, GOAL_KEYS, defaultTargets, type GoalKey, type Targets, type StatKey, type State, type WeekReport,
 } from './game/rules';
 import { audioContext, install, params, seedFrom } from './hook';
@@ -64,6 +64,8 @@ function sprite(w: number, hgt: number, draw: (c: CanvasRenderingContext2D) => v
 }
 const money = (n: number): string => (n < 0 ? `-$${-n}` : `$${n}`);
 const signed = (n: number): string => (n > 0 ? `+${n}` : `${n}`);
+/** An hourly wage: $7.25/hr, or $9/hr when it's whole dollars. */
+const wage = (n: number): string => `$${Number.isInteger(n) ? n : n.toFixed(2)}/hr`;
 
 // ---- Sound: started on the first tap, muted from the button -------------------------------
 let audio: { ac: AudioContext; out: GainNode } | null = null, muted = false;
@@ -418,7 +420,7 @@ function openStats(): void {
     h('div', { class: 'sheet-head' }, h('div', {}, h('h2', { class: 'retro' }, 'STATISTICS'), h('p', {}, `Week ${state.week}`)), close),
     h('div', { class: 'stat-scroll' },
       job && rung ? line(`Works at ${stopById(content, job.employer).name}`, rung.title) : line('Job', 'Between opportunities'),
-      line('Wage', rung ? `${money(shiftPay(state, content, tuning))} a shift` : '$0'),
+      line('Wage', rung ? wage(hourlyWage(state, content, tuning)) : '$0'),
       line('Cash', money(state.money)),
       line('Savings', money(state.savings)),
       line('Rent', `${money(rentNow(state, tuning))} a month at ${stopById(content, state.home).short}`),
@@ -469,7 +471,16 @@ function clerkRow(id: string): HTMLElement | string {
     h('div', { class: 'bubble' }, h('b', {}, c.name), h('span', {}, clerkLine)));
 }
 
-function closePanel(): void { panelOpen = false; brokerOpen = false; jobPick = null; lastResult = null; show('board'); }
+function closePanel(): void {
+  const hours = state.today.hours;
+  const paid = payday(state);
+  panelOpen = false; brokerOpen = false; jobPick = null; lastResult = null; show('board');
+  if (paid) {
+    renderHud();
+    flashTicker(`PAYDAY: +${money(paid)} for ${hours} hours. Spend it wisely (you won't).`);
+    tone(784, 0.08); setTimeout(() => tone(988, 0.12), 90);
+  }
+}
 
 /** The broker: a table of stocks with prices and your holdings; pick a row, then Buy or Sell. */
 let brokerOpen = false;
@@ -543,6 +554,7 @@ function renderPanel(): void {
   const work = all.find(a => a.shift && state.job?.id === a.shift);
   // No ladder: just your title here, the chance to work, and maybe a promotion.
   if (work && state.job) meta.push(h('span', { 'data-testid': 'my-title' }, `💼 You're ${content.jobs[state.job.id].rungs[state.job.rung].title}`));
+  if (work && state.today.hours) meta.push(h('span', { 'data-testid': 'today-pay' }, `🕒 Today: ${state.today.hours} hrs, ${money(Math.round(state.today.pay))} when you clock out`));
   // Love.exe: dates and the big talks only appear once there's someone to have them with.
   const ro = state.romance;
   const loveOk = (a: Action): boolean => {
@@ -572,7 +584,7 @@ function renderPanel(): void {
         const pays = job.rungs.map(rg => rg.pay);
         const b = h('button', { class: 'action', 'data-business': jid },
           h('div', { class: 'label' }, stopById(content, job.employer).name),
-          h('div', { class: 'tags' }, h('span', { class: 'tag time' }, `${job.rungs.filter((_, i) => isHiring(state, jid, i)).length} of ${job.rungs.length} hiring`), h('span', { class: 'tag up' }, `$${Math.min(...pays)} to $${Math.max(...pays)}/shift`)));
+          h('div', { class: 'tags' }, h('span', { class: 'tag time' }, `${job.rungs.filter((_, i) => isHiring(state, jid, i)).length} of ${job.rungs.length} hiring`), h('span', { class: 'tag up' }, `$${Math.min(...pays)} to ${wage(Math.max(...pays))}`)));
         b.addEventListener('click', () => { jobPick = jid; lastResult = null; renderPanel(); });
         actions.push(b);
       }
@@ -603,7 +615,7 @@ function renderPanel(): void {
   const foot: (HTMLElement | string)[] = [];
   if (work) {
     const why = blocker(state, content, tuning, work);
-    const label = state.job?.id === work.shift ? `Work ($${preview(state, content, tuning, work).money})` : 'Work';
+    const label = state.job?.id === work.shift ? `Work ${tuning.workHours} hrs (${wage(hourlyWage(state, content, tuning))})` : 'Work';
     const wb = h('button', { class: 'mini work', 'data-action': work.id }, label, why ? h('small', {}, why) : '');
     if (why) wb.disabled = true;
     wb.addEventListener('click', () => doAction(work.id));
@@ -637,7 +649,7 @@ function careerLadder(stopId: string): HTMLElement[] {
   // A place you don't work at shows what a customer can do, not its org chart.
   if (mine < 0) return [];
   const rows = job.rungs.map((r, i) => h('li', { class: i === mine ? 'here' : i < mine ? 'done' : '' },
-    h('div', { class: 'rung-title' }, `${i === mine ? '👉 ' : ''}${r.title}`, h('span', { class: 'rung-pay' }, `$${r.pay}/shift`)),
+    h('div', { class: 'rung-title' }, `${i === mine ? '👉 ' : ''}${r.title}`, h('span', { class: 'rung-pay' }, wage(r.pay))),
     h('div', { class: 'rung-needs' }, rungNeeds(r)))).reverse();
   return [h('div', { class: 'ladder', 'data-testid': 'ladder' }, h('b', {}, 'Career ladder'), h('ol', {}, ...rows))];
 }
@@ -669,10 +681,10 @@ function actionButton(a: Action): HTMLButtonElement {
   const p = preview(state, content, tuning, a);
   let label = a.label;
   if (a.shift && state.job?.id === a.shift) label = `${a.label} as ${content.jobs[a.shift].rungs[state.job.rung].title}`;
-  if (a.apply !== undefined) label = `${a.label} ($${content.jobs[a.apply].rungs[a.rung ?? 0].pay}/shift)`;
+  if (a.apply !== undefined) label = `${a.label} (${wage(content.jobs[a.apply].rungs[a.rung ?? 0].pay)})`;
   if (a.promote && state.job?.id === a.promote) {
     const next = content.jobs[a.promote].rungs[state.job.rung + 1];
-    if (next) label = `${a.label} to ${next.title} ($${next.pay}/shift)`;
+    if (next) label = `${a.label} to ${next.title} (${wage(next.pay)})`;
   }
   // Only time and price show; stat changes happen behind the scenes on the score chips.
   const tags = [h('span', { class: 'tag time' }, a.turns ? `${a.turns} turn${a.turns === 1 ? '' : 's'}` : 'quick')];
@@ -705,7 +717,7 @@ app.append(diplomaVeil);
 function showDiploma(id: string): void {
   const deg = content.degrees[id];
   const unlocks = Object.entries(content.degrees).filter(([, d]) => d.requires.includes(id)).map(([, d]) => d.name);
-  const jobs = Object.values(content.jobs).flatMap(j => j.rungs.filter(r => r.needs?.degree?.includes(id)).map(r => `${r.title} ($${r.pay}/shift)`));
+  const jobs = Object.values(content.jobs).flatMap(j => j.rungs.filter(r => r.needs?.degree?.includes(id)).map(r => `${r.title} (${wage(r.pay)})`));
   const done = h('button', { class: 'big', id: 'diploma-done' }, 'Frame it');
   done.addEventListener('click', () => diplomaVeil.classList.remove('on'));
   tone(523, 0.1); setTimeout(() => tone(659, 0.1), 110); setTimeout(() => tone(784, 0.2), 220);
@@ -744,9 +756,9 @@ function showHired(promoted: boolean): void {
       me() ? sprite(48, 48, ctx => drawPortrait(ctx, me()!, 'happy'), 'hired-face') : meFig),
     h('div', { class: 'hired-title' }, rung.title),
     h('div', { class: 'hired-place' }, place.name),
-    h('div', { class: 'hired-pay retro' }, `$${rung.pay} a shift`),
+    h('div', { class: 'hired-pay retro' }, `${wage(rung.pay)}`),
     clerk ? h('p', { class: 'hired-quote' }, h('b', {}, `${clerk.name}: `), `"${pickLine(clerk.hire ?? clerk.lines)}"`) : '',
-    h('div', { class: 'hired-tip' }, `Tap Work at ${place.short} to earn it.`),
+    h('div', { class: 'hired-tip' }, `Each Work is ${tuning.workHours} hours. You get the day's pay when you leave.`),
     h('div', { class: 'row', style: 'margin-top:12px' }, done)));
   hiredVeil.classList.add('on');
   tone(523, 0.1); setTimeout(() => tone(659, 0.1), 110); setTimeout(() => tone(784, 0.18), 220);

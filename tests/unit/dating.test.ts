@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import config from '../../data/config.json';
 import stops from '../../data/board_stops.json';
-import { act, actionsAt, blocker, currentMatch, endWeek, newState, preview, sparkHearts, tuningFrom, type Content, type State } from '../../src/game/rules';
+import { act, actionsAt, blocker, currentMatch, endWeek, newState, sparkHearts, tuningFrom, type Content, type State } from '../../src/game/rules';
 
 const tuning = tuningFrom(config);
 const content = stops as unknown as Content;
@@ -159,7 +159,7 @@ describe('what Love and Clout do each week', () => {
     for (const s of [low, high]) { s.job = { id: 'creator', rung: 0, shifts: 0 }; s.at = 'influence_factory'; }
     high.stats.influence = 60;
     const shift = actionsAt(low, content, 'influence_factory').find(a => a.shift)!;
-    const pay = (s: State): number => preview(s, content, tuning, shift).money;
-    expect(pay(high)).toBeGreaterThan(pay(low));
+    act(low, content, tuning, shift.id, fixed(0.5)); act(high, content, tuning, shift.id, fixed(0.5));
+    expect(high.today.pay).toBeGreaterThan(low.today.pay);
   });
 });

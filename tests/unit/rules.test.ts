@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import config from '../../data/config.json';
 import stops from '../../data/board_stops.json';
 import {
-  HOME, act, actionsAt, rentNow, pickSurprise, advanceMarket, blocker, netWorth, pickWeekend, startMarket, crisisStats, endWeek, goalProgress, goalScores, pickTheft, rollHiring, isHiring, rivalWeek, rivalProgress, marketRent, makeRng, newState, preview, stopById, travel, travelCost, applyPerk, tuningFrom,
+  HOME, act, actionsAt, payday, hourlyWage, rentNow, pickSurprise, advanceMarket, blocker, netWorth, pickWeekend, startMarket, crisisStats, endWeek, goalProgress, goalScores, pickTheft, rollHiring, isHiring, rivalWeek, rivalProgress, marketRent, makeRng, newState, preview, stopById, travel, travelCost, applyPerk, tuningFrom,
   type Content, type State,
 } from '../../src/game/rules';
 
@@ -105,21 +105,35 @@ describe('act', () => {
     expect(s.turnsLeft).toBe(tuning.turnsPerWeek);
   });
 
-  it('pays a shift from the held job after applying', () => {
+  it('work takes one turn and pays the hourly wage when you clock out', () => {
     const s = at('employment');
     act(s, content, tuning, 'apply:grease:0', rng());
     s.at = 'grease_bucket';
-    const money = s.money;
+    const money = s.money, turns = s.turnsLeft;
     expect(act(s, content, tuning, 'shift', rng()).ok).toBe(true);
-    expect(s.money - money).toBe(content.jobs.grease.rungs[0].pay);
-    expect(s.job?.shifts).toBe(1);
+    expect(act(s, content, tuning, 'shift', rng()).ok).toBe(true);
+    expect(s.turnsLeft).toBe(turns - 2);
+    expect(s.money).toBe(money);
+    expect(s.today.hours).toBe(2 * tuning.workHours);
+    const day = Math.round(2 * tuning.workHours * content.jobs.grease.rungs[0].pay);
+    expect(payday(s)).toBe(day);
+    expect(s.money).toBe(money + day);
+    expect(s.job?.shifts).toBe(2);
   });
 
-  it('cuts shift pay when health is low', () => {
+  it('driving away from work clocks you out', () => {
+    const s = at('grease_bucket', { job: { id: 'grease', rung: 0, shifts: 0 } });
+    act(s, content, tuning, 'shift', rng());
+    const money = s.money;
+    travel(s, 'gym', 1);
+    expect(s.money).toBe(money + Math.round(tuning.workHours * content.jobs.grease.rungs[0].pay));
+    expect(s.today).toEqual({ hours: 0, pay: 0 });
+  });
+
+  it('cuts the hourly wage when health is low', () => {
     const s = at('grease_bucket', { job: { id: 'grease', rung: 0, shifts: 0 } });
     s.stats.health = tuning.lowHealthThreshold - 1;
-    const { money } = preview(s, content, tuning, stopById(content, 'grease_bucket').actions.find(a => a.id === 'shift')!);
-    expect(money).toBe(Math.round(content.jobs.grease.rungs[0].pay * (1 - tuning.lowHealthPayCut)));
+    expect(hourlyWage(s, content, tuning)).toBeCloseTo(content.jobs.grease.rungs[0].pay * (1 - tuning.lowHealthPayCut), 2);
   });
 
   it('refuses what the player cannot afford', () => {
@@ -136,9 +150,10 @@ describe('act', () => {
   });
 
   it('promotes only when the next rung\'s needs are met', () => {
-    const s = at('drop_zone', { job: { id: 'dropzone', rung: 0, shifts: 3 } });
+    const need = content.jobs.dropzone.rungs[1].needs!.shifts!;
+    const s = at('drop_zone', { job: { id: 'dropzone', rung: 0, shifts: need - 1 } });
     expect(act(s, content, tuning, 'promote', rng()).ok).toBe(false);
-    s.job!.shifts = 4;
+    s.job!.shifts = need;
     expect(act(s, content, tuning, 'promote', rng()).ok).toBe(true);
     expect(s.job!.rung).toBe(1);
     expect(s.stats.career).toBe(tuning.promotionCareerBonus);
@@ -309,7 +324,8 @@ describe('dress code', () => {
   it('warns the week before clothes wear out, then blocks all work until you buy more', () => {
     const s = at('grease_bucket', { money: 1000, job: { id: 'grease', rung: 0, shifts: 0 } });
     const reports = [];
-    for (let w = 0; w < tuning.outfitWeeks; w++) { s.ateThisWeek = true; reports.push(endWeek(s, tuning)); }
+    const noRent = { ...tuning, rentPeriod: 99 };
+    for (let w = 0; w < tuning.outfitWeeks; w++) { s.ateThisWeek = true; reports.push(endWeek(s, noRent)); }
     expect(reports[tuning.outfitWeeks - 2].wardrobe).toBe('warning');
     expect(reports[tuning.outfitWeeks - 1].wardrobe).toBe('worn');
     expect(s.outfit).toBe('box');
@@ -570,9 +586,9 @@ describe('Bank of Regrets', () => {
 
 describe('surprise bills', () => {
   it('a bill is paid from cash and the rest goes to debt', () => {
-    const s = at(HOME, { money: tuning.rent + 30, ateThisWeek: true });
+    const s = at(HOME, { money: 30, ateThisWeek: true });
     const bill = content.surprise_bills![1];
-    const r = endWeek(s, tuning, undefined, undefined, bill);
+    const r = endWeek(s, { ...tuning, rentPeriod: 99 }, undefined, undefined, bill);
     expect(r.surprise).toEqual({ bill, paid: 30, owed: bill.amount - 30 });
     expect(s.money).toBe(0);
     expect(s.debt).toBe(bill.amount - 30);
@@ -686,9 +702,23 @@ describe('A to F additions', () => {
     const s = at(HOME, { ateThisWeek: true, money: 400, savings: 300 });
     const theft = pickTheft(s, content, () => 0)!;
     expect(theft).toBeDefined();
-    const r = endWeek(s, tuning, undefined, undefined, undefined, theft);
-    expect(r.theft!.amount).toBe(Math.round((400 - tuning.rent) * theft.pct));
+    const r = endWeek(s, { ...tuning, rentPeriod: 99 }, undefined, undefined, undefined, theft);
+    expect(r.theft!.amount).toBe(Math.round(400 * theft.pct));
     expect(s.savings).toBe(300);
+  });
+
+  it('one big hit per weekend: no bill or theft on a rent week', () => {
+    const s = at(HOME, { ateThisWeek: true, money: 1000 });
+    const r = endWeek(s, tuning, undefined, undefined, content.surprise_bills![0], content.thefts![0]);
+    expect(r.surprise).toBeUndefined();
+    expect(r.theft).toBeUndefined();
+  });
+
+  it('one big hit per weekend: clothes hang on a week rather than give out on rent week', () => {
+    const s = at(HOME, { ateThisWeek: true, money: 1000, outfitWeeksLeft: 1 });
+    const r = endWeek(s, tuning);
+    expect(r.wardrobe).toBe('warning');
+    expect(s.outfit).not.toBe('box');
   });
 
   it('A: Ryder Di makes progress every week toward your own goals', () => {

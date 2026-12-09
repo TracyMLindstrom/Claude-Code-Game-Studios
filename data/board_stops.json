@@ -6,20 +6,20 @@
       "rungs": [
         {
           "title": "Crew Member",
-          "pay": 45
+          "pay": 7.25
         },
         {
           "title": "Fry Commander",
-          "pay": 55,
+          "pay": 8.5,
           "needs": {
-            "shifts": 3
+            "shifts": 6
           }
         },
         {
           "title": "Shift Lead of Grease",
-          "pay": 70,
+          "pay": 10.75,
           "needs": {
-            "shifts": 6,
+            "shifts": 12,
             "degree": [
               "cert",
               "bootcamp",
@@ -36,23 +36,23 @@
       "rungs": [
         {
           "title": "Sales Associate",
-          "pay": 50,
+          "pay": 7.75,
           "dress": "biz"
         },
         {
           "title": "Senior Sweater Folder",
-          "pay": 62,
+          "pay": 9.5,
           "dress": "biz",
           "needs": {
-            "shifts": 3
+            "shifts": 6
           }
         },
         {
           "title": "Assistant Manager of Vibes",
-          "pay": 80,
+          "pay": 12.25,
           "dress": "biz",
           "needs": {
-            "shifts": 5,
+            "shifts": 10,
             "degree": [
               "cert",
               "bootcamp",
@@ -69,20 +69,20 @@
       "rungs": [
         {
           "title": "Package Picker",
-          "pay": 55,
-          "health": -2
+          "pay": 8.5,
+          "health": -1
         },
         {
           "title": "Drone Wrangler",
-          "pay": 70,
+          "pay": 10.75,
           "health": -1,
           "needs": {
-            "shifts": 4
+            "shifts": 8
           }
         },
         {
           "title": "Airspace Coordinator",
-          "pay": 90,
+          "pay": 13.75,
           "needs": {
             "degree": [
               "cert",
@@ -94,7 +94,7 @@
         },
         {
           "title": "Senior Manager of Throughput",
-          "pay": 120,
+          "pay": 18.5,
           "needs": {
             "degree": [
               "bach_biz",
@@ -105,7 +105,7 @@
         },
         {
           "title": "Regional VP of Synergy",
-          "pay": 160,
+          "pay": 24.5,
           "needs": {
             "degree": [
               "mba"
@@ -124,22 +124,22 @@
       "rungs": [
         {
           "title": "Delivery Driver",
-          "pay": 22,
+          "pay": 7.25,
           "health": -1
         },
         {
           "title": "Five-Star Courier",
-          "pay": 30,
+          "pay": 9.0,
           "health": -1,
           "needs": {
-            "shifts": 4
+            "shifts": 8
           }
         },
         {
           "title": "Fleet Captain",
-          "pay": 40,
+          "pay": 12.0,
           "needs": {
-            "shifts": 8,
+            "shifts": 16,
             "career": 20
           }
         }
@@ -152,23 +152,23 @@
       "rungs": [
         {
           "title": "Fitting Room Attendant",
-          "pay": 48,
+          "pay": 7.5,
           "dress": "biz"
         },
         {
           "title": "Personal Stylist",
-          "pay": 70,
+          "pay": 10.75,
           "dress": "biz",
           "needs": {
-            "shifts": 4
+            "shifts": 8
           }
         },
         {
           "title": "Head of Trend Forecasting",
-          "pay": 105,
+          "pay": 16.0,
           "dress": "power",
           "needs": {
-            "shifts": 7,
+            "shifts": 14,
             "degree": [
               "cert",
               "bootcamp",
@@ -187,26 +187,26 @@
       "rungs": [
         {
           "title": "Content Intern",
-          "pay": 22,
-          "clout_pay": 0.3
+          "pay": 7.25,
+          "clout_pay": 0.1
         },
         {
           "title": "Brand Ambassador",
-          "pay": 36,
+          "pay": 9.0,
           "needs": {
-            "shifts": 4
+            "shifts": 8
           },
-          "clout_pay": 0.4
+          "clout_pay": 0.12
         },
         {
           "title": "Lead Creator",
-          "pay": 58,
+          "pay": 14.5,
           "dress": "biz",
           "needs": {
-            "shifts": 8,
+            "shifts": 16,
             "career": 25
           },
-          "clout_pay": 0.5
+          "clout_pay": 0.15
         }
       ]
     }
@@ -357,12 +357,12 @@
         },
         {
           "id": "shift",
-          "label": "Work a shift",
-          "turns": 2,
+          "label": "Work",
+          "turns": 1,
           "shift": "grease",
           "effects": {
-            "career": 2,
-            "happiness": -2
+            "career": 1,
+            "happiness": -1
           },
           "result": "Your manager calls you 'family.' Your pay does not."
         },
@@ -428,11 +428,11 @@
         },
         {
           "id": "shift",
-          "label": "Work a shift",
-          "turns": 2,
+          "label": "Work",
+          "turns": 1,
           "shift": "thrifty",
           "effects": {
-            "career": 2,
+            "career": 1,
             "happiness": -1
           },
           "result": "You folded the same sweater 31 times. It is perfect now."
@@ -510,11 +510,11 @@
       "actions": [
         {
           "id": "shift",
-          "label": "Work a shift",
-          "turns": 2,
+          "label": "Work",
+          "turns": 1,
           "shift": "dropzone",
           "effects": {
-            "career": 3,
+            "career": 2,
             "happiness": -1
           },
           "result": "You sorted 600 packages. One of them was your own order, still delayed."
@@ -718,7 +718,7 @@
       "actions": [
         {
           "id": "shift",
-          "label": "Work a shift",
+          "label": "Work",
           "turns": 1,
           "shift": "gig",
           "effects": {
@@ -818,11 +818,11 @@
         },
         {
           "id": "shift",
-          "label": "Work a shift",
-          "turns": 2,
+          "label": "Work",
+          "turns": 1,
           "shift": "haul",
           "effects": {
-            "career": 2,
+            "career": 1,
             "influence": 1
           },
           "result": "You told 14 people 'it runs small.' It does not run small."
@@ -886,11 +886,11 @@
         },
         {
           "id": "shift",
-          "label": "Work a shift",
+          "label": "Work",
           "turns": 1,
           "shift": "creator",
           "effects": {
-            "influence": 2,
+            "influence": 1,
             "career": 1
           },
           "result": "You filmed someone else's unboxing. Then you boxed it back up."
@@ -2577,5 +2577,6 @@
     "lonely_at": 25,
     "lonely_happiness": 3,
     "partner_split": 15
-  }
+  },
+  "_pay_doc": "Job pay is an hourly wage. One Work is one turn of work_hours_per_turn hours (data/config.json). The day's pay lands when you leave work. needs.shifts counts turns worked."
 }

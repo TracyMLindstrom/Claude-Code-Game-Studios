@@ -15,10 +15,11 @@ export type Targets = Record<GoalKey, number>;
 /** One rung of a job's promotion ladder. */
 export interface Rung {
   title: string;
+  /** Hourly wage in dollars (cents allowed). */
   pay: number;
-  /** Extra pay per shift for each point of Clout (creator work). */
+  /** Extra dollars an hour for each point of Clout (creator work). */
   clout_pay?: number;
-  /** Health change per shift on this rung (physical work). */
+  /** Health change per turn of work on this rung (physical work). */
   health?: number;
   /** The outfit id this rung's dress code needs (data outfits). */
   dress?: string;
@@ -293,6 +294,8 @@ export interface Content {
 /** Every tuning value the rules read, from data/config.json. */
 export interface Tuning {
   turnsPerWeek: number;
+  /** Hours in one turn of work. */
+  workHours: number;
   /** Board spaces the car covers per turn of travel. */
   slotsPerTurn: number;
   weeksPerGame: number;
@@ -333,6 +336,8 @@ export interface HeldJob {
 export interface State {
   /** Your love life at Love.exe. */
   romance: Romance;
+  /** Hours worked and pay earned today, paid out when you leave work. */
+  today: { hours: number; pay: number };
   week: number;
   turnsLeft: number;
   money: number;
@@ -457,7 +462,7 @@ export const HOME = 'econonest';
 export function tuningFrom(config: Record<string, unknown>): Tuning {
   const v = (k: string): number => (config[k] as { value: number }).value;
   return {
-    turnsPerWeek: v('turns_per_week'), weeksPerGame: v('weeks_per_game'), slotsPerTurn: v('travel_slots_per_turn'),
+    turnsPerWeek: v('turns_per_week'), workHours: v('work_hours_per_turn'), weeksPerGame: v('weeks_per_game'), slotsPerTurn: v('travel_slots_per_turn'),
     startMoney: v('start_money'), rent: v('rent'), rentPeriod: v('rent_period_weeks'), lateFee: v('late_fee'), shortRentHappiness: v('short_rent_happiness'),
     startHealth: v('start_health'), startHappiness: v('start_happiness'),
     weeklyHealthDrain: v('weekly_health_drain'), weeklyHappinessDrain: v('weekly_happiness_drain'),
@@ -513,6 +518,7 @@ export function applyPerk(state: State, perk?: Perk): State {
 export function newState(tuning: Tuning, goal: Targets = defaultTargets(tuning)): State {
   return {
     romance: { match: null, spark: 0, status: 'single', sawThisWeek: false, exes: [] },
+    today: { hours: 0, pay: 0 },
     week: 1, turnsLeft: tuning.turnsPerWeek, money: tuning.startMoney, debt: 0,
     stats: { career: 0, education: 0, health: tuning.startHealth, happiness: tuning.startHappiness, relationships: 40, influence: 5 },
     goal, at: HOME, ateThisWeek: false, pantry: 0, job: null, outfit: 'comfy', outfitWeeksLeft: tuning.outfitWeeks, classes: {}, experience: 0, enrolled: [], diplomas: [], loan: 0, prices: {}, shares: {}, event: null, nextEvent: null, paperWeek: 0, eventWeeks: {}, priceLevel: 1, rentDip: 1, rentDipWeeks: 0, hiring: {}, rival: { scores: { wealth: Math.round(tuning.startMoney / tuning.wealthPerPoint), happiness: tuning.startHappiness, education: 0, career: 0 }, line: '' }, home: HOME, rent: tuning.rent, homeBonus: tuning.homeBonus, items: [], extension: false, extensionUsed: false, tickets: 0, pendingWinnings: 0, savings: 0, bankLoan: 0, bonusTurns: 0, weeklyFx: {}, over: false, won: false,
@@ -709,18 +715,32 @@ export function travel(state: State, to: string, cost = 1): Outcome {
   if (state.at === to) return { ok: true, message: '', money: 0, effects: {} };
   if (state.turnsLeft < 1) return fail('No turns left this week.');
   if (state.turnsLeft < cost) return fail(`That drive takes ${cost} turns. You have ${state.turnsLeft}.`);
+  const paid = payday(state);
   state.turnsLeft -= cost;
   state.at = to;
-  return { ok: true, message: '', money: 0, effects: {} };
+  return { ok: true, message: '', money: paid, effects: {} };
 }
 
-/** The pay one shift of the held job gives right now, after any low-health cut. */
-export function shiftPay(state: State, content: Content, tuning: Tuning): number {
+/** Clocks out: today's pay lands in your cash, rounded to the dollar. Returns what was paid. */
+export function payday(state: State): number {
+  const paid = Math.round(state.today.pay);
+  state.money += paid;
+  state.today = { hours: 0, pay: 0 };
+  return paid;
+}
+
+/** The held job's hourly wage right now: base, plus Clout for creators, less any low-health cut. */
+export function hourlyWage(state: State, content: Content, tuning: Tuning): number {
   if (!state.job) return 0;
   const rung = content.jobs[state.job.id].rungs[state.job.rung];
   const cut = state.stats.health < tuning.lowHealthThreshold ? tuning.lowHealthPayCut : 0;
   const clout = rung.clout_pay ? state.stats.influence * rung.clout_pay : 0;
-  return Math.round((rung.pay + clout) * (1 - cut));
+  return Math.round((rung.pay + clout) * (1 - cut) * 100) / 100;
+}
+
+/** What one Work (one turn) earns right now: the hourly wage times the hours in a turn, unrounded. */
+export function shiftPay(state: State, content: Content, tuning: Tuning): number {
+  return hourlyWage(state, content, tuning) * tuning.workHours;
 }
 
 /** The money and stat changes an action would make, shown before the player commits. */
@@ -732,7 +752,7 @@ export function preview(state: State, content: Content, tuning: Tuning, action: 
   if (money < 0 && !action.trade && !action.lease && !action.bank) money = Math.round(money * state.priceLevel);
   if (action.feeds && ev?.food_price && money < 0) money = Math.round(money * ev.food_price);
   if (action.shift && state.job?.id === action.shift) {
-    money = shiftPay(state, content, tuning);
+    money = 0; // the day's pay lands when you leave work
     const rung = content.jobs[action.shift].rungs[state.job.rung];
     if (rung.health) effects.health = (effects.health ?? 0) + rung.health;
   }
@@ -839,7 +859,11 @@ export function act(state: State, content: Content, tuning: Tuning, actionId: st
     const lot = content.shares_per_trade ?? 5, own = state.shares[ticker] ?? 0;
     state.shares[ticker] = side === 'buy' ? own + lot : own - Math.min(lot, own);
   }
-  if (action.shift && state.job) { state.job.shifts += 1; state.experience += 1; }
+  if (action.shift && state.job) {
+    state.job.shifts += 1; state.experience += 1;
+    state.today.hours += tuning.workHours;
+    state.today.pay += shiftPay(state, content, tuning);
+  }
   if (action.apply) {
     state.job = { id: action.apply, rung: action.rung ?? 0, shifts: 0 };
   }
@@ -926,6 +950,8 @@ export function crisisStats(state: State, tuning: Tuning): StatKey[] {
 export function endWeek(state: State, tuning: Tuning, weekend?: WeekendRecap, bank?: Content['bank'], surprise?: SurpriseBill, theft?: Theft, content?: Content): WeekReport {
   const report: WeekReport = { week: state.week, lines: [], over: false, won: false };
   if (state.over) { report.over = true; report.won = state.won; return report; }
+  const wages = payday(state);
+  if (wages) report.lines.push({ label: 'Pay for your last day of work', money: wages });
 
   // Rent, after any debt from last week.
   const due = rentDue(state, tuning) ? rentNow(state, tuning) : 0;
@@ -963,8 +989,10 @@ export function endWeek(state: State, tuning: Tuning, weekend?: WeekendRecap, ba
   }
 
   // Clothes wear out. A warning comes the week before; after that it's the shipping box.
+  // One big hit per weekend: clothes never give out on a rent week (they hang on one more).
   if (state.outfit !== 'box') {
     state.outfitWeeksLeft -= 1;
+    if (state.outfitWeeksLeft <= 0 && due > 0) state.outfitWeeksLeft = 1;
     if (state.outfitWeeksLeft <= 0) {
       report.lines.push({ label: 'Your clothes gave out. You are now wearing a shipping box and foam clogs.' });
       report.wardrobe = 'worn';
@@ -1018,6 +1046,9 @@ export function endWeek(state: State, tuning: Tuning, weekend?: WeekendRecap, ba
       state.money += state.pendingWinnings;
       state.tickets = 0; state.pendingWinnings = 0;
     }
+    // One big hit per weekend: no surprise bill or theft on a rent week or the week your clothes give out.
+    const hit = due > 0 || report.wardrobe === 'worn';
+    if (hit) { surprise = undefined; theft = undefined; }
     if (surprise) {
       const amount = Math.round(surprise.amount * state.priceLevel);
       const paid = Math.min(amount, state.money);

@@ -48,13 +48,18 @@ test('driving costs turns by distance and opens the stop, and a job pays per shi
   await page.click('[data-stop="drop_zone"]');
   await expect(page.locator('[data-testid="my-title"]')).toContainText('Package Picker');
   await expect(page.locator('[data-testid="ladder"]')).toHaveCount(0);
-  const before = await page.evaluate(() => (window.game!.state as { money: number }).money);
+  const cash = (): Promise<number> => page.evaluate(() => (window.game!.state as { money: number }).money);
+  const before = await cash();
   await page.click('[data-action="shift"]');
-  const after = await page.evaluate(() => (window.game!.state as { money: number }).money);
-  expect(after - before).toBe(55);
+  // Hourly pay lands when you clock out, not per tap.
+  expect(await cash()).toBe(before);
+  await expect(page.locator('[data-testid="today-pay"]')).toBeVisible();
   // Drive to the Job Center (5 spaces), apply (1), drive next door to Drop Zone (1), one shift.
   expect(await turns(page)).toBe(config.turns_per_week.value - Math.ceil(5 / config.travel_slots_per_turn.value) - 1 - 1 - shiftTurns('drop_zone'));
   await expect(page.locator('[data-testid="result"]')).toBeVisible();
+  await page.click('#panel .close');
+  const wage = stops.jobs.dropzone.rungs[0].pay;
+  expect(await cash()).toBe(before + Math.round(wage * config.work_hours_per_turn.value));
   expect(errors).toEqual([]);
 });
 
