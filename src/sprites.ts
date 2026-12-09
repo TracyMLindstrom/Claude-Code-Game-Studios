@@ -572,11 +572,14 @@ export function drawTown(ctx: CanvasRenderingContext2D): void {
     road: hex('#5b5f73'), road2: hex('#545869'), line: hex('#fee761'), mid: hex('#3e7a33'),
   };
   for (let py = 0; py < N; py++) for (let px = 0; px < N; px++) {
-    const x = (px + 0.5) / S, y = (py + 0.5) / S, s = townDist(x, y), a = Math.abs(s);
+    const x = (px + 0.5) / S, y = (py + 0.5) / S, ring = townDist(x, y);
+    // Short side streets wiggle off the ring to reach each corner lot.
+    const sp = spurDist(x, y), onSpur = sp < Math.abs(ring) && ring > 0;
+    const s = onSpur ? sp : ring, a = Math.abs(s);
     const qx = Math.abs(x - 2.5) - b, qy = Math.abs(y - 2.5) - b;
     const along = qx > 0 && qy > 0 ? Math.atan2(qy, qx) * TOWN.R : qx > qy ? y : x;
     let c: number[];
-    if (a < HW) c = a < 0.024 && ((along + 10) % 0.25) < 0.12 ? C.line : (px + py) % 2 && (px * 7 + py * 3) % 5 === 0 ? C.road2 : C.road;
+    if (a < HW) c = !onSpur && a < 0.024 && ((along + 10) % 0.25) < 0.12 ? C.line : (px + py) % 2 && (px * 7 + py * 3) % 5 === 0 ? C.road2 : C.road;
     else if (a < HW + CURB) c = C.curb;
     else if (s > 0 && s < HW + CURB + WALK) c = ((along + 10) % 0.19) < 0.035 ? C.joint : C.walk;
     else if (s > 0 && s < HW + CURB + WALK + 0.03) c = C.curb;
@@ -588,10 +591,25 @@ export function drawTown(ctx: CanvasRenderingContext2D): void {
   ctx.putImageData(img, 0, 0);
   // Little parks fill the space where the road bends away from the corner lots.
   const px: Px = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
-  const pockets: [number, number][] = [[36, 36], [118, 36], [36, 116], [118, 116]];
-  for (const [x, y] of pockets) {
-    tree(px, x - 3, y - 4, '#1b5e20', '#388e3c');
-    tree(px, x + 4 * (x < 80 ? 1 : -1) - 3, y - 12 * (y < 80 ? 1 : -1) * 0.5 - 4);
-    px(x - 6 * (x < 80 ? 1 : -1) - 1, y + 5 * (y < 80 ? 1 : -1), 3, 1, '#8d6e63');
+  // Trees on either side of each corner's side street.
+  for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+    const at = (u: number, v: number): [number, number] => [Math.round(80 - sx * (80 - u)), Math.round(80 - sy * (80 - v))];
+    for (const [u, v] of [[50, 36], [36, 50]]) { const [x, y] = at(u, v); tree(px, x - 3, y - 4, '#1b5e20', '#388e3c'); }
   }
+}
+
+/** The side street from the ring's corner to each corner lot: its two ends, in cells. */
+export function spurEnds(sx: number, sy: number): [[number, number], [number, number]] {
+  const b = 2.5 - TOWN.D - TOWN.R, k = TOWN.R * Math.SQRT1_2;
+  const from: [number, number] = [2.5 + sx * (b + k), 2.5 + sy * (b + k)];
+  const to: [number, number] = [2.5 + sx * 1.62, 2.5 + sy * 1.62];
+  return [from, to];
+}
+
+/** Distance (cells) from the nearest corner side street's centerline. */
+function spurDist(x: number, y: number): number {
+  const sx = x < 2.5 ? -1 : 1, sy = y < 2.5 ? -1 : 1;
+  const [[ax, ay], [bx, by]] = spurEnds(sx, sy);
+  const vx = bx - ax, vy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy)));
+  return Math.hypot(x - (ax + t * vx), y - (ay + t * vy));
 }

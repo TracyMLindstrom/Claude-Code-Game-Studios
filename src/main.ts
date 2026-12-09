@@ -10,7 +10,7 @@ import {
   stopById, travel, tuningFrom, verdict, type Action, type Content, GOAL_KEYS, defaultTargets, type GoalKey, type Targets, type StatKey, type State, type WeekReport,
 } from './game/rules';
 import { audioContext, install, params, seedFrom } from './hook';
-import { drawAmbulance, drawBuilding, drawCar, drawPerson, drawClock, drawRoom, drawSignHolder, drawTile, drawTown, roadPoint, drawWalker, drawIcon, RIVAL_LOOK, PLAYER_LOOK, POSE_FRAMES, type WalkerLook, type Pose, type Side } from './sprites';
+import { drawAmbulance, drawBuilding, drawCar, drawPerson, drawClock, drawRoom, drawSignHolder, drawTile, drawTown, roadPoint, spurEnds, drawWalker, drawIcon, RIVAL_LOOK, PLAYER_LOOK, POSE_FRAMES, type WalkerLook, type Pose, type Side } from './sprites';
 
 // ---- Data -------------------------------------------------------------------------------
 const tuning = tuningFrom(config);
@@ -177,6 +177,8 @@ function sideOf(r: number, c: number): Side {
 /** The street beside slot i, in cell units: the point on the ring road straight in from the lot. */
 function roadPt(i: number): [number, number] {
   const [r, c] = cellOf(i);
+  // Corner lots are reached by a short side street; the car pulls up at its end.
+  if ((r === 1 || r === 5) && (c === 1 || c === 5)) { const [a, b] = spurEnds(c === 1 ? -1 : 1, r === 1 ? -1 : 1); return [a[0] + (b[0] - a[0]) * 0.55, a[1] + (b[1] - a[1]) * 0.55]; }
   return roadPoint(c - 0.5, r - 0.5);
 }
 
