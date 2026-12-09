@@ -592,6 +592,7 @@ export function drawTown(ctx: CanvasRenderingContext2D, pts: [number, number][])
     road: hex('#5b5f73'), road2: hex('#545869'), line: hex('#fee761'), paper: hex('#fff1e0'),
   };
   const line = roadCurve(pts), m = line.length;
+  const grassy = new Uint8Array(N * N), walky = new Uint8Array(N * N);
   const cum: number[] = [0];
   for (let k = 1; k <= m; k++) { const a = line[k - 1], b = line[k % m]; cum.push(cum[k - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
   for (let py = 0; py < N; py++) for (let px = 0; px < N; px++) {
@@ -615,6 +616,27 @@ export function drawTown(ctx: CanvasRenderingContext2D, pts: [number, number][])
     else c = (px + py) % 2 === 0 && (px * 5 + py * 11) % 7 < 2 ? C.grass2 : C.grass;
     const o = (py * N + px) * 4;
     img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = 255;
+    grassy[py * N + px] = c === C.grass || c === C.grass2 ? 1 : 0;
+    walky[py * N + px] = c === C.walk ? 1 : 0;
   }
   ctx.putImageData(img, 0, 0);
+  // Landscaping in the gaps between buildings: round trees on the grass, street lamps on the sidewalk.
+  const px = (x: number, y: number, w: number, h: number, c: string): void => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+  const clear = (x: number, y: number, w: number, h: number, mask: Uint8Array): boolean => {
+    for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (i < 0 || j < 0 || i >= N || j >= N || !mask[j * N + i]) return false;
+    return true;
+  };
+  for (let y = 2; y < N - 8; y += 7) for (let x = 2 + ((y / 7) % 2) * 3; x < N - 7; x += 7) {
+    if (((x * 13 + y * 7) % 5) > 1 || !clear(x, y, 6, 8, grassy)) continue;
+    px(x + 1, y + 6, 5, 2, 'rgba(0,0,0,0.25)');
+    px(x + 2, y + 5, 2, 3, '#6b4226');
+    px(x, y + 1, 6, 4, '#2f6b2a'); px(x + 1, y, 4, 6, '#2f6b2a');
+    px(x + 1, y + 1, 3, 2, '#4f9a3a'); px(x + 1, y + 1, 1, 1, '#8fd16a');
+  }
+  let lamps = 0;
+  for (let y = 0; y < N; y += 3) for (let x = 0; x < N; x += 3) {
+    if (((x * 31 + y * 17) % 23) !== 0 || !clear(x, y, 2, 2, walky) || lamps > 22) continue;
+    lamps++;
+    px(x, y, 1, 3, '#1b1b2f'); px(x - 1, y - 1, 3, 1, '#1b1b2f'); px(x, y - 1, 1, 1, '#fee761');
+  }
 }

@@ -514,3 +514,6 @@ html, body { background: var(--night); }
 /* The clock is the game's central resource: bigger, and the number reads at a glance. */
 .big-clock .clock { width: calc(var(--cell) * 1.02); height: calc(var(--cell) * 1.02); }
 .big-clock .turns { font-size: clamp(28px, calc(var(--cell) * 0.5), 52px); }
+
+/* The car: bigger, with a soft shadow and a glow so it reads on the road. */
+.car { width: calc(var(--cell) * 0.6) !important; height: calc(var(--cell) * 0.375) !important; filter: drop-shadow(0 2px 0 rgba(0,0,0,0.35)) drop-shadow(0 0 4px #ff3d8b); }
