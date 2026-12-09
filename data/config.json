@@ -1,5 +1,23 @@
 {
   "seed": 1,
   "volume": { "value": 0.5, "min": 0, "max": 1, "step": 0.05 },
-  "speed": { "value": 90, "min": 20, "max": 240, "step": 5 }
+  "turns_per_week": { "value": 12, "min": 6, "max": 20, "step": 1 },
+  "weeks_per_game": { "value": 8, "min": 4, "max": 20, "step": 1 },
+  "start_money": { "value": 200, "min": 0, "max": 1000, "step": 10 },
+  "rent": { "value": 75, "min": 0, "max": 400, "step": 5 },
+  "short_rent_happiness": { "value": 10, "min": 0, "max": 40, "step": 1 },
+  "late_fee": { "value": 15, "min": 0, "max": 100, "step": 5 },
+  "start_health": { "value": 70, "min": 0, "max": 100, "step": 5 },
+  "start_happiness": { "value": 60, "min": 0, "max": 100, "step": 5 },
+  "weekly_health_drain": { "value": 3, "min": 0, "max": 20, "step": 1 },
+  "weekly_happiness_drain": { "value": 2, "min": 0, "max": 20, "step": 1 },
+  "hunger_health": { "value": 10, "min": 0, "max": 40, "step": 1 },
+  "hunger_happiness": { "value": 8, "min": 0, "max": 40, "step": 1 },
+  "home_bonus": { "value": 5, "min": 0, "max": 20, "step": 1 },
+  "crisis_threshold": { "value": 15, "min": 0, "max": 50, "step": 1 },
+  "low_health_threshold": { "value": 30, "min": 0, "max": 60, "step": 5 },
+  "low_health_pay_cut": { "value": 0.25, "min": 0, "max": 1, "step": 0.05 },
+  "promotion_career_bonus": { "value": 10, "min": 0, "max": 30, "step": 1 },
+  "goal_rich_target": { "value": 800, "min": 200, "max": 10000, "step": 100 },
+  "goal_brain_target": { "value": 50, "min": 10, "max": 100, "step": 5 }
 }

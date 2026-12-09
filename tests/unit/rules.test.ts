@@ -1,9 +1,22 @@
 // Vitest: the rules in src/game/, run in Node with no browser.
+// Design source: production/prototype-scope.md, design/open-decisions.md.
 import { describe, expect, it } from 'vitest';
 import config from '../../data/config.json';
-import { FIELD, STEP, makeRng, newState, update } from '../../src/game/rules';
+import stops from '../../data/board_stops.json';
+import {
+  HOME, act, blocker, crisisStats, endWeek, goalProgress, makeRng, newState, preview, stopById, travel, tuningFrom,
+  type Content, type State,
+} from '../../src/game/rules';
 
-const tuning = { speed: config.speed.value };
+const tuning = tuningFrom(config);
+const content = stops as unknown as Content;
+const rng = (): (() => number) => makeRng(7);
+
+function at(stop: string, patch: Partial<State> = {}): State {
+  const s = newState(tuning);
+  s.at = stop;
+  return Object.assign(s, patch);
+}
 
 describe('makeRng', () => {
   it('repeats the same numbers for the same seed', () => {
@@ -14,18 +27,173 @@ describe('makeRng', () => {
   });
 });
 
-describe('update', () => {
-  it('moves the square by its speed in one second', () => {
-    const s = newState(), x0 = s.x;
-    for (let i = 0; i < 60; i++) update(s, { dx: 1, dy: 0 }, tuning, STEP);
-    expect(s.x - x0).toBeCloseTo(tuning.speed, 6);
-    expect(s.t).toBeCloseTo(1, 6);
+describe('newState', () => {
+  it('starts at home with a full week of turns and the starting money', () => {
+    const s = newState(tuning, 'brain');
+    expect(s.at).toBe(HOME);
+    expect(s.turnsLeft).toBe(tuning.turnsPerWeek);
+    expect(s.money).toBe(tuning.startMoney);
+    expect(s.goal).toBe('brain');
+  });
+});
+
+describe('travel', () => {
+  it('costs one turn to drive to another stop', () => {
+    const s = newState(tuning);
+    expect(travel(s, 'gym').ok).toBe(true);
+    expect(s.at).toBe('gym');
+    expect(s.turnsLeft).toBe(tuning.turnsPerWeek - 1);
   });
 
-  it('keeps the square inside the field', () => {
-    const s = newState();
-    for (let i = 0; i < 600; i++) update(s, { dx: -1, dy: 1 }, tuning, STEP);
-    expect(s.x).toBe(0);
-    expect(s.y).toBe(FIELD.h - FIELD.size);
+  it('is free when already there', () => {
+    const s = newState(tuning);
+    travel(s, HOME);
+    expect(s.turnsLeft).toBe(tuning.turnsPerWeek);
+  });
+
+  it('is refused with no turns left', () => {
+    const s = newState(tuning);
+    s.turnsLeft = 0;
+    expect(travel(s, 'gym').ok).toBe(false);
+    expect(s.at).toBe(HOME);
+  });
+});
+
+describe('act', () => {
+  it('spends the action\'s turns and money and applies its effects', () => {
+    const s = at('grease_bucket');
+    const before = { ...s.stats };
+    const out = act(s, content, tuning, 'eat', rng());
+    expect(out.ok).toBe(true);
+    expect(s.turnsLeft).toBe(tuning.turnsPerWeek - 1);
+    expect(s.money).toBe(tuning.startMoney - 8);
+    expect(s.stats.happiness).toBe(before.happiness + 3);
+    expect(s.ateThisWeek).toBe(true);
+  });
+
+  it('refuses a shift without a job, and says why', () => {
+    const s = at('grease_bucket');
+    const out = act(s, content, tuning, 'shift', rng());
+    expect(out.ok).toBe(false);
+    expect(out.reason).toMatch(/job/i);
+    expect(s.turnsLeft).toBe(tuning.turnsPerWeek);
+  });
+
+  it('pays a shift from the held job after applying', () => {
+    const s = at('employment');
+    act(s, content, tuning, 'apply_grease', rng());
+    s.at = 'grease_bucket';
+    const money = s.money;
+    expect(act(s, content, tuning, 'shift', rng()).ok).toBe(true);
+    expect(s.money - money).toBe(content.jobs.grease.rungs[0].pay);
+    expect(s.job?.shifts).toBe(1);
+  });
+
+  it('cuts shift pay when health is low', () => {
+    const s = at('grease_bucket', { job: { id: 'grease', rung: 0, shifts: 0 } });
+    s.stats.health = tuning.lowHealthThreshold - 1;
+    const { money } = preview(s, content, tuning, stopById(content, 'grease_bucket').actions[1]);
+    expect(money).toBe(Math.round(content.jobs.grease.rungs[0].pay * (1 - tuning.lowHealthPayCut)));
+  });
+
+  it('refuses what the player cannot afford', () => {
+    const s = at('university', { money: 10 });
+    expect(act(s, content, tuning, 'class', rng()).ok).toBe(false);
+    expect(s.money).toBe(10);
+  });
+
+  it('refuses an action that needs more turns than are left', () => {
+    const s = at('university', { turnsLeft: 1 });
+    const action = stopById(content, 'university').actions[0];
+    expect(blocker(s, content, tuning, action)).toMatch(/turn/);
+  });
+
+  it('promotes only when the next rung\'s needs are met', () => {
+    const s = at('drop_zone', { job: { id: 'dropzone', rung: 0, shifts: 3 } });
+    expect(act(s, content, tuning, 'promote', rng()).ok).toBe(false);
+    s.job!.shifts = 4;
+    expect(act(s, content, tuning, 'promote', rng()).ok).toBe(true);
+    expect(s.job!.rung).toBe(1);
+    expect(s.stats.career).toBe(tuning.promotionCareerBonus);
+    // Rung 3 needs education.
+    expect(act(s, content, tuning, 'promote', rng()).reason).toMatch(/Education/);
+  });
+
+  it('pays a lottery prize only when the roll wins', () => {
+    const s = at('kwick_buy');
+    const out = act(s, content, tuning, 'scratch', () => 0);
+    expect(out.money).toBe(-5 + 60);
+    const t = at('kwick_buy');
+    expect(act(t, content, tuning, 'scratch', () => 0.99).money).toBe(-5);
+  });
+
+  it('keeps stats between 0 and 100', () => {
+    const s = at('econonest');
+    s.stats.health = 99;
+    act(s, content, tuning, 'rest', rng());
+    expect(s.stats.health).toBe(100);
+  });
+});
+
+describe('endWeek', () => {
+  it('charges rent, resets turns and starts the next week at home', () => {
+    const s = at('gym', { turnsLeft: 0, ateThisWeek: true });
+    const r = endWeek(s, tuning);
+    expect(s.money).toBe(tuning.startMoney - tuning.rent);
+    expect(s.week).toBe(2);
+    expect(s.turnsLeft).toBe(tuning.turnsPerWeek);
+    expect(s.at).toBe(HOME);
+    expect(r.over).toBe(false);
+  });
+
+  it('adds debt and a late fee when rent cannot be paid, and collects it next week', () => {
+    const s = at(HOME, { money: 30, ateThisWeek: true });
+    endWeek(s, tuning);
+    expect(s.money).toBe(0);
+    expect(s.debt).toBe(tuning.rent - 30 + tuning.lateFee);
+    s.money = 500; s.ateThisWeek = true;
+    endWeek(s, tuning);
+    expect(s.debt).toBe(0);
+    expect(s.money).toBe(500 - tuning.rent - (tuning.rent - 30 + tuning.lateFee));
+  });
+
+  it('costs health and happiness when the player did not eat', () => {
+    const fed = at('gym', { ateThisWeek: true }), hungry = at('gym');
+    endWeek(fed, tuning); endWeek(hungry, tuning);
+    expect(fed.stats.health - hungry.stats.health).toBe(tuning.hungerHealth);
+    expect(fed.stats.happiness - hungry.stats.happiness).toBe(tuning.hungerHappiness);
+  });
+
+  it('gives a bonus for ending the week at home', () => {
+    const home = at(HOME, { ateThisWeek: true }), away = at('gym', { ateThisWeek: true });
+    endWeek(home, tuning); endWeek(away, tuning);
+    expect(home.stats.health - away.stats.health).toBe(tuning.homeBonus);
+  });
+
+  it('ends the game after the last week: win needs the goal met and no crisis stat', () => {
+    const s = at(HOME, { week: tuning.weeksPerGame, ateThisWeek: true, money: tuning.goalRichTarget + tuning.rent });
+    const r = endWeek(s, tuning);
+    expect(r.over).toBe(true);
+    expect(r.won).toBe(true);
+
+    const c = at(HOME, { week: tuning.weeksPerGame, ateThisWeek: true, money: tuning.goalRichTarget + tuning.rent });
+    c.stats.health = 1;
+    expect(endWeek(c, tuning).won).toBe(false);
+    expect(crisisStats(c, tuning)).toContain('health');
+  });
+
+  it('loses when the goal is not met at the end', () => {
+    const s = at(HOME, { week: tuning.weeksPerGame, ateThisWeek: true });
+    expect(endWeek(s, tuning).won).toBe(false);
+  });
+});
+
+describe('goalProgress', () => {
+  it('reads net worth for Get Rich and education for Big Brain', () => {
+    const rich = at(HOME, { money: 500, debt: 100 });
+    expect(goalProgress(rich, tuning).value).toBe(400);
+    const brain = newState(tuning, 'brain');
+    brain.stats.education = 30;
+    expect(goalProgress(brain, tuning)).toEqual({ value: 30, target: tuning.goalBrainTarget, met: false });
   });
 });

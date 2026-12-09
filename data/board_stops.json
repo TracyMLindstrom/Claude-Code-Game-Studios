@@ -1,0 +1,405 @@
+{
+  "jobs": {
+    "grease": {
+      "title": "Grease Bucket Crew Member",
+      "employer": "grease_bucket",
+      "rungs": [
+        {
+          "title": "Crew Member",
+          "pay": 45
+        }
+      ]
+    },
+    "thrifty": {
+      "title": "Thrifty Mart Sales Associate",
+      "employer": "thrifty_mart",
+      "rungs": [
+        {
+          "title": "Sales Associate",
+          "pay": 50
+        }
+      ]
+    },
+    "dropzone": {
+      "title": "Drop Zone Package Picker",
+      "employer": "drop_zone",
+      "rungs": [
+        {
+          "title": "Package Picker",
+          "pay": 55,
+          "health": -2
+        },
+        {
+          "title": "Drone Wrangler",
+          "pay": 70,
+          "health": -1,
+          "needs": {
+            "shifts": 4
+          }
+        },
+        {
+          "title": "Airspace Coordinator",
+          "pay": 90,
+          "needs": {
+            "education": 25
+          }
+        },
+        {
+          "title": "Senior Manager of Throughput",
+          "pay": 120,
+          "needs": {
+            "education": 50
+          }
+        },
+        {
+          "title": "Regional VP of Synergy",
+          "pay": 160,
+          "needs": {
+            "education": 75,
+            "career": 80
+          }
+        }
+      ]
+    }
+  },
+  "stops": [
+    {
+      "id": "econonest",
+      "name": "EconoNest Apartments",
+      "short": "EconoNest",
+      "kind": "home",
+      "sprite": "home",
+      "colors": [
+        "#b86f50",
+        "#e4a672"
+      ],
+      "flavor": "Cozy. The listing said cozy. Legally, that's all it had to say.",
+      "actions": [
+        {
+          "id": "rest",
+          "label": "Rest and recharge",
+          "turns": 2,
+          "money": 0,
+          "effects": {
+            "health": 8,
+            "happiness": 8
+          },
+          "result": "You took a nap so restorative you briefly forgot about rent."
+        },
+        {
+          "id": "scroll",
+          "label": "Doomscroll in bed",
+          "turns": 1,
+          "money": 0,
+          "effects": {
+            "happiness": 2,
+            "health": -1
+          },
+          "result": "You learned 40 facts and retained none of them."
+        }
+      ]
+    },
+    {
+      "id": "kwick_buy",
+      "name": "Kwick-Buy",
+      "short": "Kwick-Buy",
+      "sprite": "cart",
+      "colors": [
+        "#3e8948",
+        "#9fd36b"
+      ],
+      "flavor": "Open 24/7. The hot dogs have been rotating since 2019.",
+      "actions": [
+        {
+          "id": "groceries",
+          "label": "Buy the week's groceries",
+          "turns": 1,
+          "money": -25,
+          "effects": {
+            "health": 3
+          },
+          "feeds": true,
+          "result": "You bought vegetables. They will be fine for exactly three days."
+        },
+        {
+          "id": "scratch",
+          "label": "Scratch-off ticket",
+          "turns": 1,
+          "money": -5,
+          "effects": {
+            "happiness": 1
+          },
+          "lottery": {
+            "chance": 0.1,
+            "prize": 60
+          },
+          "result": "Not a winner. But the scratching was nice.",
+          "win_result": "WINNER! $60. You are now insufferable about it."
+        }
+      ]
+    },
+    {
+      "id": "grease_bucket",
+      "name": "Grease Bucket",
+      "short": "Grease Bucket",
+      "sprite": "burger",
+      "colors": [
+        "#e43b44",
+        "#feae34"
+      ],
+      "flavor": "Now hiring. Always hiring. Please.",
+      "actions": [
+        {
+          "id": "eat",
+          "label": "Eat a Bucket Meal",
+          "turns": 1,
+          "money": -8,
+          "effects": {
+            "happiness": 3,
+            "health": -2
+          },
+          "feeds": true,
+          "result": "Delicious. Your arteries file a complaint."
+        },
+        {
+          "id": "shift",
+          "label": "Work a shift",
+          "turns": 3,
+          "shift": "grease",
+          "effects": {
+            "career": 2,
+            "happiness": -2
+          },
+          "result": "Your manager calls you 'family.' Your pay does not."
+        }
+      ]
+    },
+    {
+      "id": "thrifty_mart",
+      "name": "Thrifty Mart",
+      "short": "Thrifty Mart",
+      "sprite": "tag",
+      "colors": [
+        "#3978a8",
+        "#8fd3ff"
+      ],
+      "flavor": "Everything you need, and six things you'll find in a drawer next year.",
+      "actions": [
+        {
+          "id": "treat",
+          "label": "Buy yourself a little treat",
+          "turns": 1,
+          "money": -20,
+          "effects": {
+            "happiness": 6
+          },
+          "result": "A scented candle called 'Financial Stability.' It smells like vanilla."
+        },
+        {
+          "id": "shift",
+          "label": "Work a shift",
+          "turns": 3,
+          "shift": "thrifty",
+          "effects": {
+            "career": 2,
+            "happiness": -1
+          },
+          "result": "You folded the same sweater 31 times. It is perfect now."
+        }
+      ]
+    },
+    {
+      "id": "employment",
+      "name": "Unemployment-to-Employment Center",
+      "short": "Job Center",
+      "sprite": "briefcase",
+      "colors": [
+        "#5a6988",
+        "#c0cbdc"
+      ],
+      "flavor": "Entry-level positions. Five years of experience preferred.",
+      "actions": [
+        {
+          "id": "apply_grease",
+          "label": "Apply: Grease Bucket Crew ($45/shift)",
+          "turns": 1,
+          "money": 0,
+          "apply": "grease",
+          "effects": {},
+          "result": "Hired on the spot. That should have been your first clue."
+        },
+        {
+          "id": "apply_thrifty",
+          "label": "Apply: Thrifty Mart Associate ($50/shift)",
+          "turns": 1,
+          "money": 0,
+          "apply": "thrifty",
+          "effects": {},
+          "result": "You're hired! Please bring your own name tag."
+        },
+        {
+          "id": "apply_dropzone",
+          "label": "Apply: Drop Zone Package Picker ($55/shift)",
+          "turns": 1,
+          "money": 0,
+          "apply": "dropzone",
+          "effects": {},
+          "result": "Welcome aboard! The drones voted, and it was close."
+        },
+        {
+          "id": "temp",
+          "label": "Grab a temp shift",
+          "turns": 2,
+          "money": 25,
+          "effects": {
+            "career": 1,
+            "happiness": -2
+          },
+          "result": "You spent two hours alphabetizing a stranger's filing cabinet."
+        }
+      ]
+    },
+    {
+      "id": "university",
+      "name": "Totally Real University",
+      "short": "Totally Real U",
+      "sprite": "cap",
+      "colors": [
+        "#68386c",
+        "#b55088"
+      ],
+      "flavor": "Accredited by the Board of Accreditation Accreditors.",
+      "actions": [
+        {
+          "id": "class",
+          "label": "Take a class",
+          "turns": 2,
+          "money": -60,
+          "effects": {
+            "education": 8,
+            "happiness": -1
+          },
+          "result": "You learned something. The textbook cost more than the class."
+        },
+        {
+          "id": "cram",
+          "label": "Pull an all-nighter",
+          "turns": 3,
+          "money": -60,
+          "effects": {
+            "education": 13,
+            "health": -6
+          },
+          "result": "You can now explain economics, but not what day it is."
+        },
+        {
+          "id": "library",
+          "label": "Study free at the library",
+          "turns": 2,
+          "money": 0,
+          "effects": {
+            "education": 3
+          },
+          "result": "Quiet, free and warm. The library remains undefeated."
+        }
+      ]
+    },
+    {
+      "id": "drop_zone",
+      "name": "Drop Zone Fulfillment",
+      "short": "Drop Zone",
+      "sprite": "box",
+      "colors": [
+        "#f77622",
+        "#fee761"
+      ],
+      "flavor": "Now hiring humans. The drones still get the window offices.",
+      "actions": [
+        {
+          "id": "shift",
+          "label": "Work a shift",
+          "turns": 3,
+          "shift": "dropzone",
+          "effects": {
+            "career": 3,
+            "happiness": -1
+          },
+          "result": "You sorted 600 packages. One of them was your own order, still delayed."
+        },
+        {
+          "id": "promote",
+          "label": "Ask for a promotion",
+          "turns": 1,
+          "money": 0,
+          "promote": "dropzone",
+          "effects": {},
+          "result": "Congratulations! You now supervise the drones that will replace you."
+        }
+      ]
+    },
+    {
+      "id": "gym",
+      "name": "Buff Dude! Gym",
+      "short": "Buff Dude! Gym",
+      "sprite": "dumbbell",
+      "colors": [
+        "#262b44",
+        "#2ce8f5"
+      ],
+      "flavor": "No judgment. Except from the guy who grunts. He judges.",
+      "actions": [
+        {
+          "id": "workout",
+          "label": "Work out (day pass)",
+          "turns": 2,
+          "money": -10,
+          "effects": {
+            "health": 8,
+            "happiness": 2
+          },
+          "result": "You lifted things and put them back down. Society calls this growth."
+        },
+        {
+          "id": "smoothie",
+          "label": "Protein smoothie",
+          "turns": 1,
+          "money": -12,
+          "effects": {
+            "health": 3,
+            "happiness": 1
+          },
+          "result": "It tastes like a vanilla-scented decision."
+        }
+      ]
+    }
+  ],
+  "headlines": [
+    "Local Adult Discovers Budget; Immediately Buys $9 Coffee",
+    "Study Finds 100% of Rent Is Too Much",
+    "Drone Promoted Over Three Humans, Calls It 'Earned'",
+    "University Adds Course on Paying Off University",
+    "Gym Reports Record January, Mysterious February",
+    "Grease Bucket Unveils Salad; Salad Fried",
+    "Experts Agree: Weekends Are a Social Construct",
+    "Area Scratch-Off Winner Already Has Opinions on Yachts"
+  ],
+  "board": [
+    "econonest",
+    "kwick_buy",
+    "grease_bucket",
+    "thrifty_mart",
+    "lot:Gently Used Dreams",
+    "employment",
+    "university",
+    "drop_zone",
+    "lot:Bank of Regrets",
+    "lot:Gig Economy Depot",
+    "lot:The One Percent-ish",
+    "lot:Upsell Emporium",
+    "lot:Haul Hall",
+    "lot:Influence Factory",
+    "lot:Love.exe",
+    "gym"
+  ],
+  "_doc": "Prototype stops and actions. Schema: src/game/rules.ts (Content, Stop, Action, Job). turns = turns spent; money = dollars (+ earned, - spent); effects = 0-100 stat changes; board = 16 slots clockwise from top-left, 'lot:' = coming soon. Values tuned in production/prototype-scope.md playtests."
+}

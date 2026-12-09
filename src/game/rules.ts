@@ -1,26 +1,156 @@
 // The game's rules: plain TypeScript with no browser in it, so Vitest can run
 // them in Node (tests/unit/). Everything that touches the page is in main.ts.
+// Design source: design/open-decisions.md, production/prototype-scope.md.
 
-/** The values the rules read, from data/config.json. */
+/** The 0-100 stats. Relationships and influence are shown but frozen in the prototype. */
+export type StatKey = 'career' | 'education' | 'health' | 'happiness' | 'relationships' | 'influence';
+
+/** The two goals the prototype offers. */
+export type GoalId = 'rich' | 'brain';
+
+/** One rung of a job's promotion ladder. */
+export interface Rung {
+  title: string;
+  pay: number;
+  /** Health change per shift on this rung (physical work). */
+  health?: number;
+  needs?: { shifts?: number; education?: number; career?: number };
+}
+
+/** A job the player can hold. */
+export interface Job {
+  title: string;
+  employer: string;
+  rungs: Rung[];
+}
+
+/** One thing to do at a stop. */
+export interface Action {
+  id: string;
+  label: string;
+  turns: number;
+  /** Money change; a shift's pay comes from the job instead. */
+  money?: number;
+  effects: Partial<Record<StatKey, number>>;
+  /** True when this counts as the week's food. */
+  feeds?: boolean;
+  /** Work a shift of this job id. */
+  shift?: string;
+  /** Apply for this job id. */
+  apply?: string;
+  /** Ask for a promotion at this job id. */
+  promote?: string;
+  lottery?: { chance: number; prize: number };
+  result: string;
+  win_result?: string;
+}
+
+/** A stop on the board. */
+export interface Stop {
+  id: string;
+  name: string;
+  short: string;
+  kind?: string;
+  sprite: string;
+  colors: [string, string];
+  flavor: string;
+  actions: Action[];
+}
+
+/** Everything the rules read from data/board_stops.json. */
+export interface Content {
+  jobs: Record<string, Job>;
+  stops: Stop[];
+}
+
+/** Every tuning value the rules read, from data/config.json. */
 export interface Tuning {
-  /** Speed of the player's square, in logical pixels a second. */
-  speed: number;
+  turnsPerWeek: number;
+  weeksPerGame: number;
+  startMoney: number;
+  rent: number;
+  lateFee: number;
+  shortRentHappiness: number;
+  startHealth: number;
+  startHappiness: number;
+  weeklyHealthDrain: number;
+  weeklyHappinessDrain: number;
+  hungerHealth: number;
+  hungerHappiness: number;
+  homeBonus: number;
+  crisisThreshold: number;
+  lowHealthThreshold: number;
+  lowHealthPayCut: number;
+  promotionCareerBonus: number;
+  goalRichTarget: number;
+  goalBrainTarget: number;
+}
+
+/** The player's job: which one and which rung. */
+export interface HeldJob {
+  id: string;
+  rung: number;
+  shifts: number;
 }
 
 /** The game's own state; window.game.state reports it to the checks. */
 export interface State {
-  /** Seconds of play. */
-  t: number;
-  score: number;
-  x: number;
-  y: number;
+  week: number;
+  turnsLeft: number;
+  money: number;
+  debt: number;
+  stats: Record<StatKey, number>;
+  goal: GoalId;
+  /** The stop the car is parked at. */
+  at: string;
+  ateThisWeek: boolean;
+  job: HeldJob | null;
+  over: boolean;
+  won: boolean;
 }
 
-/** The size of the play field, in logical pixels. */
-export const FIELD = { w: 320, h: 180, size: 8 } as const;
+/** What one action did, for the result message. */
+export interface Outcome {
+  ok: boolean;
+  /** Why it could not be done, when ok is false. */
+  reason?: string;
+  message: string;
+  money: number;
+  effects: Partial<Record<StatKey, number>>;
+}
 
-/** Simulation step in seconds: motion is per second, never per frame. */
-export const STEP = 1 / 60;
+/** What the end of a week did, for the summary screen. */
+export interface WeekReport {
+  week: number;
+  lines: { label: string; money?: number; effects?: Partial<Record<StatKey, number>> }[];
+  over: boolean;
+  won: boolean;
+}
+
+/** The stats that can be "in crisis" and block a win. */
+export const CRISIS_STATS: StatKey[] = ['health', 'happiness'];
+
+/** The stats that move in the prototype. */
+export const ACTIVE_STATS: StatKey[] = ['career', 'education', 'health', 'happiness'];
+
+/** The home stop's id. */
+export const HOME = 'econonest';
+
+/** Reads data/config.json's { value } entries into Tuning. */
+export function tuningFrom(config: Record<string, unknown>): Tuning {
+  const v = (k: string): number => (config[k] as { value: number }).value;
+  return {
+    turnsPerWeek: v('turns_per_week'), weeksPerGame: v('weeks_per_game'),
+    startMoney: v('start_money'), rent: v('rent'), lateFee: v('late_fee'), shortRentHappiness: v('short_rent_happiness'),
+    startHealth: v('start_health'), startHappiness: v('start_happiness'),
+    weeklyHealthDrain: v('weekly_health_drain'), weeklyHappinessDrain: v('weekly_happiness_drain'),
+    hungerHealth: v('hunger_health'), hungerHappiness: v('hunger_happiness'),
+    homeBonus: v('home_bonus'), crisisThreshold: v('crisis_threshold'),
+    lowHealthThreshold: v('low_health_threshold'), lowHealthPayCut: v('low_health_pay_cut'),
+    promotionCareerBonus: v('promotion_career_bonus'),
+    goalRichTarget: v('goal_rich_target'), goalBrainTarget: v('goal_brain_target'),
+  };
+}
 
 /**
  * A seeded random number generator (mulberry32). Every gameplay random call
@@ -36,24 +166,208 @@ export function makeRng(seed: number): () => number {
   };
 }
 
-/** A new session's state. */
-export function newState(): State {
-  return { t: 0, score: 0, x: (FIELD.w - FIELD.size) / 2, y: (FIELD.h - FIELD.size) / 2 };
+/** A new game's state. */
+export function newState(tuning: Tuning, goal: GoalId = 'rich'): State {
+  return {
+    week: 1, turnsLeft: tuning.turnsPerWeek, money: tuning.startMoney, debt: 0,
+    stats: { career: 0, education: 0, health: tuning.startHealth, happiness: tuning.startHappiness, relationships: 40, influence: 5 },
+    goal, at: HOME, ateThisWeek: false, job: null, over: false, won: false,
+  };
 }
 
-/** Which way the player is pushing, each -1, 0 or 1. */
-export interface Move {
-  dx: number;
-  dy: number;
+/** Finds a stop by id. */
+export function stopById(content: Content, id: string): Stop {
+  const s = content.stops.find(x => x.id === id);
+  if (!s) throw new Error(`No stop ${id}`);
+  return s;
 }
 
-/** One step of play: moves the square, kept inside the field. */
-export function update(state: State, move: Move, tuning: Tuning, dt: number): void {
-  state.t += dt;
-  state.x = clamp(state.x + move.dx * tuning.speed * dt, 0, FIELD.w - FIELD.size);
-  state.y = clamp(state.y + move.dy * tuning.speed * dt, 0, FIELD.h - FIELD.size);
+/** Drives to another stop: one turn, or nothing when already there. */
+export function travel(state: State, to: string): Outcome {
+  if (state.over) return fail('The game is over.');
+  if (state.at === to) return { ok: true, message: '', money: 0, effects: {} };
+  if (state.turnsLeft < 1) return fail('No turns left this week.');
+  state.turnsLeft -= 1;
+  state.at = to;
+  return { ok: true, message: '', money: 0, effects: {} };
 }
 
-function clamp(v: number, lo: number, hi: number): number {
-  return Math.min(hi, Math.max(lo, v));
+/** The pay one shift of the held job gives right now, after any low-health cut. */
+export function shiftPay(state: State, content: Content, tuning: Tuning): number {
+  if (!state.job) return 0;
+  const rung = content.jobs[state.job.id].rungs[state.job.rung];
+  const cut = state.stats.health < tuning.lowHealthThreshold ? tuning.lowHealthPayCut : 0;
+  return Math.round(rung.pay * (1 - cut));
+}
+
+/** The money and stat changes an action would make, shown before the player commits. */
+export function preview(state: State, content: Content, tuning: Tuning, action: Action): { money: number; effects: Partial<Record<StatKey, number>> } {
+  const effects = { ...action.effects };
+  let money = action.money ?? 0;
+  if (action.shift && state.job?.id === action.shift) {
+    money = shiftPay(state, content, tuning);
+    const rung = content.jobs[action.shift].rungs[state.job.rung];
+    if (rung.health) effects.health = (effects.health ?? 0) + rung.health;
+  }
+  return { money, effects };
+}
+
+/** Why an action can't be done now, or null when it can. */
+export function blocker(state: State, content: Content, tuning: Tuning, action: Action): string | null {
+  if (state.over) return 'The game is over.';
+  if (state.turnsLeft < action.turns) return `Needs ${action.turns} turn${action.turns === 1 ? '' : 's'}`;
+  if (action.shift && state.job?.id !== action.shift) return `Needs a job here (apply at the Job Center)`;
+  if (action.apply && state.job?.id === action.apply) return 'You already work here';
+  if (action.promote) {
+    if (state.job?.id !== action.promote) return 'You need to work here first';
+    const next = content.jobs[action.promote].rungs[state.job.rung + 1];
+    if (!next) return 'You are already at the top';
+    const n = next.needs ?? {};
+    if (n.shifts && state.job.shifts < n.shifts) return `Needs ${n.shifts} shifts worked (${state.job.shifts} so far)`;
+    if (n.education && state.stats.education < n.education) return `Needs Education ${n.education}`;
+    if (n.career && state.stats.career < n.career) return `Needs Career ${n.career}`;
+  }
+  const { money } = preview(state, content, tuning, action);
+  if (money < 0 && state.money < -money) return `Needs $${-money}`;
+  return null;
+}
+
+/** Does an action at the current stop, spending its turns and applying its effects. */
+export function act(state: State, content: Content, tuning: Tuning, actionId: string, rng: () => number): Outcome {
+  const action = stopById(content, state.at).actions.find(a => a.id === actionId);
+  if (!action) return fail('That is not done here.');
+  const why = blocker(state, content, tuning, action);
+  if (why) return fail(why);
+  const { money, effects } = preview(state, content, tuning, action);
+  state.turnsLeft -= action.turns;
+  state.money += money;
+  applyEffects(state, effects);
+  let message = action.result;
+  if (action.feeds) state.ateThisWeek = true;
+  if (action.shift && state.job) state.job.shifts += 1;
+  if (action.apply) {
+    state.job = { id: action.apply, rung: 0, shifts: 0 };
+  }
+  if (action.promote && state.job) {
+    state.job.rung += 1;
+    const bonus = { career: tuning.promotionCareerBonus };
+    applyEffects(state, bonus);
+    Object.assign(effects, bonus);
+    message = `${message} You are now ${content.jobs[state.job.id].rungs[state.job.rung].title}.`;
+  }
+  let gained = money;
+  if (action.lottery && rng() < action.lottery.chance) {
+    state.money += action.lottery.prize;
+    gained += action.lottery.prize;
+    message = action.win_result ?? message;
+  }
+  return { ok: true, message, money: gained, effects };
+}
+
+/** Net worth: cash less debt. The Get Rich goal reads this. */
+export function netWorth(state: State): number {
+  return state.money - state.debt;
+}
+
+/** The goal's current value and target, for the dashboard bar. */
+export function goalProgress(state: State, tuning: Tuning): { value: number; target: number; met: boolean } {
+  const value = state.goal === 'rich' ? netWorth(state) : state.stats.education;
+  const target = state.goal === 'rich' ? tuning.goalRichTarget : tuning.goalBrainTarget;
+  return { value, target, met: value >= target };
+}
+
+/** The stats below the crisis line. Any one of them blocks a win. */
+export function crisisStats(state: State, tuning: Tuning): StatKey[] {
+  return CRISIS_STATS.filter(k => state.stats[k] < tuning.crisisThreshold);
+}
+
+/** Ends the week: rent, food, home bonus, drains, then the next week or the end of the game. */
+export function endWeek(state: State, tuning: Tuning): WeekReport {
+  const report: WeekReport = { week: state.week, lines: [], over: false, won: false };
+  if (state.over) { report.over = true; report.won = state.won; return report; }
+
+  // Rent, after any debt from last week.
+  const owed = tuning.rent + state.debt;
+  if (state.money >= owed) {
+    state.money -= owed;
+    report.lines.push({ label: state.debt ? 'Rent and last week\'s back rent' : 'Rent', money: -owed });
+    state.debt = 0;
+  } else {
+    const paid = state.money;
+    state.debt = owed - paid + tuning.lateFee;
+    state.money = 0;
+    const fx = { happiness: -tuning.shortRentHappiness };
+    applyEffects(state, fx);
+    report.lines.push({ label: `Short on rent! Paid $${paid}, owe $${state.debt} (incl. late fee)`, money: -paid, effects: fx });
+  }
+
+  // Food.
+  if (!state.ateThisWeek) {
+    const fx = { health: -tuning.hungerHealth, happiness: -tuning.hungerHappiness };
+    applyEffects(state, fx);
+    report.lines.push({ label: 'You forgot to eat this week', effects: fx });
+  }
+
+  // Ending the week at home.
+  if (state.at === HOME) {
+    const fx = { health: tuning.homeBonus, happiness: tuning.homeBonus };
+    applyEffects(state, fx);
+    report.lines.push({ label: 'Rested at home', effects: fx });
+  }
+
+  // Adulting fatigue.
+  const drain = { health: -tuning.weeklyHealthDrain, happiness: -tuning.weeklyHappinessDrain };
+  applyEffects(state, drain);
+  report.lines.push({ label: 'The general weight of adulthood', effects: drain });
+
+  if (state.week >= tuning.weeksPerGame) {
+    state.over = true;
+    state.won = goalProgress(state, tuning).met && crisisStats(state, tuning).length === 0;
+    report.over = true;
+    report.won = state.won;
+  } else {
+    state.week += 1;
+    state.turnsLeft = tuning.turnsPerWeek;
+    state.ateThisWeek = false;
+    state.at = HOME; // the car drives home overnight, free
+  }
+  return report;
+}
+
+/** A short satirical verdict for the end screen. */
+export function verdict(state: State, tuning: Tuning): string[] {
+  const g = goalProgress(state, tuning);
+  const lines: string[] = [];
+  const crisis = crisisStats(state, tuning);
+  if (state.won) {
+    lines.push(state.goal === 'rich'
+      ? `You built a net worth of ${usd(netWorth(state))}. A financial influencer has already called it "a solid start."`
+      : `Education ${state.stats.education}. You are now qualified to explain things nobody asked about.`);
+  } else if (!g.met) {
+    lines.push(state.goal === 'rich'
+      ? `Net worth ${usd(netWorth(state))} of ${usd(g.target)}. You call it "a minimalist era."`
+      : `Education ${state.stats.education} of ${g.target}. You have a Totally Real Certificate of Participation.`);
+  } else {
+    lines.push('You hit your goal, but at what cost? (Specifically: your ' + crisis.join(' and ') + '.)');
+  }
+  if (state.stats.health < 40) lines.push('Your doctor would like a word. Several words, actually.');
+  else if (state.stats.health > 75) lines.push('You are disgustingly well-rested and everyone can tell.');
+  if (state.stats.happiness < 40) lines.push('Happiness is low, but your coping mechanisms have never been more efficient.');
+  else if (state.stats.happiness > 75) lines.push('You are, against all odds, kind of thriving.');
+  return lines.filter(Boolean);
+}
+
+/** Formats dollars with the sign in front: -$350. */
+export function usd(n: number): string {
+  return n < 0 ? `-$${-n}` : `$${n}`;
+}
+
+function applyEffects(state: State, effects: Partial<Record<StatKey, number>>): void {
+  for (const [k, d] of Object.entries(effects) as [StatKey, number][]) {
+    state.stats[k] = Math.max(0, Math.min(100, state.stats[k] + d));
+  }
+}
+
+function fail(reason: string): Outcome {
+  return { ok: false, reason, message: reason, money: 0, effects: {} };
 }

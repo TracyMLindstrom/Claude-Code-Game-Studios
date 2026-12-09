@@ -1,47 +1,75 @@
-// Playwright: the single-file build opened from disk, driven through the
-// game-state hook (src/hook.ts). npm run smoke runs only the @boot test.
+// Playwright: the single-file build opened from disk, played by tapping, as a
+// phone player would. npm run smoke runs only the @boot test.
+// Design source: production/prototype-scope.md ("Done means").
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const config = JSON.parse(readFileSync('data/config.json', 'utf8'));
-const build = (query: string): string => `${pathToFileURL(resolve('dist-single/index.html')).href}?${query}`;
+const build = (query = ''): string => `${pathToFileURL(resolve('dist-single/index.html')).href}?${query}`;
 
-/** Opens the build and collects every page error and console error. */
-async function open(page: Page, query: string): Promise<string[]> {
+/** Opens the build at phone size and collects every page error and console error. */
+async function open(page: Page, query = 'manual=1'): Promise<string[]> {
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(build(query));
-  // Until the game installs its hook, window.game is the canvas (an element's id is a window
-  // property), so wait for the hook itself: a library may start after the page has loaded.
   await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');
   return errors;
 }
 
-test('boots to the title screen with no errors @boot', async ({ page }) => {
-  const errors = await open(page, 'manual=1');
-  expect(await page.evaluate(() => window.game!.scene)).toBe('title');
-  const size = await page.locator('#game').boundingBox();
-  expect(size && size.width > 0 && size.height > 0).toBe(true);
+const turns = (page: Page): Promise<number> => page.evaluate(() => (window.game!.state as { turnsLeft: number }).turnsLeft);
+
+test('boots to the goal choice with no errors @boot', async ({ page }) => {
+  const errors = await open(page);
+  expect(await page.evaluate(() => window.game!.scene)).toBe('setup');
+  await expect(page.locator('[data-goal="rich"]')).toBeVisible();
   expect(errors).toEqual([]);
 });
 
-test('a scripted run moves the square, and the same seed repeats it exactly', async ({ page }) => {
-  // ?manual=1 stops the loop, so only step() moves the game: one mechanism, no fake clock.
-  async function run(): Promise<{ scene: string; moved: number; state: unknown }> {
-    await open(page, 'manual=1&seed=7');
-    return page.evaluate(() => {
-      const g = window.game!;
-      g.press('Enter'); g.step();
-      const x0 = (g.state as { x: number }).x;
-      g.hold('ArrowRight', true); g.step(60); g.hold('ArrowRight', false);
-      return { scene: g.scene, moved: (g.state as { x: number }).x - x0, state: g.state };
-    });
+test('driving costs a turn and opens the stop, and a job pays per shift', async ({ page }) => {
+  const errors = await open(page);
+  await page.click('[data-goal="rich"]');
+  expect(await turns(page)).toBe(config.turns_per_week.value);
+
+  await page.click('[data-stop="employment"]');
+  await expect(page.locator('#panel .sheet')).toBeVisible();
+  expect(await turns(page)).toBe(config.turns_per_week.value - 1);
+
+  await page.click('[data-action="apply_dropzone"]');
+  await page.click('#panel .close');
+  await page.click('[data-stop="drop_zone"]');
+  const before = await page.evaluate(() => (window.game!.state as { money: number }).money);
+  await page.click('[data-action="shift"]');
+  const after = await page.evaluate(() => (window.game!.state as { money: number }).money);
+  expect(after - before).toBe(55);
+  expect(await turns(page)).toBe(config.turns_per_week.value - 1 - 1 - 1 - 3);
+  await expect(page.locator('[data-testid="result"]')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('a shift is disabled with a reason before the player has the job', async ({ page }) => {
+  await open(page);
+  await page.click('[data-goal="rich"]');
+  await page.click('[data-stop="grease_bucket"]');
+  const shift = page.locator('[data-action="shift"]');
+  await expect(shift).toBeDisabled();
+  await expect(shift).toContainText('Needs a job');
+});
+
+test('ending every week reaches the life review, and the same play repeats exactly', async ({ page }) => {
+  async function run(): Promise<unknown> {
+    await open(page);
+    await page.click('[data-goal="brain"]');
+    for (let w = 0; w < config.weeks_per_game.value; w++) {
+      await page.click('#end-week');
+      await page.click('#next-week');
+    }
+    expect(await page.evaluate(() => window.game!.scene)).toBe('end');
+    return page.evaluate(() => window.game!.state);
   }
   const first = await run();
-  expect(first.scene).toBe('play');
-  expect(first.moved).toBeCloseTo(config.speed.value, 6);
   expect(await run()).toEqual(first);
 });
