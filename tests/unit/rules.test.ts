@@ -386,7 +386,7 @@ describe('groceries, the paper and the market', () => {
     const before = s.prices.DROP;
     const r = advanceMarket(s, content, rng());
     expect(s.event).toBe('drone_recall');
-    expect(r.event?.news).toMatch(/RECALL/);
+    expect(r.event?.id).toBe('drone_recall');
     expect(s.prices.DROP).toBeLessThan(before);
     expect(netWorth(s)).toBe(s.money + s.shares.DROP * s.prices.DROP);
   });

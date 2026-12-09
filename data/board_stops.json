@@ -930,7 +930,7 @@
     {
       "id": "crash",
       "paper": "Economists Laugh Nervously When Asked About Next Week",
-      "news": "MARKETS TUMBLE! Analysts Blame 'Vibes,' Also Math",
+      "news": "Brokers Seen Staring Out of Windows Downtown",
       "moves": {
         "DROP": -0.3,
         "VIBE": -0.4,
@@ -942,7 +942,7 @@
     {
       "id": "rally",
       "paper": "Billionaire Posts Rocket Emoji, Refuses to Explain",
-      "news": "MARKETS RALLY on a Rocket Emoji. Nobody Knows Why",
+      "news": "Rocket Emoji Posted. Financial District Goes Quiet, Then Loud",
       "moves": {
         "DROP": 0.25,
         "VIBE": 0.35,
@@ -953,8 +953,8 @@
     },
     {
       "id": "drone_boom",
-      "paper": "Leaked Memo: Drop Zone Planning 'Something Huge' With Drones",
-      "news": "Drop Zone Launches Same-Minute Delivery. Stock Soars, Sidewalks Nervous",
+      "paper": "Drop Zone Orders 10,000 More Propellers",
+      "news": "Drop Zone Calls Surprise Press Conference, Brings Snacks",
       "moves": {
         "DROP": 0.5
       }
@@ -962,7 +962,7 @@
     {
       "id": "drone_recall",
       "paper": "Residents Say Drones Keep Delivering Packages to the Wrong Neighbor's Roof",
-      "news": "DRONE RECALL! Drop Zone Shares Fall Out of the Sky",
+      "news": "Residents Report Packages 'Raining' Over Elm Street",
       "moves": {
         "DROP": -0.45,
         "DOOM": 0.2
@@ -971,7 +971,7 @@
     {
       "id": "avocado",
       "paper": "Avocado Farmers Report a 'Weird Feeling' About the Harvest",
-      "news": "AVOCADO SHORTAGE! Toast Prices Double, Food Costs More This Week",
+      "news": "Avocado Farmers Decline to Comment",
       "moves": {
         "TOAST": 0.6
       },
@@ -980,7 +980,7 @@
     {
       "id": "food_sale",
       "paper": "Kwick-Buy Manager Spotted Practicing Writing 'SALE' Signs",
-      "news": "Kwick-Buy Overstocked: Food Is Cheap This Week",
+      "news": "Kwick-Buy Stockroom Door Will Not Close",
       "moves": {
         "TOAST": -0.2
       },
@@ -989,7 +989,7 @@
     {
       "id": "viral",
       "paper": "Influencer Teases 'Life-Changing Announcement' for Next Week",
-      "news": "Influencer Announces Nothing. VIBE Stock Goes to the Moon Anyway",
+      "news": "Influencer Posts a Single Dot. Millions Respond",
       "moves": {
         "VIBE": 0.8
       }
@@ -997,7 +997,7 @@
     {
       "id": "trend_dies",
       "paper": "Teens Report Current Trend Is 'So Last Week'",
-      "news": "Trend Officially Dead. VIBE Shareholders Enter Grieving Process",
+      "news": "Teens Declare Something 'Cringe.' Details Unclear",
       "moves": {
         "VIBE": -0.6,
         "DOOM": 0.1
@@ -1005,8 +1005,8 @@
     },
     {
       "id": "bad_news",
-      "paper": "Forecast for Next Week: Cloudy, With a Chance of Bad News",
-      "news": "'Everything Is Fine,' Says Headline Nobody Believes. DOOM Rises",
+      "paper": "Doomsday Bunker Store Hiring Extra Staff",
+      "news": "'Everything Is Fine,' Says Official, Twice",
       "moves": {
         "DOOM": 0.5,
         "VIBE": -0.1
@@ -1015,7 +1015,7 @@
     {
       "id": "inflation",
       "paper": "Kwick-Buy Price Gun Spotted Working Overtime",
-      "news": "PRICES CLIMB! Economists Ask: 'Have You Tried Being Rich?'",
+      "news": "Local Man Pays for Coffee, Asks for a Moment",
       "moves": {
         "TOAST": 0.3,
         "SNORE": -0.05
@@ -1025,7 +1025,7 @@
     {
       "id": "recession",
       "paper": "Area Billionaire Quietly Sells His Third Yacht",
-      "news": "RECESSION! Everything Is on Sale and Nobody Has Money",
+      "news": "Economists Cancel Holiday Party, Cite 'Reasons'",
       "moves": {
         "DROP": -0.25,
         "VIBE": -0.35,
