@@ -23,7 +23,7 @@ so on), which are common to the whole genre.
 | 3 | Rent office | **Pay-to-Stay Property Management** | Pay rent, sign or change a lease |
 | 4 | Employment office | **Unemployment-to-Employment Center** | Browse openings, apply, change jobs |
 | 5 | College | **Totally Real University** | Take classes, earn credentials |
-| 6 | Big employer with a promotion ladder | **Synergy Tower** | Work shifts, climb from intern to "VP of Vibes" |
+| 6 | Big employer with a promotion ladder | **Drop Zone Fulfillment** (was Synergy Tower) | Work shifts, climb from Package Picker to Regional VP of Synergy |
 | 7 | Bank | **Bank of Regrets** | Save, borrow, invest |
 | 8 | Fast food | **Grease Bucket** | Cheap meals, entry-level shifts |
 | 9 | Grocery | **Kwick-Buy** | Weekly groceries, scratch-offs, headlines |
@@ -106,7 +106,7 @@ Anything you skip stays as proposed in Part 1.
 | # | Edit | Answer | Result |
 |---|---|---|---|
 | 1 | Rent paid at home; add Gig Economy Depot | **Yes** | Pay-to-Stay leaves the board; Gig Economy Depot takes its slot |
-| 2 | Warehouse instead of office | **Yes: Drone Zone warehouse** | **Drop Zone Fulfillment** replaces Synergy Tower; ladder approved; new flavor lines below |
+| 2 | Warehouse instead of office | **Yes: drone warehouse** | **Drop Zone Fulfillment** replaces Synergy Tower; ladder approved; new flavor lines below |
 | 3 | Resale counter | **Yes: Gently Used Dreams** | Vibe: trendy secondhand clothes and gear resale |
 | 4 | Telehealth instead of a clinic | **Yes** | |
 | 5 | Food delivery | **Yes** | |
@@ -205,5 +205,5 @@ Influence Factory, Love.exe, Buff Dude! Gym.
 ## Prototype subset (8 stops)
 
 EconoNest Apartments, Unemployment-to-Employment Center, Totally Real
-University, Grease Bucket, Synergy Tower, Kwick-Buy, Thrifty Mart, Buff
+University, Grease Bucket, Drop Zone Fulfillment, Kwick-Buy, Thrifty Mart, Buff
 Dude! Gym. Rent is paid automatically at week's end in the prototype.

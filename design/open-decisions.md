@@ -109,7 +109,7 @@ choice ("one more shift, or go home and rest?") that fits Pillar 1.
 ## Decision 3: Do jobs pay per shift or per week?
 
 **Recommendation:** per shift, paid immediately, for the prototype. Later,
-top-tier jobs (Synergy Tower senior roles) switch to a weekly salary that
+top-tier jobs (Drop Zone Fulfillment's desk roles) switch to a weekly salary that
 requires a minimum number of shifts, which is a nice satirical twist: the
 salary is bigger, but "salaried" means unpaid extra hours.
 
@@ -243,7 +243,7 @@ not a punishment (Pillar 2).
 | Goal | Target |
 |------|--------|
 | Get Rich | Net worth of $5,000 |
-| Climb the Ladder | Reach Senior level at Synergy Tower (career tier 4) |
+| Climb the Ladder | Reach Senior Manager of Throughput at Drop Zone Fulfillment (rung 4) |
 | Go Viral | Influence 100 |
 | Find Love | Committed relationship and Relationships 80 |
 | Big Brain | Education level 4 (a "Totally Real Degree") |
@@ -284,7 +284,8 @@ competitive or co-op modes can come after.
 | Grease Bucket shift (no requirements) | $45 |
 | Thrifty Mart shift (no requirements) | $50 |
 | Thrifty Mart shift is the second no-requirement job; gigs ($20 to $70, 2 turns) only if board edit 1 is approved | |
-| Synergy Tower entry shift (Education 1) | $90 |
+| Drop Zone Package Picker shift (no requirements) | $55, -2 Health |
+| Drop Zone Airspace Coordinator shift (Education 1) | $90 |
 | University class | $60, +25% toward the next Education level |
 | Stats range | 0 to 100 |
 | Crisis threshold | 15 |

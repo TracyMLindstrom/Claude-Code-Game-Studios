@@ -26,7 +26,7 @@ Everything below serves that question. Anything that doesn't, waits.
 **Board**
 - 8 stops on a simple road loop (placeholder art: colored boxes with labels are fine):
   EconoNest Apartments (home), Unemployment-to-Employment Center, Totally Real
-  University, Grease Bucket, Synergy Tower, Kwick-Buy, Thrifty Mart, Buff Dude! Gym
+  University, Grease Bucket, Drop Zone Fulfillment, Kwick-Buy, Thrifty Mart, Buff Dude! Gym
   (see `design/board-roster.md`).
 - A car token that moves to the tapped stop. A simple slide is enough; no pathfinding.
 
@@ -55,7 +55,7 @@ Everything below serves that question. Anything that doesn't, waits.
 
 **Jobs and education (minimal)**
 - No-requirement shifts at Grease Bucket and Thrifty Mart.
-- Apply at the Employment Center to unlock Synergy Tower entry shifts (needs Education 1).
+- Apply at the Employment Center to start at Drop Zone Fulfillment; promotion to Airspace Coordinator needs Education 1).
 - Classes at the University raise Education.
 
 **One character, two goals**
