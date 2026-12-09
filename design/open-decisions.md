@@ -27,7 +27,7 @@ change later.
 | 8 | Relationships: one stat or several? | One stat plus a relationship status |
 | 9 | Social media: stat, career or both? | Both |
 | 10 | Random events and prices | One city event per week, gentle price drift, seeded |
-| 11 | Game length and victory | 12 weeks; reach your goal target to win; life review either way |
+| 11 | Game length and victory | **Decided (Tracy, 2026-12-09):** 12 weeks; reach your goal target with no stat in crisis to win; life review either way |
 | 12 | Change goal mid-game? | Not in the prototype; one paid "pivot" later |
 | 13 | Multiplayer format | Asynchronous, competitive, same seeded city |
 
@@ -254,7 +254,9 @@ not a punishment (Pillar 2).
 
 ## Decision 11: Game length and victory
 
-**Recommendation:**
+**Status: Decided by Tracy on 2026-12-09.** Chosen over "play until you hit your goal" and "12 weeks, highest score wins."
+
+**Decision:**
 - **Standard game: 12 weeks** (about 25 to 35 minutes). Short (6 weeks) and
   Long (20 weeks) as options later.
 - **Win:** reach your goal's target by the end, while no stat is in "crisis"
