@@ -1045,7 +1045,9 @@
         "SNORE": -0.08,
         "DOOM": 0.4
       },
-      "price_level": 0.9
+      "price_level": 0.9,
+      "rent_dip": 0.7,
+      "rent_dip_weeks": 3
     }
   ],
   "_events_doc": "Big news happens 1 to 3 times a game (events_per_game), on random weeks. The paper hints a week ahead. price_level changes every price for the rest of the game; food_price only for that week.",
@@ -1246,10 +1248,49 @@
     }
   ],
   "rival": {
-    "_doc": "The rival on the end screen. Placeholder until Tracy picks (Chase recommended); swap name and lines here.",
-    "name": "Chase Kingsley-Park",
-    "tagline": "Finance bro. Has a podcast. Will tell you about it.",
+    "_doc": "Tracy's AI rival (picked 2026-12-09). Races you toward your own slider goals.",
+    "name": "Ryder Di",
+    "tagline": "Hustle-podcast guy. Will ride or die for the grind, mostly ride.",
     "sore_loser": "\"Honestly? The algorithm was rigged. I'm taking this to my 400 podcast listeners.\"",
-    "smug_winner": "\"GG. Not to brag, but I did it with a 4-hour workweek and a cold plunge.\""
+    "smug_winner": "\"GG. Not to brag, but I did it on a 4-hour workweek and a cold plunge.\"",
+    "week_lines": [
+      "Ryder Di woke up at 4 AM, journaled about waking up at 4 AM, then took a nap.",
+      "Ryder Di sold a course about selling courses.",
+      "Ryder Di networked at a networking event about networking.",
+      "Ryder Di bought a standing desk and now stands near it.",
+      "Ryder Di called his landlord 'bro' and got a week's grace. Somehow.",
+      "Ryder Di finished an audiobook at 3x speed and understood about a third of it.",
+      "Ryder Di posted a sunrise photo with the caption 'While you were sleeping.'",
+      "Ryder Di tried a cold plunge. Ryder Di did not like the cold plunge.",
+      "Ryder Di got promoted to Senior Vibes Associate. There is no raise.",
+      "Ryder Di invested in a friend's startup. It pivoted to the metaverse."
+    ]
+  },
+  "theft_chance": 0.14,
+  "thefts": [
+    {
+      "title": "PORCH PIRATE",
+      "text": "Someone took a package off your step. It was the envelope with your cash in it. Why was cash in a package? Great question.",
+      "pct": 0.25
+    },
+    {
+      "title": "PHONE SCAM",
+      "text": "A very polite voice said your car's extended warranty was expiring. You don't even own the car outright.",
+      "pct": 0.3
+    },
+    {
+      "title": "GIFT CARD SCAM",
+      "text": "Your 'boss' texted asking for gift cards, urgently. Your boss has never texted you.",
+      "pct": 0.2
+    },
+    {
+      "title": "PICKPOCKET",
+      "text": "Somewhere between Kwick-Buy and home, your wallet got lighter. Your pocket now has a lot of space.",
+      "pct": 0.2
+    }
+  ],
+  "hiring": {
+    "entry_chance": 0.8,
+    "other_chance": 0.55
   }
 }

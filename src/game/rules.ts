@@ -156,7 +156,16 @@ export interface MarketEvent {
   food_price?: number;
   /** Multiplies every price, rent included, for the rest of the game. */
   price_level?: number;
+  /** Multiplies new-lease rents for a few weeks (a recession), and for how many. */
+  rent_dip?: number;
+  rent_dip_weeks?: number;
 }
+
+/** A porch pirate or scam: takes this share of your cash on hand. */
+export interface Theft { title: string; text: string; pct: number }
+
+/** The AI rival's progress toward the same goals the player set. */
+export interface RivalState { scores: Targets; line: string }
 
 /** What the market did over the weekend, for the summary screen. */
 export interface MarketReport {
@@ -178,6 +187,13 @@ export interface SurpriseBill {
 /** Everything the rules read from data/board_stops.json. */
 export interface Content {
   surprise_bills?: SurpriseBill[];
+  /** Chance each weekend that some of your cash on hand is stolen; the bank is safe. */
+  theft_chance?: number;
+  thefts?: Theft[];
+  /** Chance each role is hiring in a given week: entry roles, and the rest. */
+  hiring?: { entry_chance: number; other_chance: number };
+  /** The AI rival. */
+  rival?: { name: string; tagline: string; sore_loser: string; smug_winner: string; week_lines: string[] };
   surprise_chance?: number;
   stocks?: Record<string, Stock>;
   items?: Record<string, Item>;
@@ -213,6 +229,8 @@ export interface Tuning {
   weeklyHealthDrain: number;
   weeklyHappinessDrain: number;
   hungerHealth: number;
+  /** Turns lost next week after a week without food. */
+  hungerTurns: number;
   hungerHappiness: number;
   homeBonus: number;
   crisisThreshold: number;
@@ -272,6 +290,13 @@ export interface State {
   eventWeeks: Record<number, string>;
   /** Every price, rent included, is multiplied by this (inflation). */
   priceLevel: number;
+  /** New-lease rents are multiplied by `rentDip` while `rentDipWeeks` is above 0 (a recession). */
+  rentDip: number;
+  rentDipWeeks: number;
+  /** Which roles are hiring this week, by `job:rung`; a missing key means hiring. */
+  hiring: Record<string, boolean>;
+  /** The AI rival. */
+  rival: RivalState;
   /** The apartment you rent, the weekly rent locked in when you signed, and its rest bonus. */
   home: string;
   rent: number;
@@ -317,6 +342,10 @@ export interface WeekReport {
   surprise?: { bill: SurpriseBill; paid: number; owed: number };
   /** Scratch-off winnings announced this weekend. */
   lottery?: { tickets: number; won: number };
+  /** Cash stolen this weekend. */
+  theft?: { theft: Theft; amount: number };
+  /** You skipped food, so next week has fewer turns. */
+  hungryTurns?: number;
   /** Rent you could not cover this week: what you paid and what you now owe. */
   rentShort?: { paid: number; owed: number };
   /** 'warning': your clothes give out after next week. 'worn': they gave out; you're in the box. */
@@ -346,7 +375,7 @@ export function tuningFrom(config: Record<string, unknown>): Tuning {
     startMoney: v('start_money'), rent: v('rent'), rentPeriod: v('rent_period_weeks'), lateFee: v('late_fee'), shortRentHappiness: v('short_rent_happiness'),
     startHealth: v('start_health'), startHappiness: v('start_happiness'),
     weeklyHealthDrain: v('weekly_health_drain'), weeklyHappinessDrain: v('weekly_happiness_drain'),
-    hungerHealth: v('hunger_health'), hungerHappiness: v('hunger_happiness'),
+    hungerHealth: v('hunger_health'), hungerTurns: v('hunger_turns'), hungerHappiness: v('hunger_happiness'),
     homeBonus: v('home_bonus'), crisisThreshold: v('crisis_threshold'),
     lowHealthThreshold: v('low_health_threshold'), lowHealthPayCut: v('low_health_pay_cut'),
     promotionCareerBonus: v('promotion_career_bonus'), outfitWeeks: v('outfit_weeks'),
@@ -378,7 +407,7 @@ export function newState(tuning: Tuning, goal: Targets = defaultTargets(tuning))
   return {
     week: 1, turnsLeft: tuning.turnsPerWeek, money: tuning.startMoney, debt: 0,
     stats: { career: 0, education: 0, health: tuning.startHealth, happiness: tuning.startHappiness, relationships: 40, influence: 5 },
-    goal, at: HOME, ateThisWeek: false, pantry: 0, job: null, outfit: 'comfy', outfitWeeksLeft: tuning.outfitWeeks, classes: {}, experience: 0, enrolled: [], diplomas: [], loan: 0, prices: {}, shares: {}, event: null, nextEvent: null, paperWeek: 0, eventWeeks: {}, priceLevel: 1, home: HOME, rent: tuning.rent, homeBonus: tuning.homeBonus, items: [], extension: false, extensionUsed: false, tickets: 0, pendingWinnings: 0, savings: 0, bankLoan: 0, bonusTurns: 0, weeklyFx: {}, over: false, won: false,
+    goal, at: HOME, ateThisWeek: false, pantry: 0, job: null, outfit: 'comfy', outfitWeeksLeft: tuning.outfitWeeks, classes: {}, experience: 0, enrolled: [], diplomas: [], loan: 0, prices: {}, shares: {}, event: null, nextEvent: null, paperWeek: 0, eventWeeks: {}, priceLevel: 1, rentDip: 1, rentDipWeeks: 0, hiring: {}, rival: { scores: { wealth: Math.round(tuning.startMoney / tuning.wealthPerPoint), happiness: tuning.startHappiness, education: 0, career: 0 }, line: '' }, home: HOME, rent: tuning.rent, homeBonus: tuning.homeBonus, items: [], extension: false, extensionUsed: false, tickets: 0, pendingWinnings: 0, savings: 0, bankLoan: 0, bonusTurns: 0, weeklyFx: {}, over: false, won: false,
   };
 }
 
@@ -430,7 +459,7 @@ export function stockActions(state: State, content: Content): Action[] {
 
 /** Weekly rent for a new lease at an apartment today, after inflation. */
 export function marketRent(state: State, stop: Stop): number {
-  return Math.round((stop.rent ?? 0) * state.priceLevel);
+  return Math.round((stop.rent ?? 0) * state.priceLevel * (state.rentDipWeeks > 0 ? state.rentDip : 1));
 }
 
 /** Things for sale at a store that you don't own yet. */
@@ -512,6 +541,8 @@ export function startMarket(state: State, content: Content, tuning: Tuning, rng:
 export function advanceMarket(state: State, content: Content, rng: () => number): MarketReport {
   const ev = content.market_events?.find(e => e.id === state.eventWeeks[state.week]);
   state.event = ev?.id ?? null;
+  if (state.rentDipWeeks > 0) state.rentDipWeeks -= 1;
+  if (ev?.rent_dip) { state.rentDip = ev.rent_dip; state.rentDipWeeks = ev.rent_dip_weeks ?? 3; }
   if (ev?.price_level) state.priceLevel = Math.round(state.priceLevel * ev.price_level * 100) / 100;
   const moves: MarketReport['moves'] = [];
   for (const [t, st] of Object.entries(content.stocks ?? {})) {
@@ -614,6 +645,7 @@ export function blocker(state: State, content: Content, tuning: Tuning, action: 
   if (action.rentDesk === 'extension' && state.week >= tuning.weeksPerGame) return 'No next week to push it to';
   if (action.paper && state.paperWeek === state.week) return 'You already read this week\'s paper';
   if (action.paper && state.week >= tuning.weeksPerGame) return 'Final week: no next week to read about';
+  if (action.apply && !isHiring(state, action.apply, action.rung ?? 0)) return 'Not hiring this week';
   if (action.apply) {
     const why = rungBlocker(state, content, content.jobs[action.apply].rungs[action.rung ?? 0], state.experience, 'shifts of experience');
     if (why) return why;
@@ -758,7 +790,7 @@ export function crisisStats(state: State, tuning: Tuning): StatKey[] {
  * Ends the week: rent, food, home bonus, drains, then the weekend recap and the
  * next week, or the end of the game. The recap's cost never takes money below zero.
  */
-export function endWeek(state: State, tuning: Tuning, weekend?: WeekendRecap, bank?: Content['bank'], surprise?: SurpriseBill): WeekReport {
+export function endWeek(state: State, tuning: Tuning, weekend?: WeekendRecap, bank?: Content['bank'], surprise?: SurpriseBill, theft?: Theft): WeekReport {
   const report: WeekReport = { week: state.week, lines: [], over: false, won: false };
   if (state.over) { report.over = true; report.won = state.won; return report; }
 
@@ -787,6 +819,7 @@ export function endWeek(state: State, tuning: Tuning, weekend?: WeekendRecap, ba
     const fx = { health: -tuning.hungerHealth, happiness: -tuning.hungerHappiness };
     applyEffects(state, fx);
     report.lines.push({ label: 'You forgot to eat this week', effects: fx });
+    report.hungryTurns = tuning.hungerTurns;
   }
 
   // Ending the week at home.
@@ -855,13 +888,62 @@ export function endWeek(state: State, tuning: Tuning, weekend?: WeekendRecap, ba
       state.debt += amount - paid;
       report.surprise = { bill: surprise, paid, owed: amount - paid };
     }
+    if (theft && state.money > 0) {
+      const amount = Math.min(state.money, Math.max(1, Math.round(state.money * theft.pct)));
+      state.money -= amount;
+      report.theft = { theft, amount };
+    }
     state.week += 1;
-    state.turnsLeft = tuning.turnsPerWeek + state.bonusTurns;
+    state.turnsLeft = Math.max(1, tuning.turnsPerWeek + state.bonusTurns - (report.hungryTurns ?? 0));
     state.ateThisWeek = state.pantry > 0;
     if (state.pantry > 0) state.pantry -= 1;
     state.at = state.home; // the car drives home overnight, free
   }
   return report;
+}
+
+/** Maybe picks a porch pirate or scam for this weekend. Only cash on hand is at risk. */
+export function pickTheft(state: State, content: Content, rng: () => number): Theft | undefined {
+  const list = content.thefts ?? [];
+  if (!list.length || state.money < 20 || rng() >= (content.theft_chance ?? 0)) return undefined;
+  return list[Math.floor(rng() * list.length)];
+}
+
+/** Rolls which roles are hiring this week: the jobs never change, their openings do. At least one entry role is always open. */
+export function rollHiring(state: State, content: Content, rng: () => number): void {
+  const odds = content.hiring ?? { entry_chance: 1, other_chance: 1 };
+  state.hiring = {};
+  const entries: string[] = [];
+  for (const [id, job] of Object.entries(content.jobs)) job.rungs.forEach((_, i) => {
+    const key = `${id}:${i}`;
+    state.hiring[key] = rng() < (i === 0 ? odds.entry_chance : odds.other_chance);
+    if (i === 0) entries.push(key);
+  });
+  if (entries.length && !entries.some(k => state.hiring[k])) state.hiring[entries[Math.floor(rng() * entries.length)]] = true;
+}
+
+/** True when this role is hiring this week. */
+export function isHiring(state: State, job: string, rung: number): boolean {
+  return state.hiring[`${job}:${rung}`] !== false;
+}
+
+/** The rival's week: steady, slightly smug progress on every goal, and a line about it. */
+export function rivalWeek(state: State, content: Content, rng: () => number): string {
+  const s = state.rival.scores;
+  const clamp = (v: number): number => Math.max(0, Math.min(100, v));
+  s.wealth = clamp(s.wealth + 2 + Math.floor(rng() * 5));
+  s.education = clamp(s.education + Math.floor(rng() * 6));
+  s.career = clamp(s.career + 1 + Math.floor(rng() * 5));
+  s.happiness = clamp(s.happiness + Math.floor(rng() * 7) - 3);
+  const lines = content.rival?.week_lines ?? [];
+  state.rival.line = lines.length ? lines[Math.floor(rng() * lines.length)] : '';
+  return state.rival.line;
+}
+
+/** The rival's overall progress toward the player's own targets, 0 to 100. */
+export function rivalProgress(state: State): number {
+  const shares = GOAL_KEYS.map(k => Math.min(1, state.rival.scores[k] / Math.max(1, state.goal[k])));
+  return Math.round((shares.reduce((a, b) => a + b, 0) / GOAL_KEYS.length) * 100);
 }
 
 /** A short satirical verdict for the end screen. */

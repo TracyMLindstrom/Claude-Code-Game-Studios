@@ -6,11 +6,11 @@ import './style.css';
 import config from '../data/config.json';
 import data from '../data/board_stops.json';
 import {
-  ACTIVE_STATS, act, actionsAt, weeksToRent, advanceMarket, currentEvent, portfolioValue, startMarket, rentNow, marketRent, pickSurprise, type MarketEvent, type MarketReport, type Rung, blocker, degreeUnlocked, pickWeekend, crisisStats, endWeek, goalProgress, makeRng, netWorth, newState, preview, shiftPay,
+  ACTIVE_STATS, act, actionsAt, weeksToRent, pickTheft, rollHiring, isHiring, rivalWeek, rivalProgress, advanceMarket, currentEvent, portfolioValue, startMarket, rentNow, marketRent, pickSurprise, type MarketEvent, type MarketReport, type Rung, blocker, degreeUnlocked, pickWeekend, crisisStats, endWeek, goalProgress, makeRng, netWorth, newState, preview, shiftPay,
   stopById, travel, tuningFrom, verdict, type Action, type Content, GOAL_KEYS, defaultTargets, type GoalKey, type Targets, type StatKey, type State, type WeekReport,
 } from './game/rules';
 import { audioContext, install, params, seedFrom } from './hook';
-import { drawAmbulance, drawBuilding, drawCar, drawPerson, drawClock, drawRoom, drawSignHolder, drawTile, drawWalker, POSE_FRAMES, type Pose, type Side } from './sprites';
+import { drawAmbulance, drawBuilding, drawCar, drawPerson, drawClock, drawRoom, drawSignHolder, drawTile, drawWalker, RIVAL_LOOK, POSE_FRAMES, type Pose, type Side } from './sprites';
 
 // ---- Data -------------------------------------------------------------------------------
 const tuning = tuningFrom(config);
@@ -119,6 +119,7 @@ function startGame(goal: Targets): void {
   rng = makeRng(seedFrom(config.seed));
   state = newState(tuning, goal);
   startMarket(state, content, tuning, rng);
+  rollHiring(state, content, rng);
   market = undefined; shownStats = null;
   panelOpen = false; lastResult = null; report = null;
   tone(523); tone(784, 0.12);
@@ -338,7 +339,7 @@ function openProgress(): void {
   statsVeil.replaceChildren(h('div', { class: 'sheet', role: 'dialog', 'aria-label': "Who's winning" },
     h('h2', { class: 'retro', style: 'margin:0 0 4px' }, "WHO'S WINNING?"),
     h('p', { style: 'margin:0 0 10px;font-size:13px' }, `Week ${state.week} of ${tuning.weeksPerGame}.`),
-    h('div', { class: 'prog-cols' }, col('You', pct), col('Your rival (coming soon)', null)),
+    h('div', { class: 'prog-cols' }, col('You', pct), col(content.rival?.name ?? 'Rival', rivalProgress(state))),
     h('div', { class: 'row', style: 'margin-top:10px' }, back)));
   statsVeil.classList.add('on');
 }
@@ -469,7 +470,7 @@ function renderPanel(): void {
         const pays = job.rungs.map(rg => rg.pay);
         const b = h('button', { class: 'action', 'data-business': jid },
           h('div', { class: 'label' }, stopById(content, job.employer).name),
-          h('div', { class: 'tags' }, h('span', { class: 'tag time' }, `${job.rungs.length} roles`), h('span', { class: 'tag up' }, `$${Math.min(...pays)} to $${Math.max(...pays)}/shift`)));
+          h('div', { class: 'tags' }, h('span', { class: 'tag time' }, `${job.rungs.filter((_, i) => isHiring(state, jid, i)).length} of ${job.rungs.length} hiring`), h('span', { class: 'tag up' }, `$${Math.min(...pays)} to $${Math.max(...pays)}/shift`)));
         b.addEventListener('click', () => { jobPick = jid; lastResult = null; renderPanel(); });
         actions.push(b);
       }
@@ -665,10 +666,47 @@ function showBill(then: () => void): void {
   else tone(196, 0.2);
 }
 
+/** A porch pirate or a scam took some cash: a short, rueful card. */
+function showTheft(then: () => void): void {
+  const t = report?.theft;
+  if (!t) { then(); return; }
+  const done = h('button', { class: 'big', id: 'theft-done' }, 'Note to self: use the bank');
+  done.addEventListener('click', () => { weekendVeil.classList.remove('on'); then(); });
+  const card = h('div', { class: 'weekend-card bill-card', role: 'dialog', 'aria-label': 'Stolen cash' },
+    h('div', { class: 'bill-paper' },
+      h('div', { class: 'bill-title retro' }, t.theft.title),
+      h('div', { class: 'bill-rule' }),
+      h('p', {}, t.theft.text),
+      h('div', { class: 'bill-amount retro' }, `-${money(t.amount)}`)),
+    h('div', { class: 'row', style: 'margin-top:8px' }, done));
+  weekendVeil.replaceChildren(card);
+  weekendVeil.classList.add('on');
+  centerOnBoard(card);
+  tone(220, 0.15); setTimeout(() => tone(165, 0.25), 160);
+}
+
+/** Ryder Di's turn: the rival waves from the middle of the board and brags about the week. */
+function showRival(then: () => void): void {
+  const r = content.rival;
+  if (!r || !state.rival.line) { then(); return; }
+  const done = h('button', { class: 'big', id: 'rival-done' }, 'Sure, Ryder');
+  const fig = sprite(16, 24, ctx => drawWalker(ctx, 'wave', 0, RIVAL_LOOK), 'rival-fig');
+  let f = 0; const timer = window.setInterval(() => { f += 1; drawWalker(fig.getContext('2d')!, 'wave', f, RIVAL_LOOK); }, 260);
+  done.addEventListener('click', () => { clearInterval(timer); weekendVeil.classList.remove('on'); then(); });
+  const card = h('div', { class: 'weekend-card rival-card', role: 'dialog', 'aria-label': `${r.name}'s week` },
+    fig,
+    h('div', { class: 'weekend-kicker retro' }, `${r.name.toUpperCase()}'S WEEK`),
+    h('p', {}, state.rival.line),
+    h('div', { class: 'row', style: 'margin-top:8px' }, done));
+  weekendVeil.replaceChildren(card);
+  weekendVeil.classList.add('on');
+  centerOnBoard(card);
+}
+
 /** The weekend card, then the clothes sign and the front page when they apply. */
 function afterWeekend(): void {
   const wk = report?.weekend;
-  const next = (): void => { weekendVeil.classList.remove('on'); showLottery(() => showRent(() => showWardrobe(() => showBill(() => { if (market?.event) showNews(market.event); })))); };
+  const next = (): void => { weekendVeil.classList.remove('on'); showLottery(() => showRent(() => showWardrobe(() => showBill(() => showTheft(() => showRival(() => { if (market?.event) showNews(market.event); })))))); };
   if (!wk) { next(); return; }
   const done = h('button', { class: 'big', id: 'weekend-done' }, `On to week ${state.week}`);
   done.addEventListener('click', next);
@@ -707,8 +745,9 @@ function showNews(ev: MarketEvent | string): void {
 function onEndWeek(): void {
   if (moving) return;
   panelOpen = false; lastResult = null;
-  report = endWeek(state, tuning, pickWeekend(content, rng), content.bank, pickSurprise(state, content, tuning, rng));
+  report = endWeek(state, tuning, pickWeekend(content, rng), content.bank, pickSurprise(state, content, tuning, rng), pickTheft(state, content, rng));
   market = report.over ? undefined : advanceMarket(state, content, rng);
+  if (!report.over) { rollHiring(state, content, rng); rivalWeek(state, content, rng); }
   tone(392, 0.1); tone(330, 0.14);
   renderSummary();
   show('summary');
@@ -732,10 +771,10 @@ function renderSummary(): void {
 
 /** The podium: the winner stands on it under stars; the other one has a sore-loser moment. */
 function podium(): HTMLElement {
-  const rival = (data as unknown as { rival: { name: string; sore_loser: string; smug_winner: string } }).rival;
-  const youWin = state.won;
+  const rival = content.rival!;
+  const youWin = state.won || goalProgress(state, tuning).value >= rivalProgress(state);
   const stand = (who: 'you' | 'rival', top: boolean): HTMLElement => h('div', { class: `pod-spot${top ? ' top' : ''}` },
-    sprite(16, 24, ctx => drawPerson(ctx, who === 'rival', top), `pod-person${top ? '' : ' sulk'}`),
+    sprite(16, 24, ctx => drawWalker(ctx, top ? 'wave' : 'crouch', 0, who === 'rival' ? RIVAL_LOOK : undefined), `pod-person${top ? '' : ' sulk'}`),
     top ? h('div', { class: 'pod-block retro' }, 'WINNER') : h('div', { class: 'pod-floor' }),
     h('div', { class: 'pod-name' }, who === 'you' ? 'You' : rival.name));
   return h('div', { class: 'podium-scene' },

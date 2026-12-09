@@ -416,6 +416,8 @@ export const POSE_FRAMES: Record<Pose, number> = { side: 4, front: 4, back: 4, i
 /** Colors for one walker; the player and the rival can differ. */
 export interface WalkerLook { skin: string; hair: string; top: string; topDark: string; legs: string; legsDark: string; shoe: string }
 export const PLAYER_LOOK: WalkerLook = { skin: '#e0a878', hair: '#4e342e', top: '#7e57c2', topDark: '#5e35b1', legs: '#3f5a7a', legsDark: '#2c3f57', shoe: '#f5f5f5' };
+/** Ryder Di: a navy fleece vest, khakis and very white sneakers. */
+export const RIVAL_LOOK: WalkerLook = { skin: '#f1c27d', hair: '#f2d16b', top: '#1e3a8a', topDark: '#172c66', legs: '#c8b28a', legsDark: '#a8936c', shoe: '#ffffff' };
 
 /** Draws one 16x24 frame of the walker in `pose`, facing right for 'side', with an ink outline. */
 export function drawWalker(ctx: CanvasRenderingContext2D, pose: Pose, frame: number, look: WalkerLook = PLAYER_LOOK): void {

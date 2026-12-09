@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import config from '../../data/config.json';
 import stops from '../../data/board_stops.json';
 import {
-  HOME, act, actionsAt, rentNow, pickSurprise, advanceMarket, blocker, netWorth, pickWeekend, startMarket, crisisStats, endWeek, goalProgress, goalScores, makeRng, newState, preview, stopById, travel, tuningFrom,
+  HOME, act, actionsAt, rentNow, pickSurprise, advanceMarket, blocker, netWorth, pickWeekend, startMarket, crisisStats, endWeek, goalProgress, goalScores, pickTheft, rollHiring, isHiring, rivalWeek, rivalProgress, marketRent, makeRng, newState, preview, stopById, travel, tuningFrom,
   type Content, type State,
 } from '../../src/game/rules';
 
@@ -627,5 +627,51 @@ describe('scratch-offs', () => {
     const prize = stopById(content, 'kwick_buy').actions.find(a => a.id === 'scratch')!.lottery!.prize;
     expect(r.lottery).toEqual({ tickets: 1, won: prize });
     expect(s.money).toBe(95 - tuning.rent + prize);
+  });
+});
+
+describe('A to F additions', () => {
+  it('B: the jobs stay the same, but who is hiring changes week to week, with an entry role always open', () => {
+    const s = at('employment', { turnsLeft: 99 });
+    rollHiring(s, content, () => 0.99); // nobody rolls a yes
+    const entries = Object.keys(content.jobs).filter(j => isHiring(s, j, 0));
+    expect(entries.length).toBe(1);
+    const closed = Object.keys(content.jobs).find(j => !isHiring(s, j, 0))!;
+    expect(act(s, content, tuning, `apply:${closed}:0`, rng()).reason).toMatch(/Not hiring/);
+    expect(actionsAt(s, content, 'employment').length).toBe(Object.values(content.jobs).reduce((n, j) => n + j.rungs.length, 0));
+  });
+
+  it('C: a recession lowers new-lease rents for a few weeks, then they come back', () => {
+    const s = at('rent_office');
+    const luxe = stopById(content, 'luxe');
+    s.eventWeeks = { 2: 'recession' }; s.week = 2;
+    const before = marketRent(s, luxe);
+    advanceMarket(s, content, () => 0.5);
+    expect(marketRent(s, luxe)).toBeLessThan(before * 0.8);
+    for (let w = 3; w <= 5; w++) { s.week = w; advanceMarket(s, content, () => 0.5); }
+    expect(s.rentDipWeeks).toBe(0);
+  });
+
+  it('D: a week without food costs turns next week', () => {
+    const s = at(HOME, { ateThisWeek: false, money: 500 });
+    endWeek(s, tuning);
+    expect(s.turnsLeft).toBe(tuning.turnsPerWeek - tuning.hungerTurns);
+  });
+
+  it('F: porch pirates take a share of cash on hand, never savings', () => {
+    const s = at(HOME, { ateThisWeek: true, money: 400, savings: 300 });
+    const theft = pickTheft(s, content, () => 0)!;
+    expect(theft).toBeDefined();
+    const r = endWeek(s, tuning, undefined, undefined, undefined, theft);
+    expect(r.theft!.amount).toBe(Math.round((400 - tuning.rent) * theft.pct));
+    expect(s.savings).toBe(300);
+  });
+
+  it('A: Ryder Di makes progress every week toward your own goals', () => {
+    const s = at(HOME);
+    const p0 = rivalProgress(s);
+    for (let i = 0; i < 6; i++) rivalWeek(s, content, () => 0.5);
+    expect(rivalProgress(s)).toBeGreaterThan(p0);
+    expect(s.rival.line).toMatch(/Ryder Di/);
   });
 });

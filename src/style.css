@@ -290,3 +290,7 @@ canvas.pod-person.sulk { animation: stomp 0.5s steps(2) infinite; }
 .slider-head { display: flex; justify-content: space-between; font-weight: 700; }
 .slider input { width: 100%; accent-color: var(--gold); }
 .slider-ends { display: flex; justify-content: space-between; font-size: 11px; opacity: 0.7; }
+
+/* Ryder Di's turn card. */
+.rival-card { text-align: center; }
+.rival-card .rival-fig { width: 48px; height: 72px; image-rendering: pixelated; display: block; margin: 0 auto 6px; }
