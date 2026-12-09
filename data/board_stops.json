@@ -1762,7 +1762,7 @@
       "name": "Dave",
       "tagline": "Disrupting breakfast. Pre-revenue, post-sleep.",
       "hair": "pomp",
-      "glasses": "tint",
+      "glasses": "none",
       "outfit": "blazer",
       "skin": "#e8b896",
       "hairColor": "#20202e",
@@ -1776,7 +1776,8 @@
         "legs": "#1b1b28",
         "legsDark": "#101018",
         "shoe": "#f5f5f5"
-      }
+      },
+      "mustache": true
     }
   ]
 }

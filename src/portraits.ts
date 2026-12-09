@@ -19,6 +19,8 @@ export interface CharacterDef {
   glasses: 'none' | 'thin' | 'neon' | 'tint';
   outfit: 'tank' | 'scrubs' | 'top' | 'blazer';
   skin: string; hairColor: string; top: string; accent: string;
+  /** A proud mustache, in the hair color. */
+  mustache?: boolean;
 }
 
 /** Fills every pixel inside an ellipse. */
@@ -121,6 +123,8 @@ export function drawPortrait(ctx: CanvasRenderingContext2D, ch: CharacterDef, mo
   else if (mood === 'wince') { px(21, 28, 2, 1, INK); px(23, 27, 2, 1, INK); px(25, 28, 2, 1, INK); }
   else { px(22, 27, 5, 1, lip); px(22, 28, 4, 1, tint(lip, 0.8)); }
 
+  // Mustache: a thick bar under the nose with curled ends.
+  if (ch.mustache) { px(20, 25, 9, 2, INK); px(21, 25, 7, 1, hair); px(19, 27, 2, 1, INK); px(28, 27, 2, 1, INK); px(22, 26, 5, 1, hairD); }
   // Glasses.
   if (ch.glasses === 'thin') { for (const x of [17, 25]) { px(x, 19, 6, 1, INK); px(x, 23, 6, 1, INK); px(x, 19, 1, 5, INK); px(x + 5, 19, 1, 5, INK); } px(23, 20, 2, 1, INK); }
   if (ch.glasses === 'tint') { for (const x of [17, 25]) { px(x, 19, 7, 5, INK); px(x + 1, 20, 5, 3, '#5b3a7a'); px(x + 1, 20, 2, 1, '#a77bd0'); } px(23, 20, 2, 1, INK); }
