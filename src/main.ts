@@ -729,7 +729,7 @@ function showWardrobe(then: () => void): void {
 function showLottery(then: () => void): void {
   const l = report?.lottery;
   if (!l || !l.won) { then(); return; }
-  showSign({ id: 'lottery', sign: `WINNER! ${money(l.won)}`, text: 'You are now insufferable about it.', button: 'Act natural' }, then);
+  showSign({ id: 'lottery', sign: `SCRATCH-OFF PAID: +${money(l.won)}`, text: 'Last week'\''s ticket hit. You are now insufferable about it.', button: 'Act natural' }, then);
 }
 
 /** The rent sign, when rent came up short. */

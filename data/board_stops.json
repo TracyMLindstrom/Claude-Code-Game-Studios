@@ -231,7 +231,7 @@
             "prize": 60
           },
           "result": "Scratched. The results are being \"verified.\" Check back next week.",
-          "win_result": "WINNER! $60. You are now insufferable about it.",
+          "win_result": "Your scratch-off paid $60. You are now insufferable about it.",
           "short": "Scratch-off",
           "icon": "ticket"
         }
