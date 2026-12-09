@@ -7,7 +7,7 @@ import config from '../data/config.json';
 import data from '../data/board_stops.json';
 import {
   ACTIVE_STATS, act, actionsAt, weeksToRent, advanceMarket, currentEvent, portfolioValue, startMarket, rentNow, marketRent, pickSurprise, type MarketEvent, type MarketReport, type Rung, blocker, degreeUnlocked, pickWeekend, crisisStats, endWeek, goalProgress, makeRng, netWorth, newState, preview, shiftPay,
-  stopById, travel, tuningFrom, verdict, type Action, type Content, type GoalId, type StatKey, type State, type WeekReport,
+  stopById, travel, tuningFrom, verdict, type Action, type Content, GOAL_KEYS, defaultTargets, type GoalKey, type Targets, type StatKey, type State, type WeekReport,
 } from './game/rules';
 import { audioContext, install, params, seedFrom } from './hook';
 import { drawAmbulance, drawBuilding, drawCar, drawPerson, drawClock, drawRoom, drawSignHolder, drawTile, drawWalker, POSE_FRAMES, type Pose, type Side } from './sprites';
@@ -19,9 +19,11 @@ const STAT_NAMES: Record<StatKey, string> = {
   career: 'Career', education: 'Education', health: 'Health', happiness: 'Happiness',
   relationships: 'Love', influence: 'Clout',
 };
-const GOALS: Record<GoalId, { name: string; blurb: string }> = {
-  rich: { name: 'Get Rich', blurb: `Build real wealth. Money can't buy happiness, but it can pay rent.` },
-  brain: { name: 'Big Brain', blurb: `Learn everything. Become the most credentialed person at every party.` },
+const GOAL_NAMES: Record<GoalKey, { name: string; low: string; high: string }> = {
+  wealth: { name: 'Wealth', low: 'Rent money', high: 'Yacht money' },
+  happiness: { name: 'Happiness', low: 'Coping', high: 'Glowing' },
+  education: { name: 'Education', low: 'Street smart', high: 'Insufferable' },
+  career: { name: 'Career', low: 'A job', high: 'Corner office' },
 };
 
 // ---- State ------------------------------------------------------------------------------
@@ -97,17 +99,23 @@ function renderSetup(): void {
   setupEl.replaceChildren(
     sprite(16, 10, drawCar, 'setup-car'),
     h('h1', { class: 'retro' }, 'FAST FORWARD'),
-    h('p', {}, `You have ${tuning.weeksPerGame} weeks and ${tuning.turnsPerWeek} turns a week to get your life together. Every trip costs a turn. Rent is due every week. Choose your life goal:`),
-    ...(Object.keys(GOALS) as GoalId[]).map(id => {
-      const b = h('button', { class: 'goal-btn', 'data-goal': id }, h('b', {}, GOALS[id].name), GOALS[id].blurb);
-      b.addEventListener('click', () => startGame(id));
-      return b;
+    h('p', {}, `${tuning.weeksPerGame} weeks to get your life together. Set your goals. Higher is harder.`),
+    ...GOAL_KEYS.map(k => {
+      const out = h('b', { class: 'slider-val' }, String(targets[k]));
+      const input = h('input', { type: 'range', min: '10', max: '100', step: '10', value: String(targets[k]), 'data-slider': k, 'aria-label': GOAL_NAMES[k].name });
+      input.addEventListener('input', () => { targets[k] = Number(input.value); out.textContent = input.value; });
+      return h('label', { class: 'slider' }, h('div', { class: 'slider-head' }, h('span', {}, GOAL_NAMES[k].name), out), input,
+        h('div', { class: 'slider-ends' }, h('span', {}, GOAL_NAMES[k].low), h('span', {}, GOAL_NAMES[k].high)));
     }),
-    h('p', { style: 'font-size:12px;opacity:.7' }, 'Prototype: 8 of 16 stops are open. Placeholder art.'),
+    (() => { const b = h('button', { class: 'big', id: 'start-game', style: 'flex:none;width:min(360px,100%);margin-top:12px' }, 'Start your life'); b.addEventListener('click', () => startGame({ ...targets })); return b; })(),
+    h('p', { style: 'font-size:12px;opacity:.7' }, 'Prototype. Placeholder art.'),
   );
 }
 
-function startGame(goal: GoalId): void {
+/** The sliders' current values on the setup screen. */
+const targets: Targets = defaultTargets(tuning);
+
+function startGame(goal: Targets): void {
   rng = makeRng(seedFrom(config.seed));
   state = newState(tuning, goal);
   startMarket(state, content, tuning, rng);
@@ -290,7 +298,7 @@ function renderHud(): void {
   // The board shows only what a person would glance at: goal, cash, time. Scores live on the Stats page.
   dashEl.replaceChildren(
     h('div', {},
-      h('div', { class: 'goal-name' }, `Goal: ${GOALS[state.goal].name}`),
+      h('div', { class: 'goal-name' }, 'Wallet'),
       h('div', { class: 'goal-value', 'data-testid': 'money' }, money(state.money)),
       h('div', { class: 'goal-target' }, 'cash on hand')),
     h('div', { class: 'clock-row' },
@@ -329,7 +337,7 @@ function openProgress(): void {
   back.addEventListener('click', () => openStats());
   statsVeil.replaceChildren(h('div', { class: 'sheet', role: 'dialog', 'aria-label': "Who's winning" },
     h('h2', { class: 'retro', style: 'margin:0 0 4px' }, "WHO'S WINNING?"),
-    h('p', { style: 'margin:0 0 10px;font-size:13px' }, `Week ${state.week} of ${tuning.weeksPerGame}. Goal: ${GOALS[state.goal].name}.`),
+    h('p', { style: 'margin:0 0 10px;font-size:13px' }, `Week ${state.week} of ${tuning.weeksPerGame}.`),
     h('div', { class: 'prog-cols' }, col('You', pct), col('Your rival (coming soon)', null)),
     h('div', { class: 'row', style: 'margin-top:10px' }, back)));
   statsVeil.classList.add('on');
@@ -353,7 +361,7 @@ function openStats(): void {
   progressBtn.addEventListener('click', openProgress);
   done.addEventListener('click', () => statsVeil.classList.remove('on'));
   statsVeil.replaceChildren(h('div', { class: 'sheet stats-sheet', role: 'dialog', 'aria-label': 'Statistics' },
-    h('div', { class: 'sheet-head' }, h('div', {}, h('h2', { class: 'retro' }, 'STATISTICS'), h('p', {}, `Week ${state.week} · Goal: ${GOALS[state.goal].name}`)), close),
+    h('div', { class: 'sheet-head' }, h('div', {}, h('h2', { class: 'retro' }, 'STATISTICS'), h('p', {}, `Week ${state.week}`)), close),
     h('div', { class: 'stat-scroll' },
       job && rung ? line(`Works at ${stopById(content, job.employer).name}`, rung.title) : line('Job', 'Between opportunities'),
       line('Wage', rung ? `${money(shiftPay(state, content, tuning))} a shift` : '$0'),
@@ -446,7 +454,8 @@ function renderPanel(): void {
   if (stop.id === 'kwick_buy') meta.push(h('span', {}, state.pantry ? `🥫 Food stocked for ${state.pantry} more week${state.pantry === 1 ? '' : 's'}` : state.ateThisWeek ? '🥫 Fed this week' : '🥫 No food yet this week'));
   if (stop.id === 'bank') meta.push(h('span', {}, `🐷 Savings ${money(state.savings)}`), h('span', {}, `📈 Shares ${money(portfolioValue(state))}`), h('span', {}, `💳 Loan ${money(state.bankLoan)}`));
   if (stop.rent !== undefined && state.home === stop.id) meta.push(h('span', {}, `🏠 Rent: $${rentNow(state, tuning)} a month, due ${weeksToRent(state, tuning) === 1 ? 'this week' : `in ${weeksToRent(state, tuning)} weeks`}`));
-  if (stop.rent !== undefined && state.home !== stop.id) meta.push(h('span', {}, `🔑 Rent here today: $${marketRent(state, stop)} a month`));
+  if (stop.rent !== undefined && state.home !== stop.id) meta.push(h('span', {}, `🔑 $${marketRent(state, stop)} a month. Leases at the Rent Office.`));
+  if (stop.id === 'rent_office') meta.push(h('span', {}, `🏠 ${stopById(content, state.home).short}: $${rentNow(state, tuning)} a month, due ${weeksToRent(state, tuning) === 1 ? 'this week' : `in ${weeksToRent(state, tuning)} weeks`}`));
   const actions = actionsAt(state, content, stop.id).filter(a => !a.trade && (!a.apply || a.apply === jobPick)).map(a => actionButton(a));
   if (stop.id === 'employment') {
     if (state.job) meta.push(h('span', {}, `💼 ${content.jobs[state.job.id].rungs[state.job.rung].title}, ${stopById(content, content.jobs[state.job.id].employer).short}`));
@@ -741,7 +750,7 @@ function renderEnd(): void {
   endEl.replaceChildren(
     podium(),
     h('h1', { class: 'retro' }, state.won ? 'YOU MADE IT' : 'LIFE REVIEW'),
-    h('div', { style: 'font-weight:700' }, state.won ? `Goal reached: ${GOALS[state.goal].name}` : `Goal not reached: ${GOALS[state.goal].name}`),
+    h('div', { style: 'font-weight:700' }, state.won ? 'Every goal reached' : 'Not every goal reached'),
     h('div', { class: 'verdict' }, ...verdict(state, tuning).map(t => h('p', {}, t))),
     h('div', { class: 'stats' },
       h('div', { class: 'chip' }, 'Money', h('b', {}, money(state.money))),
@@ -753,7 +762,7 @@ function renderEnd(): void {
 install({
   get scene() { return scene; },
   get state() { return state; },
-  press(code) { if (scene === 'setup' && (code === 'Enter' || code === 'Space')) startGame('rich'); },
+  press(code) { if (scene === 'setup' && (code === 'Enter' || code === 'Space')) startGame({ ...targets }); },
   hold() { /* turn-based: nothing is held */ },
   step() { /* turn-based: nothing runs between taps */ },
 });
@@ -762,5 +771,5 @@ addEventListener('resize', () => { if (boardGrid) placeCar(slotOf(state.at), fal
 
 renderSetup();
 const asked = params.get('scene');
-if (asked === 'board') startGame((params.get('goal') as GoalId) || 'rich');
+if (asked === 'board') startGame({ ...targets });
 else show('setup');

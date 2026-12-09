@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import config from '../../data/config.json';
 import stops from '../../data/board_stops.json';
 import {
-  HOME, act, actionsAt, rentNow, pickSurprise, advanceMarket, blocker, netWorth, pickWeekend, startMarket, crisisStats, endWeek, goalProgress, makeRng, newState, preview, stopById, travel, tuningFrom,
+  HOME, act, actionsAt, rentNow, pickSurprise, advanceMarket, blocker, netWorth, pickWeekend, startMarket, crisisStats, endWeek, goalProgress, goalScores, makeRng, newState, preview, stopById, travel, tuningFrom,
   type Content, type State,
 } from '../../src/game/rules';
 
@@ -31,11 +31,11 @@ describe('makeRng', () => {
 
 describe('newState', () => {
   it('starts at home with a full week of turns and the starting money', () => {
-    const s = newState(tuning, 'brain');
+    const s = newState(tuning, { wealth: 70, happiness: 30, education: 50, career: 20 });
     expect(s.at).toBe(HOME);
     expect(s.turnsLeft).toBe(tuning.turnsPerWeek);
     expect(s.money).toBe(tuning.startMoney);
-    expect(s.goal).toBe('brain');
+    expect(s.goal.wealth).toBe(70);
   });
 });
 
@@ -174,13 +174,19 @@ describe('endWeek', () => {
     expect(home.stats.health - away.stats.health).toBe(tuning.homeBonus);
   });
 
-  it('ends the game after the last week: win needs the goal met and no crisis stat', () => {
-    const s = at(HOME, { week: tuning.weeksPerGame, ateThisWeek: true, money: tuning.goalRichTarget + tuning.rent });
+  it('ends the game after the last week: win needs every goal met and no crisis stat', () => {
+    const low = { wealth: 10, happiness: 10, education: 10, career: 10 };
+    const ready = (): State => {
+      const s = at(HOME, { week: tuning.weeksPerGame, ateThisWeek: true, money: 10 * tuning.wealthPerPoint + tuning.rent + 50, goal: low });
+      s.stats.education = 20; s.stats.career = 20;
+      return s;
+    };
+    const s = ready();
     const r = endWeek(s, tuning);
     expect(r.over).toBe(true);
     expect(r.won).toBe(true);
 
-    const c = at(HOME, { week: tuning.weeksPerGame, ateThisWeek: true, money: tuning.goalRichTarget + tuning.rent });
+    const c = ready();
     c.stats.health = 1;
     expect(endWeek(c, tuning).won).toBe(false);
     expect(crisisStats(c, tuning)).toContain('health');
@@ -192,13 +198,22 @@ describe('endWeek', () => {
   });
 });
 
-describe('goalProgress', () => {
-  it('reads net worth for Get Rich and education for Big Brain', () => {
-    const rich = at(HOME, { money: 500, debt: 100 });
-    expect(goalProgress(rich, tuning).value).toBe(400);
-    const brain = newState(tuning, 'brain');
-    brain.stats.education = 30;
-    expect(goalProgress(brain, tuning)).toEqual({ value: 30, target: tuning.goalBrainTarget, met: false });
+describe('goal sliders', () => {
+  it('scores wealth from net worth and the rest from stats', () => {
+    const s = at(HOME, { money: 500, debt: 100 });
+    s.stats.education = 30; s.stats.career = 5;
+    const g = goalScores(s, tuning);
+    expect(g.wealth).toBe(Math.round(400 / tuning.wealthPerPoint));
+    expect([g.education, g.career, g.happiness]).toEqual([30, 5, s.stats.happiness]);
+  });
+
+  it('progress averages each goal\'s share of its target, and is met only when all are', () => {
+    const s = at(HOME, { money: 0, goal: { wealth: 10, happiness: 10, education: 20, career: 10 } });
+    s.stats.happiness = 50; s.stats.career = 50; s.stats.education = 10;
+    // wealth 0/10, happiness 1, education 0.5, career 1 -> 62.5%
+    expect(goalProgress(s, tuning)).toEqual({ value: 63, target: 100, met: false });
+    s.money = 10 * tuning.wealthPerPoint; s.stats.education = 20;
+    expect(goalProgress(s, tuning).met).toBe(true);
   });
 });
 
@@ -333,7 +348,7 @@ describe('degrees', () => {
     act(s, content, tuning, 'enroll:mba', rng());
     expect(s.money).toBe(500);
     expect(s.loan).toBe(content.degrees.mba.cost);
-    expect(goalProgress(s, tuning).value).toBe(500 - content.degrees.mba.cost);
+    expect(netWorth(s)).toBe(500 - content.degrees.mba.cost);
   });
 
   it('charges one enrollment fee per degree, then classes are free', () => {
@@ -428,15 +443,16 @@ describe('groceries, the paper and the market', () => {
     advanceMarket(s, content, rng());
     expect(s.priceLevel).toBeCloseTo(1.2);
     expect(preview(s, content, tuning, actionsAt(s, content, 'kwick_buy')[0]).money).toBe(-30);
-    expect(actionsAt(s, content, 'luxe')[0].money).toBe(-Math.round(stopById(content, 'luxe').rent! * 1.2));
+    s.at = 'rent_office';
+    expect(actionsAt(s, content, 'rent_office').find(a => a.lease === 'luxe')!.money).toBe(-Math.round(stopById(content, 'luxe').rent! * 1.2));
   });
 });
 
 describe('apartments and knickknacks', () => {
   it('signing a lease moves you in and locks the rent at today\'s price', () => {
-    const s = at('luxe', { money: 2000, priceLevel: 1.2 });
-    expect(actionsAt(s, content, 'luxe').map(a => a.id)).toEqual(['lease']);
-    expect(act(s, content, tuning, 'lease', rng()).ok).toBe(true);
+    const s = at('rent_office', { money: 2000, priceLevel: 1.2 });
+    expect(actionsAt(s, content, 'luxe')).toEqual([]);
+    expect(act(s, content, tuning, 'lease:luxe', rng()).ok).toBe(true);
     expect(s.home).toBe('luxe');
     expect(rentNow(s)).toBe(Math.round(stopById(content, 'luxe').rent! * 1.2));
     s.priceLevel = 2;
@@ -452,8 +468,9 @@ describe('apartments and knickknacks', () => {
   });
 
   it('the week ends at your new home with its bigger rest bonus', () => {
-    const s = at('luxe', { money: 2000, ateThisWeek: true });
-    act(s, content, tuning, 'lease', rng());
+    const s = at('rent_office', { money: 2000, ateThisWeek: true });
+    act(s, content, tuning, 'lease:luxe', rng());
+    s.at = 'luxe';
     const health = s.stats.health;
     endWeek(s, tuning);
     expect(s.at).toBe('luxe');
@@ -572,20 +589,20 @@ describe('monthly rent', () => {
   it('the landlord only gives more time in a week rent is due', () => {
     const real = tuningFrom(config);
     const s = newState(real);
-    s.at = HOME;
+    s.at = 'rent_office';
     expect(act(s, content, real, 'extension', rng()).reason).toMatch(/isn't due/);
   });
 });
 
-describe('rent at home', () => {
+describe('rent office', () => {
   it('asking for more time skips this week\'s rent with no late fee, once a game', () => {
-    const s = at(HOME, { money: 500, ateThisWeek: true });
+    const s = at('rent_office', { money: 500, ateThisWeek: true });
     expect(act(s, content, tuning, 'extension', rng()).ok).toBe(true);
     const before = s.money;
     endWeek(s, tuning);
     expect(s.money).toBe(before);
     expect(s.debt).toBe(tuning.rent);
-    s.at = HOME;
+    s.at = 'rent_office';
     expect(act(s, content, tuning, 'extension', rng()).reason).toMatch(/one extension/);
     s.ateThisWeek = true;
     const mid = s.money;
@@ -594,7 +611,7 @@ describe('rent at home', () => {
   });
 
   it('back rent can be paid off early at home', () => {
-    const s = at(HOME, { money: 200, debt: 90 });
+    const s = at('rent_office', { money: 200, debt: 90 });
     expect(act(s, content, tuning, 'payback', rng()).ok).toBe(true);
     expect([s.money, s.debt]).toEqual([110, 0]);
   });

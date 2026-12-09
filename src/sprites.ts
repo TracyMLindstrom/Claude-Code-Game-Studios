@@ -228,6 +228,15 @@ function facade(px: Px, kind: string, main: string, accent: string): void {
       box(px, 6, 15, 20, 7, '#e1f5fe'); px(16, 15, 1, 7, INK);
       box(px, 13, 22, 6, 6, '#37474f');
       break;
+    case 'key': // a squat property office with a giant key sign and a FOR RENT placard
+      box(px, 5, 11, 22, 17, '#e8d9a8');
+      px(5, 9, 22, 3, INK); px(6, 10, 20, 1, main);
+      box(px, 7, 15, 8, 6, '#c0f5ff'); box(px, 18, 17, 6, 11, '#6d4c41');
+      box(px, 8, 22, 7, 4, '#ffffff'); px(9, 23, 5, 1, '#c62828'); px(9, 24, 3, 1, '#c62828');
+      // the key: a ring and a toothy shaft on the roof
+      box(px, 9, 1, 6, 6, accent); px(11, 3, 2, 2, main);
+      px(15, 3, 10, 2, INK); px(15, 3, 9, 1, accent); px(21, 5, 1, 2, INK); px(24, 5, 1, 2, INK);
+      break;
     case 'loft': // glassy luxury tower with gold trim
       box(px, 8, 2, 16, 26, '#90caf9');
       for (let y = 4; y < 26; y += 3) px(9, y, 14, 1, '#e3f2fd');

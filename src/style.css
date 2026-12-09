@@ -284,3 +284,9 @@ canvas.pod-person.sulk { animation: stomp 0.5s steps(2) infinite; }
 
 /* The winding street: an SVG over the grass and the tiles' inner edges. */
 .streets { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+
+/* Goal sliders on the setup screen. */
+.slider { display: block; width: min(360px, 100%); margin: 6px auto; text-align: left; }
+.slider-head { display: flex; justify-content: space-between; font-weight: 700; }
+.slider input { width: 100%; accent-color: var(--gold); }
+.slider-ends { display: flex; justify-content: space-between; font-size: 11px; opacity: 0.7; }

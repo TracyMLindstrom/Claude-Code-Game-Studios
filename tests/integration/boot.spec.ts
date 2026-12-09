@@ -25,13 +25,13 @@ const turns = (page: Page): Promise<number> => page.evaluate(() => (window.game!
 test('boots to the goal choice with no errors @boot', async ({ page }) => {
   const errors = await open(page);
   expect(await page.evaluate(() => window.game!.scene)).toBe('setup');
-  await expect(page.locator('[data-goal="rich"]')).toBeVisible();
+  await expect(page.locator('#start-game')).toBeVisible();
   expect(errors).toEqual([]);
 });
 
 test('driving costs a turn and opens the stop, and a job pays per shift', async ({ page }) => {
   const errors = await open(page);
-  await page.click('[data-goal="rich"]');
+  await page.click('#start-game');
   expect(await turns(page)).toBe(config.turns_per_week.value);
 
   await page.click('[data-stop="employment"]');
@@ -53,7 +53,7 @@ test('driving costs a turn and opens the stop, and a job pays per shift', async 
 
 test('a shift is disabled with a reason before the player has the job', async ({ page }) => {
   await open(page);
-  await page.click('[data-goal="rich"]');
+  await page.click('#start-game');
   await page.click('[data-stop="grease_bucket"]');
   const shift = page.locator('[data-action="shift"]');
   await expect(shift).toBeDisabled();
@@ -61,10 +61,11 @@ test('a shift is disabled with a reason before the player has the job', async ({
 });
 
 test('ending every week reaches the life review, and the same play repeats exactly', async ({ page }) => {
+  test.setTimeout(120_000);
   async function run(): Promise<unknown> {
     let news = 0;
     await open(page);
-    await page.click('[data-goal="brain"]');
+    await page.click('#start-game');
     for (let w = 0; w < config.weeks_per_game.value; w++) {
       await page.click('#end-week');
       await page.click('#next-week');

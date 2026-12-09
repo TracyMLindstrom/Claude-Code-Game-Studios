@@ -6,7 +6,11 @@
 export type StatKey = 'career' | 'education' | 'health' | 'happiness' | 'relationships' | 'influence';
 
 /** The two goals the prototype offers. */
-export type GoalId = 'rich' | 'brain';
+/** The four life goals the player sets with sliders at the start, like the classic genre. */
+export type GoalKey = 'wealth' | 'happiness' | 'education' | 'career';
+export const GOAL_KEYS: GoalKey[] = ['wealth', 'happiness', 'education', 'career'];
+/** The player's targets, 10 to 100 each. Wealth points are net worth divided by `wealthPerPoint`. */
+export type Targets = Record<GoalKey, number>;
 
 /** One rung of a job's promotion ladder. */
 export interface Rung {
@@ -43,7 +47,8 @@ export interface Action {
   /** Rent at home: pay back rent now, or ask the landlord for more time. */
   rentDesk?: 'payback' | 'extension';
   /** Sign a lease at this apartment. */
-  lease?: boolean;
+  /** Move into this apartment's stop id, signed at the rent office. */
+  lease?: string;
   /** Buy this knickknack id for your apartment. */
   item?: string;
   /** A Bank of Regrets service. */
@@ -215,8 +220,10 @@ export interface Tuning {
   lowHealthPayCut: number;
   promotionCareerBonus: number;
   outfitWeeks: number;
-  goalRichTarget: number;
-  goalBrainTarget: number;
+  /** Each goal slider starts here. */
+  goalDefault: number;
+  /** Dollars of net worth per wealth point. */
+  wealthPerPoint: number;
 }
 
 /** The player's job: which one and which rung. */
@@ -233,7 +240,7 @@ export interface State {
   money: number;
   debt: number;
   stats: Record<StatKey, number>;
-  goal: GoalId;
+  goal: Targets;
   /** The stop the car is parked at. */
   at: string;
   ateThisWeek: boolean;
@@ -325,6 +332,9 @@ export const CRISIS_STATS: StatKey[] = ['health', 'happiness'];
 /** The stats that move in the prototype. */
 export const ACTIVE_STATS: StatKey[] = ['career', 'education', 'health', 'happiness'];
 
+/** The rent office's stop id: leases, back rent and asking for more time. */
+export const RENT_OFFICE = 'rent_office';
+
 /** The home stop's id. */
 export const HOME = 'econonest';
 
@@ -340,7 +350,7 @@ export function tuningFrom(config: Record<string, unknown>): Tuning {
     homeBonus: v('home_bonus'), crisisThreshold: v('crisis_threshold'),
     lowHealthThreshold: v('low_health_threshold'), lowHealthPayCut: v('low_health_pay_cut'),
     promotionCareerBonus: v('promotion_career_bonus'), outfitWeeks: v('outfit_weeks'),
-    goalRichTarget: v('goal_rich_target'), goalBrainTarget: v('goal_brain_target'),
+    goalDefault: v('goal_default'), wealthPerPoint: v('wealth_per_point'),
   };
 }
 
@@ -359,7 +369,12 @@ export function makeRng(seed: number): () => number {
 }
 
 /** A new game's state. */
-export function newState(tuning: Tuning, goal: GoalId = 'rich'): State {
+/** Every slider at its starting value. */
+export function defaultTargets(tuning: Tuning): Targets {
+  return { wealth: tuning.goalDefault, happiness: tuning.goalDefault, education: tuning.goalDefault, career: tuning.goalDefault };
+}
+
+export function newState(tuning: Tuning, goal: Targets = defaultTargets(tuning)): State {
   return {
     week: 1, turnsLeft: tuning.turnsPerWeek, money: tuning.startMoney, debt: 0,
     stats: { career: 0, education: 0, health: tuning.startHealth, happiness: tuning.startHappiness, relationships: 40, influence: 5 },
@@ -449,16 +464,17 @@ export function rungBlocker(state: State, content: Content, rg: Rung, worked: nu
 export function actionsAt(state: State, content: Content, stopId: string): Action[] {
   const stop = stopById(content, stopId);
   const own = stop.actions;
-  if (stop.rent !== undefined && state.home !== stopId) {
-    return [{ id: 'lease', label: `Sign a lease here: $${marketRent(state, stop)} a month, locked in`, turns: 1, money: -marketRent(state, stop),
-      effects: {}, lease: true, result: 'Lease signed. The deposit is gone forever, as is tradition.' }];
-  }
+  // An apartment you don't rent is just a building: leases are signed at the rent office.
+  if (stop.rent !== undefined && state.home !== stopId) return [];
   const items = itemActions(state, content, stopId);
   if (items.length) return [...own, ...items];
   if (stopId === 'university') return [...degreeActions(state, content), ...own];
   if (stopId === 'employment') return [...hireActions(content), ...own];
-  if (stop.rent !== undefined) {
-    const desk: Action[] = [];
+  if (stopId === RENT_OFFICE) {
+    const desk: Action[] = content.stops.filter(st => st.rent !== undefined && st.id !== state.home).map(st => ({
+      id: `lease:${st.id}`, label: `Move to ${st.name}: $${marketRent(state, st)} a month, locked in`, turns: 1, money: -marketRent(state, st),
+      effects: {}, lease: st.id, result: 'Lease signed. The deposit is gone forever, as is tradition.',
+    }));
     if (state.debt > 0) desk.push({ id: 'payback', label: `Pay your back rent ($${state.debt})`, turns: 0, money: -state.debt, effects: {}, rentDesk: 'payback',
       result: 'Paid in full. Your landlord replied with a thumbs-up, the most emotion they have ever shown.' });
     desk.push({ id: 'extension', label: 'Ask the landlord for more time', turns: 1, money: 0, effects: { happiness: -3 }, rentDesk: 'extension',
@@ -642,7 +658,7 @@ export function act(state: State, content: Content, tuning: Tuning, actionId: st
     message = 'You bought the paper. The cashier looked at you like a time traveler.';
   }
   if (action.lease) {
-    const stop = stopById(content, state.at);
+    const stop = stopById(content, action.lease);
     state.home = stop.id;
     state.rent = marketRent(state, stop);
     state.homeBonus = stop.home_bonus ?? tuning.homeBonus;
@@ -716,11 +732,21 @@ export function netWorth(state: State): number {
   return state.money + state.savings + portfolioValue(state) - state.debt - state.loan - state.bankLoan;
 }
 
-/** The goal's current value and target, for the dashboard bar. */
+/** Where each goal stands, 0 to 100: wealth from net worth, the rest from the stats. */
+export function goalScores(state: State, tuning: Tuning): Targets {
+  const wealth = Math.max(0, Math.min(100, Math.round(netWorth(state) / tuning.wealthPerPoint)));
+  return { wealth, happiness: state.stats.happiness, education: state.stats.education, career: state.stats.career };
+}
+
+/**
+ * Overall progress, 0 to 100: the average of each goal's share of its target, capped
+ * at its target. `met` only when every goal is reached.
+ */
 export function goalProgress(state: State, tuning: Tuning): { value: number; target: number; met: boolean } {
-  const value = state.goal === 'rich' ? netWorth(state) : state.stats.education;
-  const target = state.goal === 'rich' ? tuning.goalRichTarget : tuning.goalBrainTarget;
-  return { value, target, met: value >= target };
+  const score = goalScores(state, tuning);
+  const shares = GOAL_KEYS.map(k => Math.min(1, score[k] / Math.max(1, state.goal[k])));
+  const value = Math.round((shares.reduce((a, b) => a + b, 0) / GOAL_KEYS.length) * 100);
+  return { value, target: 100, met: shares.every(s => s >= 1) };
 }
 
 /** The stats below the crisis line. Any one of them blocks a win. */
@@ -843,14 +869,18 @@ export function verdict(state: State, tuning: Tuning): string[] {
   const g = goalProgress(state, tuning);
   const lines: string[] = [];
   const crisis = crisisStats(state, tuning);
+  const score = goalScores(state, tuning);
+  const short = GOAL_KEYS.filter(k => score[k] < state.goal[k]);
   if (state.won) {
-    lines.push(state.goal === 'rich'
-      ? `You built a net worth of ${usd(netWorth(state))}. A financial influencer has already called it "a solid start."`
-      : `Education ${state.stats.education}. You are now qualified to explain things nobody asked about.`);
+    lines.push(`You hit every goal you set. A financial influencer has already called it "a solid start."`);
   } else if (!g.met) {
-    lines.push(state.goal === 'rich'
-      ? `Net worth ${usd(netWorth(state))} of ${usd(g.target)}. You call it "a minimalist era."`
-      : `Education ${state.stats.education} of ${g.target}. You have a Totally Real Certificate of Participation.`);
+    const words: Record<GoalKey, string> = {
+      wealth: `Net worth ${usd(netWorth(state))}. You call it "a minimalist era."`,
+      happiness: 'Happiness fell short. You have a lot of saved self-care videos.',
+      education: 'Education fell short. You have a Totally Real Certificate of Participation.',
+      career: 'Career fell short. Your LinkedIn headline now says "Open to Opportunities."',
+    };
+    for (const k of short) lines.push(words[k]);
   } else {
     lines.push('You hit your goal, but at what cost? (Specifically: your ' + crisis.join(' and ') + '.)');
   }
