@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import config from '../../data/config.json';
 import stops from '../../data/board_stops.json';
 import {
-  HOME, act, actionsAt, blocker, pickWeekend, crisisStats, endWeek, goalProgress, makeRng, newState, preview, stopById, travel, tuningFrom,
+  HOME, act, actionsAt, advanceMarket, blocker, netWorth, pickWeekend, startMarket, crisisStats, endWeek, goalProgress, makeRng, newState, preview, stopById, travel, tuningFrom,
   type Content, type State,
 } from '../../src/game/rules';
 
@@ -80,8 +80,8 @@ describe('act', () => {
   });
 
   it('pays a shift from the held job after applying', () => {
-    const s = at('employment');
-    act(s, content, tuning, 'apply_grease', rng());
+    const s = at('grease_bucket');
+    act(s, content, tuning, 'apply', rng());
     s.at = 'grease_bucket';
     const money = s.money;
     expect(act(s, content, tuning, 'shift', rng()).ok).toBe(true);
@@ -92,7 +92,7 @@ describe('act', () => {
   it('cuts shift pay when health is low', () => {
     const s = at('grease_bucket', { job: { id: 'grease', rung: 0, shifts: 0 } });
     s.stats.health = tuning.lowHealthThreshold - 1;
-    const { money } = preview(s, content, tuning, stopById(content, 'grease_bucket').actions[1]);
+    const { money } = preview(s, content, tuning, stopById(content, 'grease_bucket').actions.find(a => a.id === 'shift')!);
     expect(money).toBe(Math.round(content.jobs.grease.rungs[0].pay * (1 - tuning.lowHealthPayCut)));
   });
 
@@ -227,12 +227,12 @@ describe('weekend recap', () => {
 
 describe('dress code', () => {
   it('blocks a job whose dress code the outfit does not meet, and buying the outfit unblocks it', () => {
-    const s = at('employment');
-    expect(act(s, content, tuning, 'apply_thrifty', rng()).reason).toMatch(/Dress code/);
+    const s = at('thrifty_mart');
+    expect(act(s, content, tuning, 'apply', rng()).reason).toMatch(/Dress code/);
     s.at = 'thrifty_mart';
     expect(act(s, content, tuning, 'buy_biz', rng()).ok).toBe(true);
-    s.at = 'employment';
-    expect(act(s, content, tuning, 'apply_thrifty', rng()).ok).toBe(true);
+    s.at = 'thrifty_mart';
+    expect(act(s, content, tuning, 'apply', rng()).ok).toBe(true);
   });
 
   it('blocks shifts when the outfit goes out of style', () => {
@@ -295,5 +295,55 @@ describe('degrees', () => {
     expect(act(s, content, tuning, 'promote', rng()).reason).toMatch(/Bachelor/);
     s.diplomas = ['assoc', 'bach_tech'];
     expect(act(s, content, tuning, 'promote', rng()).ok).toBe(true);
+  });
+});
+
+describe('groceries, the paper and the market', () => {
+  it('bulk groceries feed this week and stock the pantry for later weeks', () => {
+    const s = at('kwick_buy', { money: 200 });
+    expect(act(s, content, tuning, 'groceries_4', rng()).ok).toBe(true);
+    expect(s.ateThisWeek).toBe(true);
+    expect(s.pantry).toBe(3);
+    endWeek(s, tuning);
+    expect(s.ateThisWeek).toBe(true);
+    expect(s.pantry).toBe(2);
+  });
+
+  it('the paper reveals next week\'s event, once a week, and costs no turns', () => {
+    const s = at('kwick_buy', { money: 50 });
+    startMarket(s, content, rng());
+    const next = content.market_events!.find(e => e.id === s.nextEvent)!;
+    const turns = s.turnsLeft;
+    const out = act(s, content, tuning, 'paper', rng());
+    expect(out.message).toContain(next.paper);
+    expect(s.turnsLeft).toBe(turns);
+    expect(act(s, content, tuning, 'paper', rng()).reason).toMatch(/already read/);
+  });
+
+  it('the hinted event happens next week and moves prices its way', () => {
+    const s = at('bank', { money: 500 });
+    startMarket(s, content, rng());
+    s.nextEvent = 'drone_recall';
+    expect(act(s, content, tuning, 'buy:DROP', rng()).ok).toBe(true);
+    expect(s.shares.DROP).toBe(content.shares_per_trade);
+    const before = s.prices.DROP;
+    const r = advanceMarket(s, content, rng());
+    expect(s.event).toBe('drone_recall');
+    expect(r?.news).toMatch(/RECALL/);
+    expect(s.prices.DROP).toBeLessThan(before);
+    expect(netWorth(s)).toBe(s.money + s.shares.DROP * s.prices.DROP);
+  });
+
+  it('a food price event changes what groceries cost that week', () => {
+    const s = at('kwick_buy', { money: 100, event: 'avocado' });
+    const base = -(stopById(content, 'kwick_buy').actions.find(a => a.id === 'groceries')!.money!);
+    expect(preview(s, content, tuning, actionsAt(s, content, 'kwick_buy')[0]).money).toBe(Math.round(-base * 1.5));
+  });
+
+  it('selling clears the holding at today\'s price', () => {
+    const s = at('bank', { money: 0, prices: { DROP: 20 }, shares: { DROP: 5 } });
+    expect(act(s, content, tuning, 'sell:DROP', rng()).money).toBe(100);
+    expect(s.shares.DROP).toBe(0);
+    expect(s.money).toBe(100);
   });
 });

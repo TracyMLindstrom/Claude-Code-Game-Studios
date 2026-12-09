@@ -34,8 +34,12 @@ export interface Action {
   /** Money change; a shift's pay comes from the job instead. */
   money?: number;
   effects: Partial<Record<StatKey, number>>;
-  /** True when this counts as the week's food. */
-  feeds?: boolean;
+  /** Counts as food: true or 1 for this week, a number for that many weeks. */
+  feeds?: boolean | number;
+  /** Buy the paper: it reveals next week's market headline. */
+  paper?: boolean;
+  /** Buy or sell shares of this ticker. */
+  trade?: { ticker: string; side: 'buy' | 'sell' };
   /** Work a shift of this job id. */
   shift?: string;
   /** Apply for this job id. */
@@ -89,8 +93,43 @@ export interface WeekendRecap {
   effects: Partial<Record<StatKey, number>>;
 }
 
+/** A funny stock at Bank of Regrets. */
+export interface Stock {
+  name: string;
+  /** Starting price. */
+  price: number;
+  /** Random weekly swing, as a fraction of price. */
+  volatility: number;
+  /** Steady weekly drift, as a fraction of price. */
+  trend: number;
+  blurb: string;
+}
+
+/** A city event that moves the market; the paper hints at it a week early. */
+export interface MarketEvent {
+  id: string;
+  /** The paper's hint, read the week before. */
+  paper: string;
+  /** The ticker headline the week it happens. */
+  news: string;
+  /** Price change per ticker, as a fraction. */
+  moves: Record<string, number>;
+  /** Multiplies the price of food that week. */
+  food_price?: number;
+}
+
+/** What the market did over the weekend, for the summary screen. */
+export interface MarketReport {
+  news: string;
+  moves: { ticker: string; from: number; to: number }[];
+}
+
 /** Everything the rules read from data/board_stops.json. */
 export interface Content {
+  stocks?: Record<string, Stock>;
+  market_events?: MarketEvent[];
+  /** Shares bought per tap. */
+  shares_per_trade?: number;
   jobs: Record<string, Job>;
   stops: Stop[];
   weekend_recaps?: WeekendRecap[];
@@ -141,6 +180,8 @@ export interface State {
   /** The stop the car is parked at. */
   at: string;
   ateThisWeek: boolean;
+  /** Extra weeks of food already bought. */
+  pantry: number;
   job: HeldJob | null;
   /** The outfit being worn, and the weeks before it goes out of style. */
   outfit: string;
@@ -151,6 +192,14 @@ export interface State {
   diplomas: string[];
   /** Student loan balance: counts against net worth. */
   loan: number;
+  /** Share prices and shares owned, by ticker. */
+  prices: Record<string, number>;
+  shares: Record<string, number>;
+  /** This week's market event id, and next week's (the paper hints at it). */
+  event: string | null;
+  nextEvent: string | null;
+  /** The week the paper was last read. */
+  paperWeek: number;
   over: boolean;
   won: boolean;
 }
@@ -221,7 +270,7 @@ export function newState(tuning: Tuning, goal: GoalId = 'rich'): State {
   return {
     week: 1, turnsLeft: tuning.turnsPerWeek, money: tuning.startMoney, debt: 0,
     stats: { career: 0, education: 0, health: tuning.startHealth, happiness: tuning.startHappiness, relationships: 40, influence: 5 },
-    goal, at: HOME, ateThisWeek: false, job: null, outfit: 'comfy', outfitWeeksLeft: 0, classes: {}, diplomas: [], loan: 0, over: false, won: false,
+    goal, at: HOME, ateThisWeek: false, pantry: 0, job: null, outfit: 'comfy', outfitWeeksLeft: 0, classes: {}, diplomas: [], loan: 0, prices: {}, shares: {}, event: null, nextEvent: null, paperWeek: 0, over: false, won: false,
   };
 }
 
@@ -245,10 +294,69 @@ export function degreeActions(state: State, content: Content): Action[] {
     }));
 }
 
-/** Every action at a stop right now: its own, plus degree classes at the University. */
+/** The trades Bank of Regrets offers now: buy a lot of each stock, sell what you own. */
+export function stockActions(state: State, content: Content): Action[] {
+  const lot = content.shares_per_trade ?? 5;
+  const out: Action[] = [];
+  for (const [t, st] of Object.entries(content.stocks ?? {})) {
+    const price = state.prices[t] ?? st.price;
+    out.push({ id: `buy:${t}`, label: `Buy ${lot} ${t} (${st.name}) at $${price}`, turns: 0, money: -price * lot, effects: {},
+      trade: { ticker: t, side: 'buy' }, result: `You own ${t} now. You will check it constantly.` });
+    const own = state.shares[t] ?? 0;
+    if (own) {
+      out.push({ id: `sell:${t}`, label: `Sell your ${own} ${t} at $${price}`, turns: 0, money: price * own, effects: {},
+        trade: { ticker: t, side: 'sell' }, result: 'Sold. You will now watch it go up without you.' });
+    }
+  }
+  return out;
+}
+
+/** Every action at a stop right now: its own, plus degree classes or trades. */
 export function actionsAt(state: State, content: Content, stopId: string): Action[] {
   const own = stopById(content, stopId).actions;
-  return stopId === 'university' ? [...degreeActions(state, content), ...own] : own;
+  if (stopId === 'university') return [...degreeActions(state, content), ...own];
+  if (stopId === 'bank') return [...own, ...stockActions(state, content)];
+  return own;
+}
+
+/** This week's market event, if any. */
+export function currentEvent(state: State, content: Content): MarketEvent | undefined {
+  return content.market_events?.find(e => e.id === state.event);
+}
+
+/** Sets starting prices and rolls the first event the paper will hint at. */
+export function startMarket(state: State, content: Content, rng: () => number): void {
+  for (const [t, st] of Object.entries(content.stocks ?? {})) state.prices[t] = st.price;
+  state.nextEvent = rollEvent(content, rng);
+}
+
+/**
+ * Starts the new week's market: last week's hinted event happens, prices move by it
+ * plus their trend and a random swing, and the next event is rolled.
+ */
+export function advanceMarket(state: State, content: Content, rng: () => number): MarketReport | undefined {
+  const ev = content.market_events?.find(e => e.id === state.nextEvent);
+  state.event = ev?.id ?? null;
+  const moves: MarketReport['moves'] = [];
+  for (const [t, st] of Object.entries(content.stocks ?? {})) {
+    const from = state.prices[t] ?? st.price;
+    const change = (ev?.moves[t] ?? 0) + st.trend + (rng() * 2 - 1) * st.volatility;
+    const to = Math.max(1, Math.round(from * (1 + change)));
+    state.prices[t] = to;
+    moves.push({ ticker: t, from, to });
+  }
+  state.nextEvent = rollEvent(content, rng);
+  return ev ? { news: ev.news, moves } : undefined;
+}
+
+function rollEvent(content: Content, rng: () => number): string | null {
+  const list = content.market_events ?? [];
+  return list.length ? list[Math.floor(rng() * list.length)].id : null;
+}
+
+/** The value of all shares owned at today's prices. */
+export function portfolioValue(state: State): number {
+  return Object.entries(state.shares).reduce((sum, [t, n]) => sum + n * (state.prices[t] ?? 0), 0);
 }
 
 /** Finds a stop by id. */
@@ -280,6 +388,8 @@ export function shiftPay(state: State, content: Content, tuning: Tuning): number
 export function preview(state: State, content: Content, tuning: Tuning, action: Action): { money: number; effects: Partial<Record<StatKey, number>> } {
   const effects = { ...action.effects };
   let money = action.money ?? 0;
+  const ev = currentEvent(state, content);
+  if (action.feeds && ev?.food_price && money < 0) money = Math.round(money * ev.food_price);
   if (action.shift && state.job?.id === action.shift) {
     money = shiftPay(state, content, tuning);
     const rung = content.jobs[action.shift].rungs[state.job.rung];
@@ -299,12 +409,14 @@ export function dressBlocker(state: State, content: Content, dress?: string): st
 export function blocker(state: State, content: Content, tuning: Tuning, action: Action): string | null {
   if (state.over) return 'The game is over.';
   if (state.turnsLeft < action.turns) return `Needs ${action.turns} turn${action.turns === 1 ? '' : 's'}`;
-  if (action.shift && state.job?.id !== action.shift) return `Needs a job here (apply at the Job Center)`;
+  if (action.shift && state.job?.id !== action.shift) return 'Needs a job here: apply first';
   if (action.shift && state.job) {
     const dress = dressBlocker(state, content, content.jobs[state.job.id].rungs[state.job.rung].dress);
     if (dress) return dress;
   }
   if (action.apply && state.job?.id === action.apply) return 'You already work here';
+  if (action.paper && state.paperWeek === state.week) return 'You already read this week\'s paper';
+  if (action.paper && state.week >= tuning.weeksPerGame) return 'Final week: no next week to read about';
   if (action.apply) {
     const dress = dressBlocker(state, content, content.jobs[action.apply].rungs[0].dress);
     if (dress) return dress;
@@ -342,7 +454,20 @@ export function act(state: State, content: Content, tuning: Tuning, actionId: st
   state.money += money;
   applyEffects(state, effects);
   let message = action.result;
-  if (action.feeds) state.ateThisWeek = true;
+  if (action.feeds) {
+    let weeks = action.feeds === true ? 1 : action.feeds;
+    if (!state.ateThisWeek) { state.ateThisWeek = true; weeks -= 1; }
+    state.pantry += weeks;
+  }
+  if (action.paper) {
+    state.paperWeek = state.week;
+    const next = content.market_events?.find(e => e.id === state.nextEvent);
+    if (next) message = `Front page: "${next.paper}" Might be worth thinking about before next week.`;
+  }
+  if (action.trade) {
+    const { ticker, side } = action.trade;
+    state.shares[ticker] = side === 'buy' ? (state.shares[ticker] ?? 0) + (content.shares_per_trade ?? 5) : 0;
+  }
   if (action.shift && state.job) state.job.shifts += 1;
   if (action.apply) {
     state.job = { id: action.apply, rung: 0, shifts: 0 };
@@ -386,9 +511,9 @@ export function act(state: State, content: Content, tuning: Tuning, actionId: st
   return { ok: true, message, money: gained, effects, diploma };
 }
 
-/** Net worth: cash less debt. The Get Rich goal reads this. */
+/** Net worth: cash and shares, less debt and loans. The Get Rich goal reads this. */
 export function netWorth(state: State): number {
-  return state.money - state.debt - state.loan;
+  return state.money + portfolioValue(state) - state.debt - state.loan;
 }
 
 /** The goal's current value and target, for the dashboard bar. */
@@ -469,7 +594,8 @@ export function endWeek(state: State, tuning: Tuning, weekend?: WeekendRecap): W
     }
     state.week += 1;
     state.turnsLeft = tuning.turnsPerWeek;
-    state.ateThisWeek = false;
+    state.ateThisWeek = state.pantry > 0;
+    if (state.pantry > 0) state.pantry -= 1;
     state.at = HOME; // the car drives home overnight, free
   }
   return report;

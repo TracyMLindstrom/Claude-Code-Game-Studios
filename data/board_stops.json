@@ -7,6 +7,25 @@
         {
           "title": "Crew Member",
           "pay": 45
+        },
+        {
+          "title": "Fry Commander",
+          "pay": 55,
+          "needs": {
+            "shifts": 3
+          }
+        },
+        {
+          "title": "Shift Lead of Grease",
+          "pay": 70,
+          "needs": {
+            "shifts": 6,
+            "degree": [
+              "cert",
+              "bootcamp",
+              "assoc"
+            ]
+          }
         }
       ]
     },
@@ -18,6 +37,27 @@
           "title": "Sales Associate",
           "pay": 50,
           "dress": "biz"
+        },
+        {
+          "title": "Senior Sweater Folder",
+          "pay": 62,
+          "dress": "biz",
+          "needs": {
+            "shifts": 3
+          }
+        },
+        {
+          "title": "Assistant Manager of Vibes",
+          "pay": 80,
+          "dress": "biz",
+          "needs": {
+            "shifts": 5,
+            "degree": [
+              "cert",
+              "bootcamp",
+              "assoc"
+            ]
+          }
         }
       ]
     },
@@ -125,7 +165,7 @@
       "actions": [
         {
           "id": "groceries",
-          "label": "Buy the week's groceries",
+          "label": "Buy a week of groceries",
           "turns": 1,
           "money": -25,
           "effects": {
@@ -133,6 +173,37 @@
           },
           "feeds": true,
           "result": "You bought vegetables. They will be fine for exactly three days."
+        },
+        {
+          "id": "groceries_2",
+          "label": "Buy 2 weeks of groceries",
+          "turns": 1,
+          "money": -45,
+          "effects": {
+            "health": 3
+          },
+          "feeds": 2,
+          "result": "Two weeks of food. You will eat the snacks first. Everyone does."
+        },
+        {
+          "id": "groceries_4",
+          "label": "Buy 4 weeks of groceries (bulk)",
+          "turns": 1,
+          "money": -85,
+          "effects": {
+            "health": 3
+          },
+          "feeds": 4,
+          "result": "A month of food, mostly in tubs. You are now a person who owns a tub of mayonnaise."
+        },
+        {
+          "id": "paper",
+          "label": "Buy a newspaper",
+          "turns": 0,
+          "money": -2,
+          "effects": {},
+          "paper": true,
+          "result": "You read a real paper newspaper. The cashier looked at you like you were a time traveler."
         },
         {
           "id": "scratch",
@@ -163,6 +234,15 @@
       "flavor": "Now hiring. Always hiring. Please.",
       "actions": [
         {
+          "id": "apply",
+          "label": "Apply for a job here",
+          "turns": 1,
+          "money": 0,
+          "apply": "grease",
+          "effects": {},
+          "result": "Hired on the spot. That should have been your first clue."
+        },
+        {
           "id": "eat",
           "label": "Eat a Bucket Meal",
           "turns": 1,
@@ -184,6 +264,15 @@
             "happiness": -2
           },
           "result": "Your manager calls you 'family.' Your pay does not."
+        },
+        {
+          "id": "promote",
+          "label": "Ask for a promotion",
+          "turns": 1,
+          "money": 0,
+          "promote": "grease",
+          "effects": {},
+          "result": "Promoted! You get a paper hat with a second stripe."
         }
       ]
     },
@@ -198,6 +287,15 @@
       ],
       "flavor": "Everything you need, and six things you'll find in a drawer next year.",
       "actions": [
+        {
+          "id": "apply",
+          "label": "Apply for a job here",
+          "turns": 1,
+          "money": 0,
+          "apply": "thrifty",
+          "effects": {},
+          "result": "You're hired! Please bring your own name tag."
+        },
         {
           "id": "treat",
           "label": "Buy yourself a little treat",
@@ -240,6 +338,15 @@
             "happiness": -1
           },
           "result": "You folded the same sweater 31 times. It is perfect now."
+        },
+        {
+          "id": "promote",
+          "label": "Ask for a promotion",
+          "turns": 1,
+          "money": 0,
+          "promote": "thrifty",
+          "effects": {},
+          "result": "Promoted! You now have a lanyard. With keys on it."
         }
       ]
     },
@@ -253,46 +360,7 @@
         "#c0cbdc"
       ],
       "flavor": "Entry-level positions. Five years of experience preferred.",
-      "actions": [
-        {
-          "id": "apply_grease",
-          "label": "Apply: Grease Bucket Crew ($45/shift)",
-          "turns": 1,
-          "money": 0,
-          "apply": "grease",
-          "effects": {},
-          "result": "Hired on the spot. That should have been your first clue."
-        },
-        {
-          "id": "apply_thrifty",
-          "label": "Apply: Thrifty Mart Associate ($50/shift)",
-          "turns": 1,
-          "money": 0,
-          "apply": "thrifty",
-          "effects": {},
-          "result": "You're hired! Please bring your own name tag."
-        },
-        {
-          "id": "apply_dropzone",
-          "label": "Apply: Drop Zone Package Picker ($55/shift)",
-          "turns": 1,
-          "money": 0,
-          "apply": "dropzone",
-          "effects": {},
-          "result": "Welcome aboard! The drones voted, and it was close."
-        },
-        {
-          "id": "temp",
-          "label": "Grab a temp shift",
-          "turns": 2,
-          "money": 25,
-          "effects": {
-            "career": 1,
-            "happiness": -2
-          },
-          "result": "You spent two hours alphabetizing a stranger's filing cabinet."
-        }
-      ]
+      "actions": []
     },
     {
       "id": "university",
@@ -328,6 +396,15 @@
       ],
       "flavor": "Now hiring humans. The drones still get the window offices.",
       "actions": [
+        {
+          "id": "apply",
+          "label": "Apply for a job here",
+          "turns": 1,
+          "money": 0,
+          "apply": "dropzone",
+          "effects": {},
+          "result": "Welcome aboard! The drones voted, and it was close."
+        },
         {
           "id": "shift",
           "label": "Work a shift",
@@ -384,6 +461,18 @@
           "result": "It tastes like a vanilla-scented decision."
         }
       ]
+    },
+    {
+      "id": "bank",
+      "name": "Bank of Regrets",
+      "short": "Bank of Regrets",
+      "sprite": "bank",
+      "colors": [
+        "#3b5dc9",
+        "#a6c8ff"
+      ],
+      "flavor": "Past performance is not a guarantee of anything. Neither are we.",
+      "actions": []
     }
   ],
   "headlines": [
@@ -394,7 +483,10 @@
     "Gym Reports Record January, Mysterious February",
     "Grease Bucket Unveils Salad; Salad Fried",
     "Experts Agree: Weekends Are a Social Construct",
-    "Area Scratch-Off Winner Already Has Opinions on Yachts"
+    "Area Scratch-Off Winner Already Has Opinions on Yachts",
+    "Man Checks Stocks 40 Times a Day, Calls It 'Being Informed'",
+    "Bank of Regrets Unveils New Account With 0% Interest and 100% Vibes",
+    "Newspaper Sales Up 3%; Industry Calls It 'Historic Comeback'"
   ],
   "board": [
     "econonest",
@@ -405,7 +497,7 @@
     "employment",
     "university",
     "drop_zone",
-    "lot:Bank of Regrets",
+    "bank",
     "lot:Gig Economy Depot",
     "lot:The One Percent-ish",
     "lot:Upsell Emporium",
@@ -707,5 +799,136 @@
       "loan": true,
       "blurb": "Paid with a student loan, because of course it is. The loan counts against your net worth."
     }
-  }
+  },
+  "stocks": {
+    "DROP": {
+      "name": "Drop Zone Fulfillment",
+      "price": 12,
+      "volatility": 0.12,
+      "trend": 0.01,
+      "blurb": "Your employer, maybe. Moves with drone news."
+    },
+    "VIBE": {
+      "name": "Vibes Holdings Inc.",
+      "price": 8,
+      "volatility": 0.3,
+      "trend": 0,
+      "blurb": "Follows internet trends. Very swingy."
+    },
+    "DOOM": {
+      "name": "Doomscroll Media Corp",
+      "price": 6,
+      "volatility": 0.15,
+      "trend": 0,
+      "blurb": "Goes up when the news is bad."
+    },
+    "TOAST": {
+      "name": "Avocado Toast Index",
+      "price": 10,
+      "volatility": 0.1,
+      "trend": 0.01,
+      "blurb": "Up when food prices rise."
+    },
+    "SNORE": {
+      "name": "Sleepy Giant Blue-Chip Fund",
+      "price": 20,
+      "volatility": 0.02,
+      "trend": 0.02,
+      "blurb": "Slow and steady. The beige sweater of investing."
+    }
+  },
+  "shares_per_trade": 5,
+  "market_events": [
+    {
+      "id": "crash",
+      "paper": "Economists Laugh Nervously When Asked About Next Week",
+      "news": "MARKETS TUMBLE! Analysts Blame 'Vibes,' Also Math",
+      "moves": {
+        "DROP": -0.3,
+        "VIBE": -0.4,
+        "TOAST": -0.25,
+        "SNORE": -0.1,
+        "DOOM": 0.5
+      }
+    },
+    {
+      "id": "rally",
+      "paper": "Billionaire Posts Rocket Emoji, Refuses to Explain",
+      "news": "MARKETS RALLY on a Rocket Emoji. Nobody Knows Why",
+      "moves": {
+        "DROP": 0.25,
+        "VIBE": 0.35,
+        "TOAST": 0.2,
+        "SNORE": 0.05,
+        "DOOM": -0.25
+      }
+    },
+    {
+      "id": "drone_boom",
+      "paper": "Leaked Memo: Drop Zone Planning 'Something Huge' With Drones",
+      "news": "Drop Zone Launches Same-Minute Delivery. Stock Soars, Sidewalks Nervous",
+      "moves": {
+        "DROP": 0.5
+      }
+    },
+    {
+      "id": "drone_recall",
+      "paper": "Residents Say Drones Keep Delivering Packages to the Wrong Neighbor's Roof",
+      "news": "DRONE RECALL! Drop Zone Shares Fall Out of the Sky",
+      "moves": {
+        "DROP": -0.45,
+        "DOOM": 0.2
+      }
+    },
+    {
+      "id": "avocado",
+      "paper": "Avocado Farmers Report a 'Weird Feeling' About the Harvest",
+      "news": "AVOCADO SHORTAGE! Toast Prices Double, Food Costs More This Week",
+      "moves": {
+        "TOAST": 0.6
+      },
+      "food_price": 1.5
+    },
+    {
+      "id": "food_sale",
+      "paper": "Kwick-Buy Manager Spotted Practicing Writing 'SALE' Signs",
+      "news": "Kwick-Buy Overstocked: Food Is Cheap This Week",
+      "moves": {
+        "TOAST": -0.2
+      },
+      "food_price": 0.6
+    },
+    {
+      "id": "viral",
+      "paper": "Influencer Teases 'Life-Changing Announcement' for Next Week",
+      "news": "Influencer Announces Nothing. VIBE Stock Goes to the Moon Anyway",
+      "moves": {
+        "VIBE": 0.8
+      }
+    },
+    {
+      "id": "trend_dies",
+      "paper": "Teens Report Current Trend Is 'So Last Week'",
+      "news": "Trend Officially Dead. VIBE Shareholders Enter Grieving Process",
+      "moves": {
+        "VIBE": -0.6,
+        "DOOM": 0.1
+      }
+    },
+    {
+      "id": "bad_news",
+      "paper": "Forecast for Next Week: Cloudy, With a Chance of Bad News",
+      "news": "'Everything Is Fine,' Says Headline Nobody Believes. DOOM Rises",
+      "moves": {
+        "DOOM": 0.5,
+        "VIBE": -0.1
+      }
+    },
+    {
+      "id": "calm",
+      "paper": "Experts Expect Nothing to Happen Next Week. Experts Are Often Wrong",
+      "news": "Slow News Week. Local Pigeon Makes the Front Page",
+      "moves": {}
+    }
+  ]
 }

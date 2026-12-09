@@ -145,3 +145,24 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .tag.note { font-weight: 500; background: transparent; border: 0; padding: 0; color: #555a6e; font-style: italic; }
 .locked { font-size: 13px; color: #6b6f80; background: #e2dccd; border: 2px dashed #a9a28f; border-radius: 6px; padding: 7px 10px; }
 .locked b { color: var(--ink); }
+
+/* A score chip pulses when its score changes; the numbers stay behind the scenes. */
+.chip.rose { animation: rose 0.9s ease-out; }
+.chip.fell { animation: fell 0.9s ease-out; }
+@keyframes rose { 0% { background: #9fd36b; transform: scale(1.12); } 100% { transform: none; } }
+@keyframes fell { 0% { background: #e86a6a; transform: scale(0.92); } 100% { transform: none; } }
+
+/* Career ladder and job board inside a workplace's panel. */
+.ladder { background: #fff8; border: 2px solid var(--ink); border-radius: 8px; padding: 8px 10px; margin: 0 0 10px; font-size: 13px; }
+.ladder ol, .ladder ul { list-style: none; margin: 6px 0 0; padding: 0; }
+.ladder li { padding: 4px 0; border-top: 1px dashed #0003; }
+.ladder li.here { font-weight: 700; background: #fee76166; }
+.ladder li.done { opacity: 0.55; }
+.rung-title { display: flex; justify-content: space-between; gap: 8px; }
+.rung-pay { white-space: nowrap; }
+.rung-needs { font-size: 12px; opacity: 0.75; }
+
+.stats-btn { flex: none; }
+.stats-btn.rose { animation: rose 0.9s ease-out; }
+.stats-btn.fell { animation: fell 0.9s ease-out; }
+.stats-btn.crisis { background: #ffc2c2; }

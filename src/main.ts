@@ -6,7 +6,7 @@ import './style.css';
 import config from '../data/config.json';
 import data from '../data/board_stops.json';
 import {
-  ACTIVE_STATS, act, actionsAt, blocker, degreeUnlocked, pickWeekend, crisisStats, endWeek, goalProgress, makeRng, netWorth, newState, preview, shiftPay,
+  ACTIVE_STATS, act, actionsAt, advanceMarket, currentEvent, portfolioValue, startMarket, type MarketReport, type Rung, blocker, degreeUnlocked, pickWeekend, crisisStats, endWeek, goalProgress, makeRng, netWorth, newState, preview, shiftPay,
   stopById, travel, tuningFrom, verdict, type Action, type Content, type GoalId, type StatKey, type State, type WeekReport,
 } from './game/rules';
 import { audioContext, install, params, seedFrom } from './hook';
@@ -20,14 +20,18 @@ const STAT_NAMES: Record<StatKey, string> = {
   relationships: 'Love', influence: 'Clout',
 };
 const GOALS: Record<GoalId, { name: string; blurb: string }> = {
-  rich: { name: 'Get Rich', blurb: `Reach a net worth of $${tuning.goalRichTarget}. Money can't buy happiness, but it can pay rent.` },
-  brain: { name: 'Big Brain', blurb: `Reach Education ${tuning.goalBrainTarget}. Become the most credentialed person at every party.` },
+  rich: { name: 'Get Rich', blurb: `Build real wealth. Money can't buy happiness, but it can pay rent.` },
+  brain: { name: 'Big Brain', blurb: `Learn everything. Become the most credentialed person at every party.` },
 };
 
 // ---- State ------------------------------------------------------------------------------
 let scene = 'setup';
 let state: State = newState(tuning);
 let rng = makeRng(seedFrom(config.seed));
+/** What the market did over the last weekend, for the summary screen. */
+let market: MarketReport | undefined;
+/** The scores last drawn, so a chip can pulse when its score changes. */
+let shownStats: Record<StatKey, number> | null = null;
 let panelOpen = false;
 let lastResult: { text: string; money: number; effects: Partial<Record<StatKey, number>> } | null = null;
 let report: WeekReport | null = null;
@@ -78,7 +82,9 @@ const boardEl = h('section', { class: 'screen', id: 'board-screen' });
 const endEl = h('section', { class: 'screen', id: 'end' });
 const panelVeil = h('div', { class: 'veil', id: 'panel' });
 const summaryVeil = h('div', { class: 'veil', id: 'summary' });
-app.append(setupEl, boardEl, endEl, panelVeil, summaryVeil);
+const statsVeil = h('div', { class: 'veil', id: 'stats' });
+app.append(setupEl, boardEl, endEl, panelVeil, summaryVeil, statsVeil);
+statsVeil.addEventListener('click', e => { if (e.target === statsVeil) statsVeil.classList.remove('on'); });
 
 function show(name: string): void {
   scene = name;
@@ -104,6 +110,8 @@ function renderSetup(): void {
 function startGame(goal: GoalId): void {
   rng = makeRng(seedFrom(config.seed));
   state = newState(tuning, goal);
+  startMarket(state, content, rng);
+  market = undefined; shownStats = null;
   panelOpen = false; lastResult = null; report = null;
   tone(523); tone(784, 0.12);
   buildBoard();
@@ -193,46 +201,73 @@ function onStop(id: string): void {
 
 function renderHud(): void {
   stopEls.forEach(el => el.classList.toggle('here', el.dataset.stop === state.at));
-  const g = goalProgress(state, tuning);
-  const pct = Math.max(0, Math.min(100, (g.value / g.target) * 100));
-  const goalText = state.goal === 'rich' ? money(g.value) : String(g.value);
-  const targetText = state.goal === 'rich' ? money(g.target) : String(g.target);
+  // The board shows only what a person would glance at: goal, cash, time. Scores live on the Stats page.
   dashEl.replaceChildren(
     h('div', {},
       h('div', { class: 'goal-name' }, `Goal: ${GOALS[state.goal].name}`),
-      h('div', { class: 'goal-value', 'data-testid': 'goal-value' }, goalText),
-      h('div', { class: 'goal-target' }, `${state.goal === 'rich' ? 'net worth' : 'education'} of ${targetText}`),
-      h('div', { class: 'bar' }, h('i', { style: `width:${pct}%` }))),
+      h('div', { class: 'goal-value', 'data-testid': 'money' }, money(state.money)),
+      h('div', { class: 'goal-target' }, 'cash on hand')),
     h('div', { class: 'clock-row' },
       sprite(32, 32, ctx => drawClock(ctx, tuning.turnsPerWeek, state.turnsLeft), 'clock'),
       h('div', { class: 'turns', 'data-testid': 'turns' }, String(state.turnsLeft), h('small', {}, 'turns left'))),
     h('div', { class: 'week retro' }, `WEEK ${state.week} OF ${tuning.weeksPerGame}`),
   );
 
-  const crisis = crisisStats(state, tuning);
-  const chips: HTMLElement[] = [
-    h('div', { class: `chip${state.goal === 'rich' ? ' goal' : ''}` }, 'Money', h('b', { 'data-testid': 'money' }, money(state.money))),
-  ];
-  for (const k of ['education', 'career', 'health', 'happiness'] as StatKey[]) {
-    const goal = state.goal === 'brain' && k === 'education';
-    chips.push(h('div', { class: `chip${goal ? ' goal' : ''}${crisis.includes(k) ? ' crisis' : ''}` }, STAT_NAMES[k], h('b', {}, String(state.stats[k]))));
-  }
-  chips.push(h('div', { class: 'chip' }, 'Job', h('b', { style: 'font-size:11px' }, state.job ? content.jobs[state.job.id].rungs[state.job.rung].title : 'None')));
-  const fit = content.outfits[state.outfit];
-  chips.push(h('div', { class: 'chip', title: fit.detail }, 'Outfit', h('b', { style: 'font-size:11px' }, state.outfit === 'comfy' ? fit.name : `${fit.name} (${state.outfitWeeksLeft} wk)`)));
-  for (const k of ['relationships'] as StatKey[]) {
-    chips.push(h('div', { class: 'chip soon', title: 'Coming soon' }, STAT_NAMES[k], h('b', {}, 'soon')));
-  }
+  // The Stats button pulses when a score changes behind the scenes.
+  const was = shownStats ?? state.stats;
+  const up = ACTIVE_STATS.some(k => state.stats[k] > was[k]), down = ACTIVE_STATS.some(k => state.stats[k] < was[k]);
+  shownStats = { ...state.stats };
+  const crisis = crisisStats(state, tuning).length > 0;
+  const statsBtn = h('button', { class: `big alt stats-btn${down ? ' fell' : up ? ' rose' : ''}${crisis ? ' crisis' : ''}`, id: 'open-stats' }, '📊 Stats');
+  statsBtn.addEventListener('click', openStats);
   const endBtn = h('button', { class: 'big', id: 'end-week' }, state.turnsLeft === 0 ? 'End week (no turns left)' : `End week (${state.turnsLeft} unused)`);
   endBtn.addEventListener('click', onEndWeek);
   const muteBtn = h('button', { class: 'big alt', 'aria-label': muted ? 'Sound off' : 'Sound on' }, muted ? '🔇' : '🔊');
   muteBtn.addEventListener('click', () => { muted = !muted; renderHud(); });
   belowEl.replaceChildren(
-    h('div', { class: 'stats' }, ...chips),
-    h('div', { class: 'ticker retro', id: 'ticker' }, `NEWS: ${content.headlines[(state.week - 1) % content.headlines.length]}`),
-    h('div', { class: 'row' }, endBtn, muteBtn),
+    h('div', { class: 'ticker retro', id: 'ticker' }, currentEvent(state, content) ? `BREAKING: ${currentEvent(state, content)!.news}` : `NEWS: ${content.headlines[(state.week - 1) % content.headlines.length]}`),
+    h('div', { class: 'row' }, endBtn, statsBtn, muteBtn),
     state.debt > 0 ? h('div', { class: 'chip crisis' }, `You owe $${state.debt} in back rent. It comes out first next week.`) : '',
   );
+}
+
+/** A vague read on the goal: players feel their way there instead of chasing a number. */
+function goalMood(): string {
+  const g = goalProgress(state, tuning);
+  const f = g.value / g.target;
+  if (f >= 1) return 'You might actually be doing this';
+  if (f >= 0.75) return 'So close you can almost smell it';
+  if (f >= 0.45) return 'Halfway-ish';
+  if (f >= 0.15) return 'It is a start';
+  return 'Early days. Very early.';
+}
+
+/** The Stats page: every score, the job, the closet, and a vague sense of the goal. */
+function openStats(): void {
+  const g = goalProgress(state, tuning);
+  const pct = Math.max(0, Math.min(100, (g.value / g.target) * 100));
+  const crisis = crisisStats(state, tuning);
+  const chips: HTMLElement[] = [
+    h('div', { class: 'chip' }, 'Money', h('b', {}, money(state.money))),
+    h('div', { class: 'chip' }, 'Net worth', h('b', {}, money(netWorth(state)))),
+  ];
+  for (const k of ['education', 'career', 'health', 'happiness'] as StatKey[]) {
+    chips.push(h('div', { class: `chip${crisis.includes(k) ? ' crisis' : ''}`, 'data-stat': k }, STAT_NAMES[k], h('b', {}, String(state.stats[k]))));
+  }
+  chips.push(h('div', { class: 'chip' }, 'Job', h('b', { style: 'font-size:11px' }, state.job ? content.jobs[state.job.id].rungs[state.job.rung].title : 'None')));
+  const fit = content.outfits[state.outfit];
+  chips.push(h('div', { class: 'chip', title: fit.detail }, 'Outfit', h('b', { style: 'font-size:11px' }, state.outfit === 'comfy' ? fit.name : `${fit.name} (${state.outfitWeeksLeft} wk)`)));
+  chips.push(h('div', { class: 'chip' }, 'Diplomas', h('b', { style: 'font-size:11px' }, state.diplomas.length ? state.diplomas.map(d => content.degrees[d].short).join(', ') : 'None')));
+  chips.push(h('div', { class: 'chip' }, 'Shares', h('b', {}, money(portfolioValue(state)))));
+  const close = h('button', { class: 'close', 'aria-label': 'Close' }, '✕');
+  close.addEventListener('click', () => statsVeil.classList.remove('on'));
+  statsVeil.replaceChildren(h('div', { class: 'sheet', role: 'dialog', 'aria-label': 'Stats' },
+    h('div', { class: 'sheet-head' }, h('div', {}, h('h2', { class: 'retro' }, 'YOUR STATS'), h('p', {}, `Goal: ${GOALS[state.goal].name}`)), close),
+    h('div', { class: 'bar' }, h('i', { style: `width:${pct}%` })),
+    h('p', { style: 'margin:4px 0 10px;font-size:13px' }, goalMood()),
+    h('div', { class: 'stats' }, ...chips),
+    crisis.length ? h('p', { style: 'font-size:13px;margin:10px 0 0' }, 'Something in your life needs attention. You know what you did.') : ''));
+  statsVeil.classList.add('on');
 }
 
 function flashTicker(text: string): void {
@@ -265,6 +300,8 @@ function renderPanel(): void {
   if (stop.id === 'university') {
     meta.push(h('span', {}, `🎓 Diplomas: ${state.diplomas.length ? state.diplomas.map(dg => content.degrees[dg].short).join(', ') : 'none yet'}`));
   }
+  if (stop.id === 'kwick_buy') meta.push(h('span', {}, state.pantry ? `🥫 Food stocked for ${state.pantry} more week${state.pantry === 1 ? '' : 's'}` : state.ateThisWeek ? '🥫 Fed this week' : '🥫 No food yet this week'));
+  if (stop.id === 'bank') meta.push(h('span', {}, `📈 Your shares are worth ${money(portfolioValue(state))}`));
   if (stop.id === 'econonest') meta.push(h('span', {}, `Rent: $${tuning.rent}/week, charged at week's end`));
   const actions = actionsAt(state, content, stop.id).map(a => actionButton(a));
   const body: (Node | string)[] = [
@@ -272,12 +309,47 @@ function renderPanel(): void {
       sprite(20, 20, ctx => drawBuilding(ctx, stop.sprite, stop.colors[0], stop.colors[1])),
       h('div', {}, h('h2', {}, stop.name), h('p', {}, `"${stop.flavor}"`)), close),
     h('div', { class: 'sheet-meta' }, ...meta),
+    ...careerLadder(stop.id),
     h('div', { class: 'actions' }, ...actions, ...lockedDegrees(stop.id)),
+    ...jobBoard(stop.id),
   ];
   if (lastResult) {
-    body.push(h('div', { class: 'result', 'data-testid': 'result' }, lastResult.text, h('div', { class: 'tags' }, ...effectTags(lastResult.money, lastResult.effects))));
+    body.push(h('div', { class: 'result', 'data-testid': 'result' }, lastResult.text));
   }
   panelVeil.replaceChildren(h('div', { class: 'sheet', role: 'dialog', 'aria-label': stop.name }, ...body));
+}
+
+/** What a rung asks for, in plain words. */
+function rungNeeds(r: Rung): string {
+  const n = r.needs ?? {};
+  const parts: string[] = [];
+  if (n.shifts) parts.push(`${n.shifts} shifts worked`);
+  if (n.degree) parts.push(n.degree.map(dg => content.degrees[dg].short).join(' or '));
+  if (n.education) parts.push(`Education ${n.education}`);
+  if (n.career) parts.push(`Career ${n.career}`);
+  if (r.dress) parts.push(content.outfits[r.dress].name);
+  return parts.length ? parts.join(', ') : 'Anyone can start here';
+}
+
+/** A workplace's career ladder, top rung first, with where the player stands. */
+function careerLadder(stopId: string): HTMLElement[] {
+  const entry = Object.entries(content.jobs).find(([, j]) => j.employer === stopId);
+  if (!entry) return [];
+  const [id, job] = entry;
+  const mine = state.job?.id === id ? state.job.rung : -1;
+  const rows = job.rungs.map((r, i) => h('li', { class: i === mine ? 'here' : i < mine ? 'done' : '' },
+    h('div', { class: 'rung-title' }, `${i === mine ? '👉 ' : ''}${r.title}`, h('span', { class: 'rung-pay' }, `$${r.pay}/shift`)),
+    h('div', { class: 'rung-needs' }, rungNeeds(r)))).reverse();
+  return [h('div', { class: 'ladder', 'data-testid': 'ladder' }, h('b', {}, 'Career ladder'), h('ol', {}, ...rows))];
+}
+
+/** The Job Center's board: who is hiring and where to go to apply. */
+function jobBoard(stopId: string): HTMLElement[] {
+  if (stopId !== 'employment') return [];
+  return [h('div', { class: 'ladder' }, h('b', {}, 'Now hiring (apply in person)'),
+    h('ul', {}, ...Object.values(content.jobs).map(j => h('li', {},
+      h('div', { class: 'rung-title' }, stopById(content, j.employer).name, h('span', { class: 'rung-pay' }, `from $${j.rungs[0].pay}/shift`)),
+      h('div', { class: 'rung-needs' }, `Starts as ${j.rungs[0].title}. Top job: ${j.rungs[j.rungs.length - 1].title} ($${j.rungs[j.rungs.length - 1].pay}).`)))))];
 }
 
 /** The University's locked degrees, so the player can see the tree ahead. */
@@ -297,19 +369,10 @@ function actionButton(a: Action): HTMLButtonElement {
     const next = content.jobs[a.promote].rungs[state.job.rung + 1];
     if (next) label = `${a.label} to ${next.title} ($${next.pay}/shift)`;
   }
-  const tags = [h('span', { class: 'tag time' }, `${a.turns} turn${a.turns === 1 ? '' : 's'}`), ...effectTags(p.money, p.effects)];
-  if (a.shift && state.job?.id === a.shift && shiftPay(state, content, tuning) < content.jobs[a.shift].rungs[state.job.rung].pay) {
-    tags.push(h('span', { class: 'tag down' }, 'Low health: pay cut'));
-  }
-  if (a.degree) {
-    const deg = content.degrees[a.degree];
-    if (deg.loan) tags.push(h('span', { class: 'tag down' }, `+$${deg.cost} student loan`));
-    if (deg.distraction) tags.push(h('span', { class: 'tag' }, `${Math.round(deg.distraction * 100)}% doomscroll risk`));
-    tags.push(h('span', { class: 'tag note' }, `${deg.track}: ${deg.blurb}`));
-  }
-  if (a.outfit) tags.push(h('span', { class: 'tag' }, `In style for ${tuning.outfitWeeks} weeks`));
-  if (a.lottery) tags.push(h('span', { class: 'tag' }, `${Math.round(a.lottery.chance * 100)}% chance of $${a.lottery.prize}`));
-  if (a.feeds) tags.push(h('span', { class: 'tag up' }, state.ateThisWeek ? 'Fed this week ✓' : 'Counts as food'));
+  // Only time and price show; stat changes happen behind the scenes on the score chips.
+  const tags = [h('span', { class: 'tag time' }, a.turns ? `${a.turns} turn${a.turns === 1 ? '' : 's'}` : 'quick')];
+  if (p.money) tags.push(h('span', { class: `tag ${p.money > 0 ? 'up' : 'down'}` }, p.money > 0 ? `+$${p.money}` : `$${-p.money}`));
+  if (a.degree && content.degrees[a.degree].loan) tags.push(h('span', { class: 'tag down' }, `$${content.degrees[a.degree].cost} student loan`));
   const b = h('button', { class: 'action', 'data-action': a.id }, h('div', { class: 'label' }, label), h('div', { class: 'tags' }, ...tags));
   if (why) { b.disabled = true; b.append(h('div', { class: 'why' }, why)); }
   b.addEventListener('click', () => doAction(a.id));
@@ -354,6 +417,7 @@ function onEndWeek(): void {
   if (moving) return;
   panelOpen = false; lastResult = null;
   report = endWeek(state, tuning, pickWeekend(content, rng));
+  market = report.over ? undefined : advanceMarket(state, content, rng);
   tone(392, 0.1); tone(330, 0.14);
   renderSummary();
   show('summary');
@@ -368,10 +432,12 @@ function renderSummary(): void {
   });
   summaryVeil.replaceChildren(h('div', { class: 'sheet', role: 'dialog', 'aria-label': 'Week summary' },
     h('h2', { class: 'retro', style: 'margin:0' }, `WEEK ${report.week} IS OVER`),
-    h('ul', { class: 'summary-lines' }, ...report.lines.map(l => h('li', {}, l.label, h('div', { class: 'tags' }, ...effectTags(l.money ?? 0, l.effects ?? {}))))),
+    h('ul', { class: 'summary-lines' }, ...report.lines.map(l => h('li', {}, l.label, h('div', { class: 'tags' }, ...effectTags(l.money ?? 0, {}))))),
     report.weekend ? h('div', { class: 'result', style: 'margin:0 0 10px' }, h('b', {}, 'Your weekend: '), report.weekend.text,
-      h('div', { class: 'tags' }, ...effectTags(report.weekend.money, report.weekend.effects))) : '',
-    h('p', { style: 'margin:0 0 10px;font-size:14px' }, `Money now: ${money(state.money)}. ${GOALS[state.goal].name}: ${state.goal === 'rich' ? money(netWorth(state)) : state.stats.education} of ${state.goal === 'rich' ? money(tuning.goalRichTarget) : tuning.goalBrainTarget}.`),
+      h('div', { class: 'tags' }, ...effectTags(report.weekend.money, {}))) : '',
+    market ? h('div', { class: 'result market', style: 'margin:0 0 10px' }, h('b', {}, 'Monday headline: '), market.news,
+      h('div', { class: 'tags' }, ...market.moves.filter(m => m.from !== m.to).map(m => h('span', { class: `tag ${m.to > m.from ? 'up' : 'down'}` }, `${m.ticker} $${m.from}→$${m.to}`)))) : '',
+    h('p', { style: 'margin:0 0 10px;font-size:14px' }, `Money now: ${money(state.money)}.`),
     h('div', { class: 'row' }, next)));
 }
 
