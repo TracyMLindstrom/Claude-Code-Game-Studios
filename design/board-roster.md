@@ -111,7 +111,7 @@ Anything you skip stays as proposed in Part 1.
 | 4 | Telehealth instead of a clinic | **Yes** | |
 | 5 | Food delivery | **Yes** | |
 | 6 | Remote shifts | **No** | Dropped |
-| 7 | Fast fashion wears out | **Yes** | |
+| 7 | Fast fashion wears out | **Yes** | Plus dress codes (Tracy, 2026-12-09): tiers **Athleisure** (start), **Tech Bro**, **Quiet Luxury**; jobs and upper rungs need a tier; bought outfits go out of style after 4 weeks |
 | 8 | Free ticker, paper reveals next week | **Yes** | |
 | 9 | Meme coins at the bank | **Yes: all of 9a to 9e** | Plus a few funny stocks and funds (Follow-up E) |
 | 10 | Weekly charging fee | **Yes** | |

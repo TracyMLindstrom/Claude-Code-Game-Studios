@@ -366,7 +366,7 @@ export function endWeek(state: State, tuning: Tuning, weekend?: WeekendRecap): W
   if (state.outfit !== 'comfy') {
     state.outfitWeeksLeft -= 1;
     if (state.outfitWeeksLeft <= 0) {
-      report.lines.push({ label: `Your ${state.outfit === 'biz' ? 'Business Casual' : 'Corner Office Core'} outfit went out of style. Back to your Comfy Era.` });
+      report.lines.push({ label: 'Your outfit went out of style. Back to your Athleisure.' });
       state.outfit = 'comfy';
       state.outfitWeeksLeft = 0;
     }

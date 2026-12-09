@@ -201,25 +201,25 @@
         },
         {
           "id": "buy_biz",
-          "label": "Buy a Business Casual outfit",
+          "label": "Buy a Tech Bro outfit",
           "turns": 1,
           "money": -60,
           "outfit": "biz",
           "effects": {
             "happiness": 2
           },
-          "result": "A blazer over a graphic tee. Professional, but make it ironic."
+          "result": "Fleece vest acquired. You now feel an urge to say 'disrupt.'"
         },
         {
           "id": "buy_power",
-          "label": "Buy a Corner Office Core outfit",
+          "label": "Buy a Quiet Luxury outfit",
           "turns": 1,
           "money": -150,
           "outfit": "power",
           "effects": {
             "happiness": 3
           },
-          "result": "You look like someone who says 'let's circle back' and means it."
+          "result": "It's beige. It has no logo. Somehow everyone can tell it was expensive."
         },
         {
           "id": "shift",
@@ -530,18 +530,18 @@
   ],
   "outfits": {
     "comfy": {
-      "name": "Comfy Era",
-      "detail": "hoodie and joggers",
+      "name": "Athleisure",
+      "detail": "leggings or joggers that have never seen a gym",
       "rank": 0
     },
     "biz": {
-      "name": "Business Casual",
-      "detail": "a blazer over a graphic tee",
+      "name": "Tech Bro",
+      "detail": "fleece vest, quarter-zip, a lanyard as an accessory",
       "rank": 1
     },
     "power": {
-      "name": "Corner Office Core",
-      "detail": "a matching set that says 'I have a calendar'",
+      "name": "Quiet Luxury",
+      "detail": "a plain beige sweater that costs more than your rent",
       "rank": 2
     }
   }

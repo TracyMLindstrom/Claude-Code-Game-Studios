@@ -248,6 +248,6 @@ describe('dress code', () => {
   it('gates the dress-coded promotion rungs', () => {
     const s = at('drop_zone', { job: { id: 'dropzone', rung: 1, shifts: 9 } });
     s.stats.education = 30;
-    expect(act(s, content, tuning, 'promote', rng()).reason).toMatch(/Business Casual/);
+    expect(act(s, content, tuning, 'promote', rng()).reason).toMatch(/Tech Bro/);
   });
 });
