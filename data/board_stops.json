@@ -116,6 +116,95 @@
         }
       ],
       "hired": "Welcome aboard! The drones voted, and it was close."
+    },
+    "gig": {
+      "title": "Gig Driver",
+      "employer": "gig_depot",
+      "hired": "Welcome to the platform. You are your own boss. Your boss is an app.",
+      "rungs": [
+        {
+          "title": "Delivery Driver",
+          "pay": 40,
+          "health": -1
+        },
+        {
+          "title": "Five-Star Courier",
+          "pay": 58,
+          "health": -1,
+          "needs": {
+            "shifts": 4
+          }
+        },
+        {
+          "title": "Fleet Captain",
+          "pay": 78,
+          "needs": {
+            "shifts": 8,
+            "career": 20
+          }
+        }
+      ]
+    },
+    "haul": {
+      "title": "Haul Hall Stylist",
+      "employer": "haul_hall",
+      "hired": "You're hired! Wear our clothes. Buy our clothes. Love our clothes.",
+      "rungs": [
+        {
+          "title": "Fitting Room Attendant",
+          "pay": 48,
+          "dress": "biz"
+        },
+        {
+          "title": "Personal Stylist",
+          "pay": 70,
+          "dress": "biz",
+          "needs": {
+            "shifts": 4
+          }
+        },
+        {
+          "title": "Head of Trend Forecasting",
+          "pay": 105,
+          "dress": "power",
+          "needs": {
+            "shifts": 7,
+            "degree": [
+              "cert",
+              "bootcamp",
+              "assoc",
+              "bach"
+            ]
+          }
+        }
+      ]
+    },
+    "creator": {
+      "title": "Content Crew",
+      "employer": "influence_factory",
+      "hired": "You're in! Please sign this 40-page release form. Smile while you sign it.",
+      "rungs": [
+        {
+          "title": "Content Intern",
+          "pay": 42
+        },
+        {
+          "title": "Brand Ambassador",
+          "pay": 68,
+          "needs": {
+            "shifts": 4
+          }
+        },
+        {
+          "title": "Lead Creator",
+          "pay": 110,
+          "dress": "biz",
+          "needs": {
+            "shifts": 8,
+            "career": 25
+          }
+        }
+      ]
     }
   },
   "stops": [
@@ -332,19 +421,6 @@
           "result": "Fleece vest acquired. You now feel an urge to say 'disrupt.'",
           "short": "Tech Bro",
           "icon": "vest"
-        },
-        {
-          "id": "buy_power",
-          "label": "Buy a Quiet Luxury outfit",
-          "turns": 0,
-          "money": -150,
-          "outfit": "power",
-          "effects": {
-            "happiness": 3
-          },
-          "result": "It's beige. It has no logo. Somehow everyone can tell it was expensive.",
-          "short": "Quiet Luxury",
-          "icon": "sweater"
         },
         {
           "id": "shift",
@@ -590,6 +666,252 @@
       "flavor": "Would you like the extended warranty? That wasn't a question.",
       "actions": [],
       "sign": "Upsell Emporium"
+    },
+    {
+      "id": "gig_depot",
+      "name": "Gig Economy Depot",
+      "short": "Gig Depot",
+      "sign": "Gig Depot",
+      "sprite": "gig",
+      "colors": [
+        "#2e7d6b",
+        "#9be8c8"
+      ],
+      "flavor": "Earn up to $40 an hour.* (*You will not.)",
+      "actions": [
+        {
+          "id": "shift",
+          "label": "Work a shift",
+          "turns": 2,
+          "shift": "gig",
+          "effects": {
+            "career": 1,
+            "happiness": -1,
+            "health": -1
+          },
+          "result": "Six deliveries, four stairs, one dog. The app says you are a Hero."
+        },
+        {
+          "id": "promote",
+          "label": "Ask for a promotion",
+          "turns": 1,
+          "money": 0,
+          "promote": "gig",
+          "effects": {},
+          "result": "Promoted! The app gave you a badge. The badge has no salary."
+        },
+        {
+          "id": "gig_rate",
+          "label": "Check your rating",
+          "turns": 1,
+          "money": 0,
+          "effects": {
+            "happiness": -2,
+            "influence": 1
+          },
+          "result": "4.86 stars. Someone gave you three because it rained."
+        }
+      ]
+    },
+    {
+      "id": "haul_hall",
+      "name": "Haul Hall",
+      "short": "Haul Hall",
+      "sign": "Haul Hall",
+      "sprite": "haul",
+      "colors": [
+        "#c2185b",
+        "#ffd1e8"
+      ],
+      "flavor": "New drops every Tuesday. Old drops are dead to us.",
+      "actions": [
+        {
+          "id": "buy_power",
+          "label": "Buy a Quiet Luxury outfit",
+          "turns": 0,
+          "money": -150,
+          "outfit": "power",
+          "effects": {
+            "happiness": 3,
+            "influence": 2
+          },
+          "result": "It's beige. It has no logo. Somehow everyone can tell it was expensive.",
+          "short": "Quiet Luxury",
+          "icon": "sweater"
+        },
+        {
+          "id": "sneakers",
+          "label": "Buy statement sneakers",
+          "turns": 0,
+          "money": -45,
+          "effects": {
+            "influence": 3,
+            "happiness": 2
+          },
+          "result": "They are too clean to walk in. You will carry them.",
+          "short": "Sneakers",
+          "icon": "sneaker"
+        },
+        {
+          "id": "vintage",
+          "label": "Buy a vintage jacket",
+          "turns": 0,
+          "money": -25,
+          "effects": {
+            "influence": 2,
+            "happiness": 2
+          },
+          "result": "It smells like someone else's 1997. People ask where you got it.",
+          "short": "Vintage",
+          "icon": "jacket"
+        },
+        {
+          "id": "shift",
+          "label": "Work a shift",
+          "turns": 3,
+          "shift": "haul",
+          "effects": {
+            "career": 2,
+            "influence": 1
+          },
+          "result": "You told 14 people 'it runs small.' It does not run small."
+        },
+        {
+          "id": "promote",
+          "label": "Ask for a promotion",
+          "turns": 1,
+          "money": 0,
+          "promote": "haul",
+          "effects": {},
+          "result": "Promoted! You may now say 'this season' without irony."
+        }
+      ]
+    },
+    {
+      "id": "influence_factory",
+      "name": "Influence Factory",
+      "short": "Influence Factory",
+      "sign": "Influence Factory",
+      "sprite": "studio",
+      "colors": [
+        "#6a1b9a",
+        "#ff8ad8"
+      ],
+      "flavor": "Ring lights, rented couches, and hope.",
+      "actions": [
+        {
+          "id": "post",
+          "label": "Post some content",
+          "turns": 1,
+          "money": 0,
+          "effects": {
+            "influence": 3,
+            "happiness": -1
+          },
+          "result": "Posted. You refreshed it 40 times. Your mom liked it."
+        },
+        {
+          "id": "go_live",
+          "label": "Go live",
+          "turns": 3,
+          "money": 0,
+          "effects": {
+            "influence": 6,
+            "happiness": 1,
+            "health": -1
+          },
+          "result": "Three hours live. Peak viewers: 11. One was a bot that said 'nice.'"
+        },
+        {
+          "id": "collab",
+          "label": "Collab with a creator",
+          "turns": 2,
+          "money": -20,
+          "effects": {
+            "influence": 5,
+            "relationships": 2
+          },
+          "result": "You split a smoothie and a ring light. Now you are 'besties' on camera."
+        },
+        {
+          "id": "shift",
+          "label": "Work a shift",
+          "turns": 2,
+          "shift": "creator",
+          "effects": {
+            "influence": 2,
+            "career": 1
+          },
+          "result": "You filmed someone else's unboxing. Then you boxed it back up."
+        },
+        {
+          "id": "promote",
+          "label": "Ask for a promotion",
+          "turns": 1,
+          "money": 0,
+          "promote": "creator",
+          "effects": {},
+          "result": "Promoted! Your title now has 'Lead' in it, and still no benefits."
+        }
+      ]
+    },
+    {
+      "id": "love_exe",
+      "name": "Love.exe",
+      "short": "Love.exe",
+      "sign": "Love.exe",
+      "sprite": "heart",
+      "colors": [
+        "#d81b60",
+        "#ffc1d9"
+      ],
+      "flavor": "A cafe, a dating app, and a support group. Same booth.",
+      "actions": [
+        {
+          "id": "swipe",
+          "label": "Swipe for a while",
+          "turns": 1,
+          "money": 0,
+          "effects": {
+            "relationships": 2,
+            "happiness": -1
+          },
+          "result": "You matched with a person whose bio is just a fish. You said hi."
+        },
+        {
+          "id": "coffee_date",
+          "label": "Go on a coffee date",
+          "turns": 2,
+          "money": -15,
+          "effects": {
+            "relationships": 5,
+            "happiness": 3
+          },
+          "result": "They ordered a latte with five modifications. You are into it."
+        },
+        {
+          "id": "dinner_date",
+          "label": "Take someone to a nice dinner",
+          "turns": 3,
+          "money": -60,
+          "effects": {
+            "relationships": 9,
+            "happiness": 4
+          },
+          "result": "Small plates. Big bill. Real conversation, somehow."
+        },
+        {
+          "id": "friends",
+          "label": "Hang out with friends",
+          "turns": 2,
+          "money": -10,
+          "effects": {
+            "relationships": 4,
+            "happiness": 4
+          },
+          "result": "Board game night. Someone flipped the board. Friendship survived."
+        }
+      ]
     }
   ],
   "headlines": [
@@ -615,12 +937,12 @@
     "university",
     "drop_zone",
     "bank",
-    "lot:Gig Economy Depot",
+    "gig_depot",
     "grease_bucket",
     "upsell",
-    "lot:Haul Hall",
-    "lot:Influence Factory",
-    "lot:Love.exe",
+    "haul_hall",
+    "influence_factory",
+    "love_exe",
     "gym"
   ],
   "_doc": "Prototype stops and actions. Schema: src/game/rules.ts (Content, Stop, Action, Job). turns = turns spent; money = dollars (+ earned, - spent); effects = 0-100 stat changes; board = 16 slots clockwise from top-left, 'lot:' = coming soon. Values tuned in production/prototype-scope.md playtests.",
@@ -1688,6 +2010,102 @@
         "skin": "#ffe0bd",
         "hairColor": "#ff7043",
         "top": "#00acc1"
+      }
+    },
+    "gig_depot": {
+      "name": "Dispatch Dana",
+      "lines": [
+        "Your next order is 0.2 miles away. Uphill. Both ways.",
+        "Tips are optional. So is hope.",
+        "You are a valued partner. Partners don't get dental.",
+        "Surge pricing! For them, not you."
+      ],
+      "hire": [
+        "You're on the platform. Please accept every order forever.",
+        "Welcome, partner. Your car is now a business expense."
+      ],
+      "portrait": {
+        "id": "clerk_gig",
+        "name": "Dispatch Dana",
+        "tagline": "",
+        "accent": "#ffffff",
+        "hair": "ponytail",
+        "glasses": "none",
+        "outfit": "top",
+        "skin": "#c68642",
+        "hairColor": "#2b1b17",
+        "top": "#2e7d6b"
+      }
+    },
+    "haul_hall": {
+      "name": "Jade, Style Lead",
+      "lines": [
+        "That's so last week. Literally last Tuesday.",
+        "Beige is a personality now.",
+        "We don't do sizes. We do vibes.",
+        "Tag us. Tag us. Please tag us."
+      ],
+      "hire": [
+        "Welcome to the team! Your employee discount is 5%. Use it on everything.",
+        "You're hired. Your first task: look effortless."
+      ],
+      "portrait": {
+        "id": "clerk_haul",
+        "name": "Jade, Style Lead",
+        "tagline": "",
+        "accent": "#ffffff",
+        "hair": "long",
+        "glasses": "none",
+        "outfit": "top",
+        "skin": "#f1c27d",
+        "hairColor": "#1b1b1b",
+        "top": "#c2185b"
+      }
+    },
+    "influence_factory": {
+      "name": "Brayden, Creator-in-Chief",
+      "lines": [
+        "Content is king. Engagement is the king's weird cousin.",
+        "Smash that like button. Gently. It's a rental.",
+        "We're not a cult. We're a collective.",
+        "Your face has potential. The lighting does not."
+      ],
+      "hire": [
+        "Welcome to the Factory. You're content now.",
+        "You're in! Say 'let's go' at the start of every video."
+      ],
+      "portrait": {
+        "id": "clerk_factory",
+        "name": "Brayden, Creator-in-Chief",
+        "tagline": "",
+        "accent": "#ffffff",
+        "hair": "pomp",
+        "glasses": "neon",
+        "outfit": "top",
+        "skin": "#ffe0bd",
+        "hairColor": "#f2dc7a",
+        "top": "#6a1b9a"
+      }
+    },
+    "love_exe": {
+      "name": "Rosa, Matchmaker",
+      "lines": [
+        "Your profile says 'loves travel.' So does everyone's, sweetie.",
+        "Coffee date? Bold. Very 2019.",
+        "Love is free. Dinner is not.",
+        "Have you tried being slightly less online?"
+      ],
+      "portrait": {
+        "id": "clerk_love",
+        "name": "Rosa, Matchmaker",
+        "tagline": "",
+        "accent": "#ffffff",
+        "hair": "bun",
+        "glasses": "thin",
+        "outfit": "top",
+        "skin": "#e0ac69",
+        "hairColor": "#6d2b3d",
+        "top": "#d81b60"
       }
     }
   },

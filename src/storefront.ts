@@ -55,7 +55,7 @@ function tint(hex: string, f: number): string {
 interface Plan {
   wall: string; top: number; signBg: string; signFg: string; sign: 'top' | 'mid' | 'roof';
   floor: 'shop' | 'door' | 'rollup' | 'columns'; uppers: number; roof?: 'tile' | 'pediment';
-  awning?: [string, string]; brick?: boolean; extra?: 'lotto' | 'forrent' | 'coin' | 'dumbbell' | 'screen' | 'gold' | 'drone' | 'bucket';
+  awning?: [string, string]; brick?: boolean; extra?: 'lotto' | 'forrent' | 'coin' | 'dumbbell' | 'screen' | 'gold' | 'drone' | 'bucket' | 'pin' | 'ring' | 'heart';
 }
 
 function plan(kind: string, main: string, accent: string): Plan {
@@ -72,6 +72,10 @@ function plan(kind: string, main: string, accent: string): Plan {
     case 'bank': return { wall: '#dfe3ea', top: 14, signBg: main, signFg: '#ffffff', sign: 'top', floor: 'columns', uppers: 0, roof: 'pediment', extra: 'coin' };
     case 'dumbbell': return { wall: '#2b2f45', top: 8, signBg: '#111322', signFg: accent, sign: 'top', floor: 'shop', uppers: 1, extra: 'dumbbell' };
     case 'tv': return { wall: main, top: 12, signBg: '#1b1b2f', signFg: accent, sign: 'top', floor: 'shop', uppers: 1, awning: ['#e53935', '#ffffff'], extra: 'screen' };
+    case 'gig': return { wall: '#d8d2c4', top: 14, signBg: main, signFg: '#ffffff', sign: 'top', floor: 'rollup', uppers: 0, brick: true, extra: 'pin' };
+    case 'haul': return { wall: '#f8e1ec', top: 10, signBg: main, signFg: '#ffffff', sign: 'top', floor: 'shop', uppers: 1, awning: ['#c2185b', '#ffffff'] };
+    case 'studio': return { wall: '#2a1b3d', top: 8, signBg: '#111322', signFg: accent, sign: 'top', floor: 'door', uppers: 1, extra: 'ring' };
+    case 'heart': return { wall: '#ffe4ec', top: 14, signBg: main, signFg: '#ffffff', sign: 'top', floor: 'shop', uppers: 0, roof: 'tile', awning: ['#d81b60', '#ffffff'], extra: 'heart' };
     default: return { wall: accent, top: 16, signBg: main, signFg: '#ffffff', sign: 'top', floor: 'door', uppers: 1 };
   }
 }
@@ -177,7 +181,16 @@ export function drawStorefront(ctx: CanvasRenderingContext2D, kind: string, main
     case 'gold': px(x0 + 1, top + 1, x1 - x0 - 2, 1, '#c9a227'); px(x0 + 1, base - 22, x1 - x0 - 2, 1, '#c9a227'); break;
     case 'drone': px(x1 - 14, top - 9, 10, 2, INK); px(x1 - 16, top - 11, 4, 1, '#c0cbdc'); px(x1 - 6, top - 11, 4, 1, '#c0cbdc'); px(x1 - 11, top - 7, 4, 3, '#feae34'); break;
     case 'bucket': break;
+    case 'pin': px(x1 - 12, top - 12, 9, 9, INK); px(x1 - 11, top - 11, 7, 7, '#e53935'); px(x1 - 9, top - 9, 3, 3, '#ffffff'); px(x1 - 9, top - 3, 3, 3, INK); break;
+    case 'ring': ell2(px, x0 + 10, top - 6, 6, '#fff3c4'); px(x0 + 9, top, 2, 2, INK); break;
+    case 'heart': px(mid - 6, top - 16, 5, 3, '#e53935'); px(mid + 1, top - 16, 5, 3, '#e53935'); px(mid - 7, top - 14, 14, 3, '#e53935'); px(mid - 5, top - 11, 10, 2, '#e53935'); px(mid - 3, top - 9, 6, 2, '#e53935'); px(mid - 1, top - 7, 2, 1, '#e53935'); px(mid - 5, top - 15, 2, 1, '#ffffff'); break;
   }
   // Bushes at the base.
   for (const bx of [x0 - 3, x1 - 2]) { px(bx, base - 5, 7, 5, INK); px(bx + 1, base - 4, 5, 3, '#2e7d32'); px(bx + 1, base - 4, 3, 1, '#4caf50'); }
+}
+
+/** A ring of pixels: the influence studio's ring light. */
+function ell2(px: Px, cx: number, cy: number, r: number, c: string): void {
+  for (let a = 0; a < 64; a++) { const t = (a / 64) * Math.PI * 2; px(Math.round(cx + Math.cos(t) * r), Math.round(cy + Math.sin(t) * r), 1, 1, c); }
+  for (let a = 0; a < 64; a++) { const t = (a / 64) * Math.PI * 2; px(Math.round(cx + Math.cos(t) * (r + 1)), Math.round(cy + Math.sin(t) * (r + 1)), 1, 1, INK); }
 }

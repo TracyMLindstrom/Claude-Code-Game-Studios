@@ -501,6 +501,8 @@ const SHOP_ICONS: Record<string, string[]> = {
   hoodie: ['...kkkkkk...', '..kppppppk..', '.kppkkkkppk.', 'kpppk..kpppk', 'kppppkkppppk', 'kppppppppppk', 'kpkppppppkpk', 'kpkppppppkpk', 'kpkppPPppkpk', 'kpkppppppkpk', '.kkppppppkk.', '...kkkkkk...'],
   vest: ['...kk..kk...', '..kwwkkwwk..', '.kBBwwwwBBk.', 'kBBBkwwkBBBk', 'kBBBkwwkBBBk', 'kBBBkwwkBBBk', 'kBBBkwwkBBBk', 'kBBBkwwkBBBk', 'kBBBkwwkBBBk', 'kkkkkkkkkkkk'],
   sweater: ['...kkkkkk...', '..kttkkttk..', '.kttttttttk.', 'kttttttttttk', 'kttttttttttk', 'ktkttttttktk', 'ktkttttttktk', 'ktkttttttktk', 'ktkttttttktk', '.kkttttttkk.', '...kkkkkk...'],
+  sneaker: ['............', '......kkk...', '.....kwwwk..', '....kwPPwwk.', '..kkwwwwwwk.', '.kwwwwPwwwwk', 'kwwwwwwwwwwk', 'kkkkkkkkkkkk', '.kPPPPPPPPk.', '..kkkkkkkk..'],
+  jacket: ['...kkkkkk...', '..knnkknnk..', '.knnnkknnnk.', 'knnnnkknnnnk', 'knnnnkknnnnk', 'knknnkknnknk', 'knknnwknnknk', 'knknnkknnknk', 'knknnwknnknk', '.kknnkknnkk.', '...kkkkkk...'],
   cupcake: ['....r....', '...PPP...', '..PPPPP..', '.PPwPPwP.', '.PPPPPPP.', '.kkkkkkk.', '.kyykyyk.', '..kyyyk..', '..kyyyk..', '..kkkkk..'],
   dumbbell: ['kk......kk', 'kEk....kEk', 'kEkkkkkkEk', 'kEkeeeekEk', 'kEkkkkkkEk', 'kEk....kEk', 'kk......kk'],
   smoothie: ['....k...', '...k....', 'kkkkkkk.', 'kPPPPPk.', 'kPwPPPk.', '.kPPPk..', '.kPPPk..', '.kPPPk..', '.kPPPk..', '.kkkkk..'],
