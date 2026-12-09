@@ -42,6 +42,8 @@ export interface Action {
   lease?: boolean;
   /** Buy this knickknack id for your apartment. */
   item?: string;
+  /** A Bank of Regrets service. */
+  bank?: 'deposit' | 'withdraw' | 'borrow' | 'repay';
   /** Buy or sell shares of this ticker. */
   trade?: { ticker: string; side: 'buy' | 'sell' };
   /** Work a shift of this job id. */
@@ -151,10 +153,23 @@ export interface MarketReport {
   moves: { ticker: string; from: number; to: number }[];
 }
 
+/** A surprise bill that lands at the start of a week. */
+export interface SurpriseBill {
+  title: string;
+  from: string;
+  text: string;
+  amount: number;
+  /** Medical bills are more likely when Health is low. */
+  medical: boolean;
+}
+
 /** Everything the rules read from data/board_stops.json. */
 export interface Content {
+  surprise_bills?: SurpriseBill[];
+  surprise_chance?: number;
   stocks?: Record<string, Stock>;
   items?: Record<string, Item>;
+  bank?: { step: number; loan_step: number; loan_max: number; repay_step: number; savings_rate: number; loan_rate: number };
   /** The cap on extra weekly turns from gadgets. */
   max_bonus_turns?: number;
   market_events?: MarketEvent[];
@@ -243,6 +258,9 @@ export interface State {
   homeBonus: number;
   /** Knickknacks and gadgets owned, in the order bought. */
   items: string[];
+  /** Money in savings, and the bank loan owed. */
+  savings: number;
+  bankLoan: number;
   /** Extra turns each week from gadgets, and stat changes every week from them. */
   bonusTurns: number;
   weeklyFx: Partial<Record<StatKey, number>>;
@@ -267,6 +285,10 @@ export interface WeekReport {
   week: number;
   /** The weekend before the next week, when there is a next week. */
   weekend?: { text: string; money: number; effects: Partial<Record<StatKey, number>> };
+  /** A surprise bill that landed this weekend, and what was paid now versus added to debt. */
+  surprise?: { bill: SurpriseBill; paid: number; owed: number };
+  /** Rent you could not cover this week: what you paid and what you now owe. */
+  rentShort?: { paid: number; owed: number };
   /** 'warning': your clothes give out after next week. 'worn': they gave out; you're in the box. */
   wardrobe?: 'warning' | 'worn';
   lines: { label: string; money?: number; effects?: Partial<Record<StatKey, number>> }[];
@@ -318,7 +340,7 @@ export function newState(tuning: Tuning, goal: GoalId = 'rich'): State {
   return {
     week: 1, turnsLeft: tuning.turnsPerWeek, money: tuning.startMoney, debt: 0,
     stats: { career: 0, education: 0, health: tuning.startHealth, happiness: tuning.startHappiness, relationships: 40, influence: 5 },
-    goal, at: HOME, ateThisWeek: false, pantry: 0, job: null, outfit: 'comfy', outfitWeeksLeft: tuning.outfitWeeks, classes: {}, diplomas: [], loan: 0, prices: {}, shares: {}, event: null, nextEvent: null, paperWeek: 0, eventWeeks: {}, priceLevel: 1, home: HOME, rent: tuning.rent, homeBonus: tuning.homeBonus, items: [], bonusTurns: 0, weeklyFx: {}, over: false, won: false,
+    goal, at: HOME, ateThisWeek: false, pantry: 0, job: null, outfit: 'comfy', outfitWeeksLeft: tuning.outfitWeeks, classes: {}, diplomas: [], loan: 0, prices: {}, shares: {}, event: null, nextEvent: null, paperWeek: 0, eventWeeks: {}, priceLevel: 1, home: HOME, rent: tuning.rent, homeBonus: tuning.homeBonus, items: [], savings: 0, bankLoan: 0, bonusTurns: 0, weeklyFx: {}, over: false, won: false,
   };
 }
 
@@ -352,7 +374,8 @@ export function stockActions(state: State, content: Content): Action[] {
       trade: { ticker: t, side: 'buy' }, result: `You own ${t} now. You will check it constantly.` });
     const own = state.shares[t] ?? 0;
     if (own) {
-      out.push({ id: `sell:${t}`, label: `Sell your ${own} ${t} at $${price}`, turns: 0, money: price * own, effects: {},
+      const n = Math.min(lot, own);
+      out.push({ id: `sell:${t}`, label: `Sell ${n} ${t} at $${price}`, turns: 0, money: price * n, effects: {},
         trade: { ticker: t, side: 'sell' }, result: 'Sold. You will now watch it go up without you.' });
     }
   }
@@ -466,7 +489,8 @@ export function preview(state: State, content: Content, tuning: Tuning, action: 
   const effects = { ...action.effects };
   let money = action.money ?? 0;
   const ev = currentEvent(state, content);
-  if (money < 0 && !action.trade && !action.lease) money = Math.round(money * state.priceLevel);
+  if (action.bank === 'repay') money = -Math.min(-money, state.bankLoan);
+  if (money < 0 && !action.trade && !action.lease && !action.bank) money = Math.round(money * state.priceLevel);
   if (action.feeds && ev?.food_price && money < 0) money = Math.round(money * ev.food_price);
   if (action.shift && state.job?.id === action.shift) {
     money = shiftPay(state, content, tuning);
@@ -496,6 +520,9 @@ export function blocker(state: State, content: Content, tuning: Tuning, action: 
   }
   if (action.apply && state.job?.id === action.apply) return 'You already work here';
   if (action.item && state.items.includes(action.item)) return 'You already own one';
+  if (action.bank === 'withdraw' && state.savings < (action.money ?? 0)) return `You have $${state.savings} in savings`;
+  if (action.bank === 'repay' && state.bankLoan <= 0) return 'You have no bank loan';
+  if (action.bank === 'borrow' && content.bank && state.bankLoan + (action.money ?? 0) > content.bank.loan_max) return `The bank's limit is $${content.bank.loan_max}`;
   if (action.paper && state.paperWeek === state.week) return 'You already read this week\'s paper';
   if (action.paper && state.week >= tuning.weeksPerGame) return 'Final week: no next week to read about';
   if (action.apply) {
@@ -554,6 +581,10 @@ export function act(state: State, content: Content, tuning: Tuning, actionId: st
     state.rent = marketRent(state, stop);
     state.homeBonus = stop.home_bonus ?? tuning.homeBonus;
   }
+  if (action.bank === 'deposit') state.savings += -money;
+  if (action.bank === 'withdraw') state.savings -= money;
+  if (action.bank === 'borrow') state.bankLoan += money;
+  if (action.bank === 'repay') state.bankLoan += money;
   if (action.item) {
     state.items.push(action.item);
     const it = content.items![action.item];
@@ -562,7 +593,8 @@ export function act(state: State, content: Content, tuning: Tuning, actionId: st
   }
   if (action.trade) {
     const { ticker, side } = action.trade;
-    state.shares[ticker] = side === 'buy' ? (state.shares[ticker] ?? 0) + (content.shares_per_trade ?? 5) : 0;
+    const lot = content.shares_per_trade ?? 5, own = state.shares[ticker] ?? 0;
+    state.shares[ticker] = side === 'buy' ? own + lot : own - Math.min(lot, own);
   }
   if (action.shift && state.job) state.job.shifts += 1;
   if (action.apply) {
@@ -609,7 +641,7 @@ export function act(state: State, content: Content, tuning: Tuning, actionId: st
 
 /** Net worth: cash and shares, less debt and loans. The Get Rich goal reads this. */
 export function netWorth(state: State): number {
-  return state.money + portfolioValue(state) - state.debt - state.loan;
+  return state.money + state.savings + portfolioValue(state) - state.debt - state.loan - state.bankLoan;
 }
 
 /** The goal's current value and target, for the dashboard bar. */
@@ -628,7 +660,7 @@ export function crisisStats(state: State, tuning: Tuning): StatKey[] {
  * Ends the week: rent, food, home bonus, drains, then the weekend recap and the
  * next week, or the end of the game. The recap's cost never takes money below zero.
  */
-export function endWeek(state: State, tuning: Tuning, weekend?: WeekendRecap): WeekReport {
+export function endWeek(state: State, tuning: Tuning, weekend?: WeekendRecap, bank?: Content['bank'], surprise?: SurpriseBill): WeekReport {
   const report: WeekReport = { week: state.week, lines: [], over: false, won: false };
   if (state.over) { report.over = true; report.won = state.won; return report; }
 
@@ -645,6 +677,7 @@ export function endWeek(state: State, tuning: Tuning, weekend?: WeekendRecap): W
     const fx = { happiness: -tuning.shortRentHappiness };
     applyEffects(state, fx);
     report.lines.push({ label: `Short on rent! Paid $${paid}, owe $${state.debt} (incl. late fee)`, money: -paid, effects: fx });
+    report.rentShort = { paid, owed: state.debt };
   }
 
   // Food.
@@ -674,6 +707,17 @@ export function endWeek(state: State, tuning: Tuning, weekend?: WeekendRecap): W
     }
   }
 
+  // The bank: savings grow a little, the loan grows a lot.
+  if (bank && state.savings > 0) {
+    const interest = Math.round(state.savings * bank.savings_rate);
+    state.savings += interest;
+    if (interest) report.lines.push({ label: `Savings interest (now $${state.savings} saved)` });
+  }
+  if (bank && state.bankLoan > 0) {
+    state.bankLoan += Math.round(state.bankLoan * bank.loan_rate);
+    report.lines.push({ label: `Your bank loan grew to $${state.bankLoan}` });
+  }
+
   // Gadgets at home do their thing.
   if (Object.keys(state.weeklyFx).length) {
     applyEffects(state, state.weeklyFx);
@@ -696,6 +740,13 @@ export function endWeek(state: State, tuning: Tuning, weekend?: WeekendRecap): W
       state.money += cost;
       applyEffects(state, weekend.effects);
       report.weekend = { text: weekend.text, money: cost, effects: weekend.effects };
+    }
+    if (surprise) {
+      const amount = Math.round(surprise.amount * state.priceLevel);
+      const paid = Math.min(amount, state.money);
+      state.money -= paid;
+      state.debt += amount - paid;
+      report.surprise = { bill: surprise, paid, owed: amount - paid };
     }
     state.week += 1;
     state.turnsLeft = tuning.turnsPerWeek + state.bonusTurns;
@@ -727,6 +778,16 @@ export function verdict(state: State, tuning: Tuning): string[] {
   if (state.stats.happiness < 40) lines.push('Happiness is low, but your coping mechanisms have never been more efficient.');
   else if (state.stats.happiness > 75) lines.push('You are, against all odds, kind of thriving.');
   return lines.filter(Boolean);
+}
+
+/** Maybe picks a surprise bill for the coming week; low Health makes a medical one likelier. */
+export function pickSurprise(state: State, content: Content, tuning: Tuning, rng: () => number): SurpriseBill | undefined {
+  const list = content.surprise_bills ?? [];
+  const sick = state.stats.health < tuning.lowHealthThreshold;
+  const chance = (content.surprise_chance ?? 0) * (sick ? 2 : 1);
+  if (!list.length || rng() >= chance) return undefined;
+  const pool = sick ? list.filter(b => b.medical) : list;
+  return pool[Math.floor(rng() * pool.length)];
 }
 
 /** Picks this weekend's recap with the game's seeded random numbers. */

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import config from '../../data/config.json';
 import stops from '../../data/board_stops.json';
 import {
-  HOME, act, actionsAt, rentNow, advanceMarket, blocker, netWorth, pickWeekend, startMarket, crisisStats, endWeek, goalProgress, makeRng, newState, preview, stopById, travel, tuningFrom,
+  HOME, act, actionsAt, rentNow, pickSurprise, advanceMarket, blocker, netWorth, pickWeekend, startMarket, crisisStats, endWeek, goalProgress, makeRng, newState, preview, stopById, travel, tuningFrom,
   type Content, type State,
 } from '../../src/game/rules';
 
@@ -444,5 +444,67 @@ describe('Upsell Emporium gadgets', () => {
     const s = at('upsell', { money: 100 });
     expect(actionsAt(s, content, 'upsell').every(a => content.items![a.item!].store === 'upsell')).toBe(true);
     expect(actionsAt(s, content, 'thrifty_mart').some(a => a.id === 'item:vacuum')).toBe(false);
+  });
+});
+
+describe('Bank of Regrets', () => {
+  it('deposits and withdrawals move money between cash and savings', () => {
+    const s = at('bank', { money: 250 });
+    act(s, content, tuning, 'deposit', rng());
+    act(s, content, tuning, 'deposit', rng());
+    expect([s.money, s.savings]).toEqual([50, 200]);
+    act(s, content, tuning, 'withdraw', rng());
+    expect([s.money, s.savings]).toEqual([150, 100]);
+    expect(netWorth(s)).toBe(250);
+  });
+
+  it('cannot withdraw more than is saved', () => {
+    const s = at('bank', { money: 0 });
+    expect(act(s, content, tuning, 'withdraw', rng()).reason).toMatch(/savings/);
+  });
+
+  it('a loan pays out now, grows weekly, and is capped', () => {
+    const s = at('bank', { money: 0, ateThisWeek: true });
+    for (let i = 0; i < 3; i++) expect(act(s, content, tuning, 'borrow', rng()).ok).toBe(true);
+    expect(act(s, content, tuning, 'borrow', rng()).reason).toMatch(/limit/);
+    expect(s.bankLoan).toBe(600);
+    endWeek(s, tuning, undefined, content.bank);
+    expect(s.bankLoan).toBe(630);
+  });
+
+  it('a payment never pays more than is owed', () => {
+    const s = at('bank', { money: 100, bankLoan: 20 });
+    expect(act(s, content, tuning, 'repay', rng()).money).toBe(-20);
+    expect(s.bankLoan).toBe(0);
+    expect(s.money).toBe(80);
+  });
+});
+
+describe('surprise bills', () => {
+  it('a bill is paid from cash and the rest goes to debt', () => {
+    const s = at(HOME, { money: tuning.rent + 30, ateThisWeek: true });
+    const bill = content.surprise_bills![1];
+    const r = endWeek(s, tuning, undefined, undefined, bill);
+    expect(r.surprise).toEqual({ bill, paid: 30, owed: bill.amount - 30 });
+    expect(s.money).toBe(0);
+    expect(s.debt).toBe(bill.amount - 30);
+  });
+
+  it('low Health makes any bill that lands a medical one', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const s = newState(tuning);
+      s.stats.health = tuning.lowHealthThreshold - 1;
+      const b = pickSurprise(s, content, tuning, makeRng(seed));
+      if (b) expect(b.medical).toBe(true);
+    }
+  });
+
+  it('bills are occasional, not weekly', () => {
+    const s = newState(tuning);
+    const r = makeRng(3);
+    let n = 0;
+    for (let i = 0; i < 200; i++) if (pickSurprise(s, content, tuning, r)) n++;
+    expect(n).toBeGreaterThan(10);
+    expect(n).toBeLessThan(80);
   });
 });

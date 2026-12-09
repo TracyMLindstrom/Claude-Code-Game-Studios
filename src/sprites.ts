@@ -281,3 +281,22 @@ export function drawSignHolder(ctx: CanvasRenderingContext2D, boxed: boolean): v
     px(6, 26, 5, 2, INK); px(13, 26, 5, 2, INK);
   }
 }
+
+/** Draws a 20x10 ambulance, facing right. */
+export function drawAmbulance(ctx: CanvasRenderingContext2D): void {
+  const rows = [
+    '....................',
+    '.kkkkkkkkkkkk.......',
+    '.kwwwwwwwwwwkkkkk...',
+    '.kwwwrwwwwwwkllwkk..',
+    '.kwwrrrwwwwwkllwwwk.',
+    '.kwwwrwwwwwwkwwwwwk.',
+    '.krrrrrrrrrrrrrrrrk.',
+    '.kkkkkkkkkkkkkkkkkk.',
+    '...kddk......kddk...',
+    '....kk........kk....',
+  ];
+  const pal: Record<string, string> = { k: INK, w: '#fafafa', r: '#e53935', l: '#9fd3e8', d: '#5a6988' };
+  ctx.clearRect(0, 0, 20, 10);
+  rows.forEach((row, y) => [...row].forEach((c, x) => { if (pal[c]) { ctx.fillStyle = pal[c]; ctx.fillRect(x, y, 1, 1); } }));
+}

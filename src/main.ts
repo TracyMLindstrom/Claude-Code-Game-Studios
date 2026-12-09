@@ -6,11 +6,11 @@ import './style.css';
 import config from '../data/config.json';
 import data from '../data/board_stops.json';
 import {
-  ACTIVE_STATS, act, actionsAt, advanceMarket, currentEvent, portfolioValue, startMarket, rentNow, marketRent, type MarketEvent, type MarketReport, type Rung, blocker, degreeUnlocked, pickWeekend, crisisStats, endWeek, goalProgress, makeRng, netWorth, newState, preview, shiftPay,
+  ACTIVE_STATS, act, actionsAt, advanceMarket, currentEvent, portfolioValue, startMarket, rentNow, marketRent, pickSurprise, type MarketEvent, type MarketReport, type Rung, blocker, degreeUnlocked, pickWeekend, crisisStats, endWeek, goalProgress, makeRng, netWorth, newState, preview, shiftPay,
   stopById, travel, tuningFrom, verdict, type Action, type Content, type GoalId, type StatKey, type State, type WeekReport,
 } from './game/rules';
 import { audioContext, install, params, seedFrom } from './hook';
-import { drawBuilding, drawCar, drawClock, drawRoom, drawSignHolder, drawTile } from './sprites';
+import { drawAmbulance, drawBuilding, drawCar, drawClock, drawRoom, drawSignHolder, drawTile } from './sprites';
 
 // ---- Data -------------------------------------------------------------------------------
 const tuning = tuningFrom(config);
@@ -231,42 +231,62 @@ function renderHud(): void {
   );
 }
 
-/** A vague read on the goal: players feel their way there instead of chasing a number. */
-function goalMood(): string {
+/** Who's winning: one vertical bar per player, as a percent toward their goal. No checklist. */
+function openProgress(): void {
   const g = goalProgress(state, tuning);
-  const f = g.value / g.target;
-  if (f >= 1) return 'You might actually be doing this';
-  if (f >= 0.75) return 'So close you can almost smell it';
-  if (f >= 0.45) return 'Halfway-ish';
-  if (f >= 0.15) return 'It is a start';
-  return 'Early days. Very early.';
+  const pct = Math.max(0, Math.min(100, Math.round((g.value / g.target) * 100)));
+  const col = (name: string, p: number | null): HTMLElement => h('div', { class: 'prog-col' },
+    h('div', { class: 'prog-pct retro' }, p === null ? '?' : `${p}%`),
+    h('div', { class: 'prog-bar' + (p === null ? ' empty' : '') }, h('i', { style: `height:${p ?? 0}%` })),
+    h('div', { class: 'prog-name' }, name));
+  const back = h('button', { class: 'big', id: 'progress-done' }, 'Done');
+  back.addEventListener('click', () => openStats());
+  statsVeil.replaceChildren(h('div', { class: 'sheet', role: 'dialog', 'aria-label': "Who's winning" },
+    h('h2', { class: 'retro', style: 'margin:0 0 4px' }, "WHO'S WINNING?"),
+    h('p', { style: 'margin:0 0 10px;font-size:13px' }, `Week ${state.week} of ${tuning.weeksPerGame}. Goal: ${GOALS[state.goal].name}.`),
+    h('div', { class: 'prog-cols' }, col('You', pct), col('Your rival (coming soon)', null)),
+    h('div', { class: 'row', style: 'margin-top:10px' }, back)));
+  statsVeil.classList.add('on');
 }
 
-/** The Stats page: every score, the job, the closet, and a vague sense of the goal. */
+/** The Stats page: a plain, scrolling statement of your life. It never says how close you are to winning. */
 function openStats(): void {
-  const g = goalProgress(state, tuning);
-  const pct = Math.max(0, Math.min(100, (g.value / g.target) * 100));
+  const goods = state.items.reduce((sum, id) => sum + (content.items?.[id]?.price ?? 0), 0);
+  const job = state.job ? content.jobs[state.job.id] : null;
+  const rung = job && state.job ? job.rungs[state.job.rung] : null;
+  const line = (label: string, value: string): HTMLElement => h('div', { class: 'stat-line' }, h('span', {}, label), h('b', {}, value));
+  const list = (title: string, items: string[], empty: string): HTMLElement[] => [
+    h('h3', {}, title), ...(items.length ? items.map(t => h('div', { class: 'stat-item' }, t)) : [h('div', { class: 'stat-item muted' }, empty)])];
+  const held = Object.entries(state.shares).filter(([, n]) => n > 0)
+    .map(([t, n]) => `${n} ${t} (${content.stocks?.[t]?.name ?? t}), worth ${money(n * (state.prices[t] ?? 0))}`);
   const crisis = crisisStats(state, tuning);
-  const chips: HTMLElement[] = [
-    h('div', { class: 'chip' }, 'Money', h('b', {}, money(state.money))),
-    h('div', { class: 'chip' }, 'Net worth', h('b', {}, money(netWorth(state)))),
-  ];
-  for (const k of ['education', 'career', 'health', 'happiness'] as StatKey[]) {
-    chips.push(h('div', { class: `chip${crisis.includes(k) ? ' crisis' : ''}`, 'data-stat': k }, STAT_NAMES[k], h('b', {}, String(state.stats[k]))));
-  }
-  chips.push(h('div', { class: 'chip' }, 'Job', h('b', { style: 'font-size:11px' }, state.job ? content.jobs[state.job.id].rungs[state.job.rung].title : 'None')));
-  const fit = content.outfits[state.outfit];
-  chips.push(h('div', { class: 'chip', title: fit.detail }, 'Outfit', h('b', { style: 'font-size:11px' }, state.outfit === 'box' ? fit.name : `${fit.name} (${state.outfitWeeksLeft} wk)`)));
-  chips.push(h('div', { class: 'chip' }, 'Diplomas', h('b', { style: 'font-size:11px' }, state.diplomas.length ? state.diplomas.map(d => content.degrees[d].short).join(', ') : 'None')));
-  chips.push(h('div', { class: 'chip' }, 'Shares', h('b', {}, money(portfolioValue(state)))));
   const close = h('button', { class: 'close', 'aria-label': 'Close' }, '✕');
   close.addEventListener('click', () => statsVeil.classList.remove('on'));
-  statsVeil.replaceChildren(h('div', { class: 'sheet', role: 'dialog', 'aria-label': 'Stats' },
-    h('div', { class: 'sheet-head' }, h('div', {}, h('h2', { class: 'retro' }, 'YOUR STATS'), h('p', {}, `Goal: ${GOALS[state.goal].name}`)), close),
-    h('div', { class: 'bar' }, h('i', { style: `width:${pct}%` })),
-    h('p', { style: 'margin:4px 0 10px;font-size:13px' }, goalMood()),
-    h('div', { class: 'stats' }, ...chips),
-    crisis.length ? h('p', { style: 'font-size:13px;margin:10px 0 0' }, 'Something in your life needs attention. You know what you did.') : ''));
+  const done = h('button', { class: 'big', id: 'stats-done' }, 'Done');
+  const progressBtn = h('button', { class: 'big alt', id: 'open-progress' }, "Who's winning?");
+  progressBtn.addEventListener('click', openProgress);
+  done.addEventListener('click', () => statsVeil.classList.remove('on'));
+  statsVeil.replaceChildren(h('div', { class: 'sheet stats-sheet', role: 'dialog', 'aria-label': 'Statistics' },
+    h('div', { class: 'sheet-head' }, h('div', {}, h('h2', { class: 'retro' }, 'STATISTICS'), h('p', {}, `Week ${state.week} · Goal: ${GOALS[state.goal].name}`)), close),
+    h('div', { class: 'stat-scroll' },
+      job && rung ? line(`Works at ${stopById(content, job.employer).name}`, rung.title) : line('Job', 'Between opportunities'),
+      line('Wage', rung ? `${money(shiftPay(state, content, tuning))} a shift` : '$0'),
+      line('Cash', money(state.money)),
+      line('Savings', money(state.savings)),
+      line('Rent', `${money(rentNow(state, tuning))} a week at ${stopById(content, state.home).short}`),
+      line('Rent owed', money(state.debt)),
+      line('Bank loan', money(state.bankLoan)),
+      line('Student loan', money(state.loan)),
+      line('Goods value', money(goods)),
+      line('Investments', money(portfolioValue(state))),
+      line('Net worth', money(netWorth(state))),
+      h('h3', {}, 'You'),
+      ...(['education', 'career', 'health', 'happiness'] as StatKey[]).map(k => h('div', { class: `stat-line${crisis.includes(k) ? ' crisis' : ''}`, 'data-stat': k }, h('span', {}, STAT_NAMES[k]), h('b', {}, String(state.stats[k])))),
+      line('Outfit', state.outfit === 'box' ? content.outfits.box.name : `${content.outfits[state.outfit].name} (${state.outfitWeeksLeft} wk left)`),
+      ...list('Goods owned', state.items.map(id => content.items?.[id]?.name ?? id), 'Nothing yet. Minimalism, or poverty. Who can say.'),
+      ...list('Degrees', state.diplomas.map(dg => content.degrees[dg].name), 'None yet'),
+      ...list('Investments', held, 'None. Your money sleeps under a metaphorical mattress.')),
+    h('div', { class: 'row', style: 'margin-top:8px' }, progressBtn, done)));
   statsVeil.classList.add('on');
 }
 
@@ -277,7 +297,42 @@ function flashTicker(text: string): void {
 
 // ---- Location panel -------------------------------------------------------------------
 function openPanel(): void { panelOpen = true; renderPanel(); show('board'); }
-function closePanel(): void { panelOpen = false; lastResult = null; show('board'); }
+function closePanel(): void { panelOpen = false; brokerOpen = false; lastResult = null; show('board'); }
+
+/** The broker: a table of stocks with prices and your holdings; pick a row, then Buy or Sell. */
+let brokerOpen = false;
+let brokerPick = '';
+function renderBroker(title: string, close: HTMLElement): void {
+  const stocks = Object.entries(content.stocks ?? {});
+  if (!brokerPick) brokerPick = stocks[0]?.[0] ?? '';
+  const lot = content.shares_per_trade ?? 5;
+  const rows = stocks.map(([t, st]) => {
+    const r = h('tr', { class: t === brokerPick ? 'picked' : '', 'data-ticker': t },
+      h('td', {}, h('b', {}, t), h('div', { class: 'blurb' }, st.name)),
+      h('td', { class: 'num' }, money(state.prices[t] ?? st.price)),
+      h('td', { class: 'num' }, String(state.shares[t] ?? 0)));
+    r.addEventListener('click', () => { brokerPick = t; renderPanel(); });
+    return r;
+  });
+  const pick = actionsAt(state, content, 'bank');
+  const btn = (side: 'buy' | 'sell', label: string): HTMLButtonElement => {
+    const a = pick.find(x => x.id === `${side}:${brokerPick}`);
+    const b = h('button', { class: 'big' + (side === 'sell' ? ' alt' : ''), id: `broker-${side}` }, label);
+    if (!a || blocker(state, content, tuning, a)) b.disabled = true;
+    else b.addEventListener('click', () => doAction(a.id));
+    return b;
+  };
+  const done = h('button', { class: 'big alt', id: 'broker-done' }, 'Done');
+  done.addEventListener('click', () => { brokerOpen = false; lastResult = null; renderPanel(); });
+  const blurb = content.stocks?.[brokerPick]?.blurb ?? '';
+  panelVeil.replaceChildren(h('div', { class: 'sheet', role: 'dialog', 'aria-label': 'Broker' },
+    h('div', { class: 'sheet-head' }, h('div', {}, h('h2', { class: 'retro' }, 'THE BROKER'), h('p', {}, `${title}. "Past performance is a vibe."`)), close),
+    h('div', { class: 'sheet-meta' }, h('span', {}, `💵 ${money(state.money)}`), h('span', {}, `Trades are ${lot} shares at a time`)),
+    h('table', { class: 'broker' }, h('thead', {}, h('tr', {}, h('th', {}, 'Investment'), h('th', { class: 'num' }, 'Price'), h('th', { class: 'num' }, 'You own'))), h('tbody', {}, ...rows)),
+    h('p', { class: 'blurb', style: 'margin:6px 0 8px' }, blurb),
+    h('div', { class: 'row' }, btn('buy', `Buy ${lot}`), btn('sell', `Sell ${lot}`), done),
+    lastResult ? h('div', { class: 'result', 'data-testid': 'result' }, lastResult.text) : ''));
+}
 panelVeil.addEventListener('click', e => { if (e.target === panelVeil) closePanel(); });
 
 function effectTags(m: number, effects: Partial<Record<StatKey, number>>): HTMLElement[] {
@@ -301,10 +356,16 @@ function renderPanel(): void {
     meta.push(h('span', {}, `🎓 Diplomas: ${state.diplomas.length ? state.diplomas.map(dg => content.degrees[dg].short).join(', ') : 'none yet'}`));
   }
   if (stop.id === 'kwick_buy') meta.push(h('span', {}, state.pantry ? `🥫 Food stocked for ${state.pantry} more week${state.pantry === 1 ? '' : 's'}` : state.ateThisWeek ? '🥫 Fed this week' : '🥫 No food yet this week'));
-  if (stop.id === 'bank') meta.push(h('span', {}, `📈 Your shares are worth ${money(portfolioValue(state))}`));
+  if (stop.id === 'bank') meta.push(h('span', {}, `🐷 Savings ${money(state.savings)}`), h('span', {}, `📈 Shares ${money(portfolioValue(state))}`), h('span', {}, `💳 Loan ${money(state.bankLoan)}`));
   if (stop.rent !== undefined && state.home === stop.id) meta.push(h('span', {}, `🏠 Your rent: $${rentNow(state, tuning)}/week, locked in`));
   if (stop.rent !== undefined && state.home !== stop.id) meta.push(h('span', {}, `🔑 Rent here today: $${marketRent(state, stop)}/week`));
-  const actions = actionsAt(state, content, stop.id).map(a => actionButton(a));
+  const actions = actionsAt(state, content, stop.id).filter(a => !a.trade).map(a => actionButton(a));
+  if (stop.id === 'bank') {
+    const broker = h('button', { class: 'action', 'data-action': 'broker' }, h('div', { class: 'label' }, 'See the broker'), h('div', { class: 'tags' }, h('span', { class: 'tag time' }, 'quick')));
+    broker.addEventListener('click', () => { brokerOpen = true; lastResult = null; renderPanel(); });
+    actions.push(broker);
+  }
+  if (stop.id === 'bank' && brokerOpen) { renderBroker(stop.name, close); return; }
   const body: (Node | string)[] = [
     h('div', { class: 'sheet-head' },
       sprite(20, 20, ctx => drawBuilding(ctx, stop.sprite, stop.colors[0], stop.colors[1])),
@@ -431,14 +492,34 @@ function showWardrobe(then: () => void): void {
   const w = report?.wardrobe;
   if (!w) { then(); return; }
   const boxed = w === 'worn';
-  const done = h('button', { class: 'big', id: 'wardrobe-done' }, boxed ? 'Ugh. Fine.' : 'Noted');
-  done.addEventListener('click', () => { weekendVeil.classList.remove('on'); then(); });
-  const card = h('div', { class: 'weekend-card sign-card', role: 'dialog', 'aria-label': 'Your clothes' },
-    h('div', { class: 'held-sign retro' }, boxed ? 'NO SHIRT, NO SHOES, NO SHIFTS' : 'THESE CLOTHES ARE DONE'),
-    sprite(24, 28, ctx => drawSignHolder(ctx, boxed), 'sign-holder'),
-    h('p', {}, boxed
+  showSign({
+    id: 'wardrobe', sign: boxed ? 'NO SHIRT, NO SHOES, NO SHIFTS' : 'THESE CLOTHES ARE DONE', boxed,
+    text: boxed
       ? 'Your clothes gave out. You are wearing a shipping box and foam clogs. No job will let you in until you buy something at Thrifty Mart.'
-      : 'Your clothes are falling apart. Buy new ones at Thrifty Mart this week, or next week you are going to work in a shipping box. (You are not going to work.)'),
+      : 'Your clothes are falling apart. Buy new ones at Thrifty Mart this week, or next week you are going to work in a shipping box. (You are not going to work.)',
+    button: boxed ? 'Ugh. Fine.' : 'Noted',
+  }, then);
+}
+
+/** The rent sign, when rent came up short. */
+function showRent(then: () => void): void {
+  const r = report?.rentShort;
+  if (!r) { then(); return; }
+  showSign({
+    id: 'rent', sign: `RENT IS DUE: ${money(r.owed)}`,
+    text: `You could only pay ${money(r.paid)}. Your landlord added a late fee and a sad face emoji. It comes out first next week.`,
+    button: 'I know. I KNOW.',
+  }, then);
+}
+
+/** One held-up sign in the middle of the board: the pattern every announcement uses. */
+function showSign(o: { id: string; sign: string; text: string; button: string; boxed?: boolean }, then: () => void): void {
+  const done = h('button', { class: 'big', id: `${o.id}-done` }, o.button);
+  done.addEventListener('click', () => { weekendVeil.classList.remove('on'); then(); });
+  const card = h('div', { class: 'weekend-card sign-card', role: 'dialog', 'aria-label': o.sign },
+    h('div', { class: 'held-sign retro' }, o.sign),
+    sprite(24, 28, ctx => drawSignHolder(ctx, !!o.boxed), 'sign-holder'),
+    h('p', {}, o.text),
     h('div', { class: 'row', style: 'margin-top:6px' }, done));
   weekendVeil.replaceChildren(card);
   weekendVeil.classList.add('on');
@@ -446,10 +527,34 @@ function showWardrobe(then: () => void): void {
   tone(220, 0.12); setTimeout(() => tone(196, 0.16), 120);
 }
 
+/** A surprise bill, held up like a sign, while an ambulance (or a tow truck of feelings) drives past. */
+function showBill(then: () => void): void {
+  const sb = report?.surprise;
+  if (!sb) { then(); return; }
+  const done = h('button', { class: 'big', id: 'bill-done' }, sb.owed ? 'Put the rest on my tab' : 'Pay it');
+  done.addEventListener('click', () => { weekendVeil.classList.remove('on'); then(); });
+  const card = h('div', { class: 'weekend-card bill-card', role: 'dialog', 'aria-label': 'Surprise bill' },
+    sb.bill.medical ? sprite(20, 10, drawAmbulance, 'ambulance') : '',
+    h('div', { class: 'bill-paper' },
+      h('div', { class: 'bill-title retro' }, sb.bill.title),
+      h('div', { class: 'bill-from' }, sb.bill.from),
+      h('div', { class: 'bill-rule' }),
+      h('p', {}, sb.bill.text),
+      h('div', { class: 'bill-small' }, 'PLEASE PAY THE AMOUNT SHOWN. OR ELSE. (NICELY.)'),
+      h('div', { class: 'bill-amount retro' }, money(sb.paid + sb.owed))),
+    sb.owed ? h('p', { class: 'bill-owed' }, `You only had ${money(sb.paid)}. The other ${money(sb.owed)} comes out with next week's rent.`) : '',
+    h('div', { class: 'row', style: 'margin-top:8px' }, done));
+  weekendVeil.replaceChildren(card);
+  weekendVeil.classList.add('on');
+  centerOnBoard(card);
+  if (sb.bill.medical) { tone(988, 0.15); setTimeout(() => tone(784, 0.15), 180); setTimeout(() => tone(988, 0.15), 360); }
+  else tone(196, 0.2);
+}
+
 /** The weekend card, then the clothes sign and the front page when they apply. */
 function afterWeekend(): void {
   const wk = report?.weekend;
-  const next = (): void => { weekendVeil.classList.remove('on'); showWardrobe(() => { if (market?.event) showNews(market.event); }); };
+  const next = (): void => { weekendVeil.classList.remove('on'); showRent(() => showWardrobe(() => showBill(() => { if (market?.event) showNews(market.event); }))); };
   if (!wk) { next(); return; }
   const done = h('button', { class: 'big', id: 'weekend-done' }, `On to week ${state.week}`);
   done.addEventListener('click', next);
@@ -487,7 +592,7 @@ function showNews(ev: MarketEvent): void {
 function onEndWeek(): void {
   if (moving) return;
   panelOpen = false; lastResult = null;
-  report = endWeek(state, tuning, pickWeekend(content, rng));
+  report = endWeek(state, tuning, pickWeekend(content, rng), content.bank, pickSurprise(state, content, tuning, rng));
   market = report.over ? undefined : advanceMarket(state, content, rng);
   tone(392, 0.1); tone(330, 0.14);
   renderSummary();

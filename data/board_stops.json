@@ -485,7 +485,44 @@
         "#a6c8ff"
       ],
       "flavor": "Past performance is not a guarantee of anything. Neither are we.",
-      "actions": []
+      "actions": [
+        {
+          "id": "deposit",
+          "label": "Deposit $100",
+          "turns": 0,
+          "money": -100,
+          "bank": "deposit",
+          "effects": {},
+          "result": "Deposited. It will earn 1% a week, which the bank calls 'generous.'"
+        },
+        {
+          "id": "withdraw",
+          "label": "Withdraw $100",
+          "turns": 0,
+          "money": 100,
+          "bank": "withdraw",
+          "effects": {},
+          "result": "Withdrawn. The teller looked personally hurt."
+        },
+        {
+          "id": "repay",
+          "label": "Make a loan payment",
+          "turns": 0,
+          "money": -50,
+          "bank": "repay",
+          "effects": {},
+          "result": "Payment made. The loan shrank. Slightly. Emotionally, a lot."
+        },
+        {
+          "id": "borrow",
+          "label": "Apply for a $200 loan",
+          "turns": 1,
+          "money": 200,
+          "bank": "borrow",
+          "effects": {},
+          "result": "Approved instantly. That should worry you. It grows 5% a week."
+        }
+      ]
     },
     {
       "id": "luxe",
@@ -903,6 +940,13 @@
       "volatility": 0.02,
       "trend": 0.02,
       "blurb": "Slow and steady. The beige sweater of investing."
+    },
+    "HYPE": {
+      "name": "HypeCoin (a meme coin)",
+      "price": 4,
+      "volatility": 0.6,
+      "trend": 0,
+      "blurb": "Can double or crash in a week. Number go up. Usually."
     }
   },
   "shares_per_trade": 5,
@@ -1168,5 +1212,60 @@
       "store": "upsell"
     }
   },
-  "max_bonus_turns": 2
+  "max_bonus_turns": 2,
+  "bank": {
+    "_doc": "Bank of Regrets. Savings earn a little each week; the loan grows a lot. Both count in net worth.",
+    "step": 100,
+    "loan_step": 200,
+    "loan_max": 600,
+    "repay_step": 50,
+    "savings_rate": 0.01,
+    "loan_rate": 0.05
+  },
+  "_surprise_doc": "A surprise bill can land at the start of a week (surprise_chance). Health under low_health_threshold makes a medical one more likely.",
+  "surprise_chance": 0.22,
+  "surprise_bills": [
+    {
+      "title": "TELEHEALTH BILL",
+      "from": "Dr. Dollar's Video Visits",
+      "text": "You had a 4-minute video call about a weird cough. The doctor's camera was off the whole time.",
+      "amount": 95,
+      "medical": true
+    },
+    {
+      "title": "URGENT CARE BILL",
+      "from": "Kind-Of-Urgent Care",
+      "text": "You walked in with a sprained wrist. You walked out with a sprained wrist and a bill.",
+      "amount": 140,
+      "medical": true
+    },
+    {
+      "title": "AMBULANCE BILL",
+      "from": "Speedy Wellness Transport",
+      "text": "You fainted at the gym. The ambulance ride was three blocks. It was billed by the vibe.",
+      "amount": 210,
+      "medical": true
+    },
+    {
+      "title": "REPAIR BILL",
+      "from": "Cracked Screen Clinic",
+      "text": "Your phone fell face-down on the sidewalk. It knew what it did.",
+      "amount": 80,
+      "medical": false
+    },
+    {
+      "title": "CHARGING FINE",
+      "from": "City Parking Authority",
+      "text": "You left your car at the charger 6 minutes after it was full. The fine was faster than the charge.",
+      "amount": 45,
+      "medical": false
+    },
+    {
+      "title": "SUBSCRIPTION RENEWAL",
+      "from": "An app you forgot you had",
+      "text": "You subscribed to a meditation app in March. You have meditated zero times. It renewed annually.",
+      "amount": 60,
+      "medical": false
+    }
+  ]
 }
