@@ -113,7 +113,19 @@ function windows(px: Px, x0: number, y0: number, cols: number, rows: number, dx:
 }
 
 /** Draws one board tile, 32x32, for a stop's building kind. */
-export function drawTile(ctx: CanvasRenderingContext2D, kind: string, main: string, accent: string, slot: number, dim = false): void {
+/** Which side of the board a tile sits on: the street runs along its inner edge. */
+export type Side = 'top' | 'right' | 'bottom' | 'left';
+
+/** A sidewalk from the building's front door to the street, on the tile's ground. */
+function sidewalk(px: Px, side: Side): void {
+  const walk = (x: number, y: number, w: number, h: number): void => { px(x, y, w, h, '#b8a57d'); px(x + 1, y + 1, w - 2, h - 2, '#e2d3ab'); };
+  if (side === 'top') walk(13, 26, 6, 6);
+  if (side === 'right') { walk(0, 27, 19, 5); }
+  if (side === 'left') { walk(13, 27, 19, 5); }
+  if (side === 'bottom') { walk(0, 27, 19, 5); walk(0, 0, 5, 32); }
+}
+
+export function drawTile(ctx: CanvasRenderingContext2D, kind: string, main: string, accent: string, slot: number, dim = false, side: Side = 'top'): void {
   const px: Px = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
   ctx.clearRect(0, 0, 32, 32);
   const ground = dim ? '#8d8f84' : GROUNDS[slot % GROUNDS.length];
@@ -129,7 +141,8 @@ export function drawTile(ctx: CanvasRenderingContext2D, kind: string, main: stri
     tree(px, 1, 1, '#556b2f', '#6b8e23');
     return;
   }
-  tree(px, 0, 1); tree(px, 26, 3, '#1b5e20', '#388e3c');
+  sidewalk(px, side);
+  if (side === 'bottom') tree(px, 26, 1, '#1b5e20', '#388e3c'); else { tree(px, 0, 1); tree(px, 26, 3, '#1b5e20', '#388e3c'); }
   // The building's facade is drawn flat on its own canvas, then extruded into a
   // three-quarter view: a lit roof, a shaded, dithered side wall and a cast shadow.
   const off = ctx.canvas.ownerDocument.createElement('canvas');

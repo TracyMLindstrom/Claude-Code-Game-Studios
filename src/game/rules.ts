@@ -199,6 +199,8 @@ export interface Tuning {
   weeksPerGame: number;
   startMoney: number;
   rent: number;
+  /** Rent is due at the end of every this-many weeks. */
+  rentPeriod: number;
   lateFee: number;
   shortRentHappiness: number;
   startHealth: number;
@@ -331,7 +333,7 @@ export function tuningFrom(config: Record<string, unknown>): Tuning {
   const v = (k: string): number => (config[k] as { value: number }).value;
   return {
     turnsPerWeek: v('turns_per_week'), weeksPerGame: v('weeks_per_game'),
-    startMoney: v('start_money'), rent: v('rent'), lateFee: v('late_fee'), shortRentHappiness: v('short_rent_happiness'),
+    startMoney: v('start_money'), rent: v('rent'), rentPeriod: v('rent_period_weeks'), lateFee: v('late_fee'), shortRentHappiness: v('short_rent_happiness'),
     startHealth: v('start_health'), startHappiness: v('start_happiness'),
     weeklyHealthDrain: v('weekly_health_drain'), weeklyHappinessDrain: v('weekly_happiness_drain'),
     hungerHealth: v('hunger_health'), hungerHappiness: v('hunger_happiness'),
@@ -448,7 +450,7 @@ export function actionsAt(state: State, content: Content, stopId: string): Actio
   const stop = stopById(content, stopId);
   const own = stop.actions;
   if (stop.rent !== undefined && state.home !== stopId) {
-    return [{ id: 'lease', label: `Sign a lease here: $${marketRent(state, stop)}/week, locked in`, turns: 1, money: -marketRent(state, stop),
+    return [{ id: 'lease', label: `Sign a lease here: $${marketRent(state, stop)} a month, locked in`, turns: 1, money: -marketRent(state, stop),
       effects: {}, lease: true, result: 'Lease signed. The deposit is gone forever, as is tradition.' }];
   }
   const items = itemActions(state, content, stopId);
@@ -507,7 +509,17 @@ export function advanceMarket(state: State, content: Content, rng: () => number)
   return { event: ev, moves };
 }
 
-/** Your weekly rent: locked at what you signed for, whatever inflation does. */
+/** True when rent is due at the end of this week: every `rentPeriod` weeks. */
+export function rentDue(state: State, tuning: Tuning): boolean {
+  return state.week % tuning.rentPeriod === 0;
+}
+
+/** Weeks until rent is next due, counting this one (1 means at the end of this week). */
+export function weeksToRent(state: State, tuning: Tuning): number {
+  return tuning.rentPeriod - ((state.week - 1) % tuning.rentPeriod);
+}
+
+/** Your rent per period: locked at what you signed for, whatever inflation does. */
 export function rentNow(state: State, _tuning?: Tuning): number {
   return state.rent;
 }
@@ -582,6 +594,7 @@ export function blocker(state: State, content: Content, tuning: Tuning, action: 
   if (action.bank === 'repay' && state.bankLoan <= 0) return 'You have no bank loan';
   if (action.bank === 'borrow' && content.bank && state.bankLoan + (action.money ?? 0) > content.bank.loan_max) return `The bank's limit is $${content.bank.loan_max}`;
   if (action.rentDesk === 'extension' && state.extensionUsed) return 'You already used your one extension this game';
+  if (action.rentDesk === 'extension' && !rentDue(state, tuning)) return 'Rent isn\'t due this week';
   if (action.rentDesk === 'extension' && state.week >= tuning.weeksPerGame) return 'No next week to push it to';
   if (action.paper && state.paperWeek === state.week) return 'You already read this week\'s paper';
   if (action.paper && state.week >= tuning.weeksPerGame) return 'Final week: no next week to read about';
@@ -724,10 +737,11 @@ export function endWeek(state: State, tuning: Tuning, weekend?: WeekendRecap, ba
   if (state.over) { report.over = true; report.won = state.won; return report; }
 
   // Rent, after any debt from last week.
-  const deferred = state.extension ? rentNow(state, tuning) : 0;
+  const due = rentDue(state, tuning) ? rentNow(state, tuning) : 0;
+  const deferred = state.extension ? due : 0;
   state.extension = false;
   if (deferred) report.lines.push({ label: 'Rent pushed to next week (thanks, landlord)' });
-  const owed = rentNow(state, tuning) - deferred + state.debt;
+  const owed = due - deferred + state.debt;
   if (state.money >= owed) {
     state.money -= owed;
     if (owed) report.lines.push({ label: state.debt ? 'Rent and last week\'s back rent' : 'Rent', money: -owed });

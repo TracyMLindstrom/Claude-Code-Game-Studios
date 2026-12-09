@@ -8,7 +8,9 @@ import {
   type Content, type State,
 } from '../../src/game/rules';
 
-const tuning = tuningFrom(config);
+// Most tests use weekly rent at the old price so their arithmetic stays simple;
+// the 'monthly rent' block covers the real cadence.
+const tuning = { ...tuningFrom(config), rentPeriod: 1, rent: 75 };
 const content = stops as unknown as Content;
 const rng = (): (() => number) => makeRng(7);
 
@@ -432,7 +434,7 @@ describe('groceries, the paper and the market', () => {
 
 describe('apartments and knickknacks', () => {
   it('signing a lease moves you in and locks the rent at today\'s price', () => {
-    const s = at('luxe', { money: 500, priceLevel: 1.2 });
+    const s = at('luxe', { money: 2000, priceLevel: 1.2 });
     expect(actionsAt(s, content, 'luxe').map(a => a.id)).toEqual(['lease']);
     expect(act(s, content, tuning, 'lease', rng()).ok).toBe(true);
     expect(s.home).toBe('luxe');
@@ -450,7 +452,7 @@ describe('apartments and knickknacks', () => {
   });
 
   it('the week ends at your new home with its bigger rest bonus', () => {
-    const s = at('luxe', { money: 500, ateThisWeek: true });
+    const s = at('luxe', { money: 2000, ateThisWeek: true });
     act(s, content, tuning, 'lease', rng());
     const health = s.stats.health;
     endWeek(s, tuning);
@@ -551,6 +553,27 @@ describe('surprise bills', () => {
     for (let i = 0; i < 200; i++) if (pickSurprise(s, content, tuning, r)) n++;
     expect(n).toBeGreaterThan(10);
     expect(n).toBeLessThan(80);
+  });
+});
+
+describe('monthly rent', () => {
+  it('is due only every 4 weeks', () => {
+    const real = tuningFrom(config);
+    const s = newState(real);
+    s.ateThisWeek = true;
+    const start = s.money;
+    for (let w = 1; w < real.rentPeriod; w++) { endWeek(s, real); s.ateThisWeek = true; }
+    expect(s.money).toBe(start);
+    s.money = 1000;
+    endWeek(s, real);
+    expect(s.money).toBe(1000 - real.rent);
+  });
+
+  it('the landlord only gives more time in a week rent is due', () => {
+    const real = tuningFrom(config);
+    const s = newState(real);
+    s.at = HOME;
+    expect(act(s, content, real, 'extension', rng()).reason).toMatch(/isn't due/);
   });
 });
 

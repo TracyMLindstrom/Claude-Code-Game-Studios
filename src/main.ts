@@ -6,11 +6,11 @@ import './style.css';
 import config from '../data/config.json';
 import data from '../data/board_stops.json';
 import {
-  ACTIVE_STATS, act, actionsAt, advanceMarket, currentEvent, portfolioValue, startMarket, rentNow, marketRent, pickSurprise, type MarketEvent, type MarketReport, type Rung, blocker, degreeUnlocked, pickWeekend, crisisStats, endWeek, goalProgress, makeRng, netWorth, newState, preview, shiftPay,
+  ACTIVE_STATS, act, actionsAt, weeksToRent, advanceMarket, currentEvent, portfolioValue, startMarket, rentNow, marketRent, pickSurprise, type MarketEvent, type MarketReport, type Rung, blocker, degreeUnlocked, pickWeekend, crisisStats, endWeek, goalProgress, makeRng, netWorth, newState, preview, shiftPay,
   stopById, travel, tuningFrom, verdict, type Action, type Content, type GoalId, type StatKey, type State, type WeekReport,
 } from './game/rules';
 import { audioContext, install, params, seedFrom } from './hook';
-import { drawAmbulance, drawBuilding, drawCar, drawPerson, drawClock, drawRoom, drawSignHolder, drawTile, drawWalker, POSE_FRAMES, type Pose } from './sprites';
+import { drawAmbulance, drawBuilding, drawCar, drawPerson, drawClock, drawRoom, drawSignHolder, drawTile, drawWalker, POSE_FRAMES, type Pose, type Side } from './sprites';
 
 // ---- Data -------------------------------------------------------------------------------
 const tuning = tuningFrom(config);
@@ -120,7 +120,7 @@ function startGame(goal: GoalId): void {
 }
 
 // ---- Board ------------------------------------------------------------------------------
-let boardGrid: HTMLDivElement, carEl: HTMLCanvasElement, dashEl: HTMLDivElement, belowEl: HTMLDivElement;
+let boardGrid: HTMLDivElement, carEl: HTMLCanvasElement, walkerEl: HTMLCanvasElement, walkerX = 18, dashEl: HTMLDivElement, belowEl: HTMLDivElement;
 const stopEls: HTMLButtonElement[] = [];
 
 /** Grid row and column (1-based) of perimeter slot i, clockwise from the top-left. */
@@ -133,7 +133,7 @@ function cellOf(i: number): [number, number] {
 
 function buildBoard(): void {
   boardGrid = h('div', { class: 'board' });
-  boardGrid.append(h('div', { class: 'road' }));
+  boardGrid.append(roadSvg());
   stopEls.length = 0;
   content.board.forEach((slot, i) => {
     const [r, c] = cellOf(i);
@@ -141,15 +141,17 @@ function buildBoard(): void {
     const stop = lot ? null : stopById(content, slot);
     const name = lot ? slot.slice(4) : stop!.short;
     const el = h('button', { class: `stop${lot ? ' lot' : ''}`, style: `grid-row:${r};grid-column:${c}`, 'data-stop': slot, 'aria-label': lot ? `${name}, coming soon` : stop!.name },
-      sprite(32, 32, ctx => drawTile(ctx, lot ? 'lot' : stop!.sprite, lot ? '#555' : stop!.colors[0], lot ? '#888' : stop!.colors[1], i, lot), 'tile'),
+      sprite(32, 32, ctx => drawTile(ctx, lot ? 'lot' : stop!.sprite, lot ? '#555' : stop!.colors[0], lot ? '#888' : stop!.colors[1], i, lot, sideOf(r, c)), 'tile'),
       h('span', {}, name));
     if (!lot) el.addEventListener('click', () => onStop(slot));
     stopEls.push(el);
     boardGrid.append(el);
   });
   dashEl = h('div', { class: 'dash' });
-  carEl = sprite(16, 24, ctx => drawWalker(ctx, 'idle', 0), 'walker');
-  boardGrid.append(dashEl, carEl);
+  carEl = sprite(16, 10, drawCar, 'car');
+  walkerEl = sprite(16, 24, ctx => drawWalker(ctx, 'idle', 0), 'walker');
+  walkerEl.style.left = `${walkerX}%`;
+  boardGrid.append(dashEl, h('div', { class: 'stage' }, walkerEl), carEl);
   belowEl = h('div', { class: 'below' });
   boardEl.replaceChildren(boardGrid, belowEl);
   placeCar(slotOf(state.at), false);
@@ -158,18 +160,70 @@ function buildBoard(): void {
 
 const slotOf = (id: string): number => content.board.indexOf(id);
 
-/** Where the walker stands on the ring road beside slot i, in board pixels. */
-function posOf(i: number): [number, number] {
+/** Which side of the board a cell is on; corners count as their row. */
+function sideOf(r: number, c: number): Side {
+  return r === 1 ? 'top' : r === 5 ? 'bottom' : c === 5 ? 'right' : 'left';
+}
+
+/**
+ * The street beside slot i, in cell units: just inside the town, nudged in and out
+ * from slot to slot so the road winds instead of running a ruler-straight square.
+ */
+function roadPt(i: number): [number, number] {
   const [r, c] = cellOf(i);
-  const cell = boardGrid.clientWidth / 5;
-  let x = (c - 0.5) * cell, y = (r - 0.5) * cell;
-  const pull = cell * 0.62; // onto the ring road just inside the town
+  let x = c - 0.5, y = r - 0.5;
+  const pull = 0.64;
   if (r === 1) y += pull; else if (r === 5) y -= pull;
   if (c === 1) x += pull; else if (c === 5) x -= pull;
+  const corner = (r === 1 || r === 5) && (c === 1 || c === 5);
+  if (!corner) {
+    const w = i % 2 ? 0.1 : -0.06; // positive bends inward, toward the middle
+    if (r === 1) y += w; else if (r === 5) y -= w; else if (c === 1) x += w; else x -= w;
+  } else {
+    // Round the corners: cut each one diagonally toward the middle.
+    x += c === 1 ? 0.14 : -0.14; y += r === 1 ? 0.14 : -0.14;
+  }
   return [x, y];
 }
 
-/** Puts the walker on the road beside slot i. */
+/** The winding street as an SVG path through every slot's road point (a closed Catmull-Rom curve). */
+function roadPath(): string {
+  const n = content.board.length, p = Array.from({ length: n }, (_, i) => roadPt(i));
+  const at = (k: number): [number, number] => p[(k + n) % n];
+  let d = `M${at(0)[0].toFixed(3)},${at(0)[1].toFixed(3)}`;
+  for (let k = 0; k < n; k++) {
+    const [p0, p1, p2, p3] = [at(k - 1), at(k), at(k + 1), at(k + 2)];
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d += ` C${c1[0].toFixed(3)},${c1[1].toFixed(3)} ${c2[0].toFixed(3)},${c2[1].toFixed(3)} ${p2[0].toFixed(3)},${p2[1].toFixed(3)}`;
+  }
+  return `${d} Z`;
+}
+
+/** The street, drawn over the grass and the tiles' inner edges. */
+function roadSvg(): SVGSVGElement {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('class', 'streets'); svg.setAttribute('viewBox', '0 0 5 5'); svg.setAttribute('preserveAspectRatio', 'none');
+  const d = roadPath();
+  for (const [stroke, width, dash] of [['#1b1b2f', '0.4', ''], ['#5b5f73', '0.32', ''], ['#6b7085', '0.2', ''], ['#fee761', '0.025', '0.12 0.1']]) {
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', d); path.setAttribute('fill', 'none'); path.setAttribute('stroke', stroke);
+    path.setAttribute('stroke-width', width); path.setAttribute('stroke-linejoin', 'round');
+    if (dash) path.setAttribute('stroke-dasharray', dash);
+    svg.append(path);
+  }
+  return svg;
+}
+
+/** Where the car sits on the ring road beside slot i, in board pixels. */
+function posOf(i: number): [number, number] {
+  const cell = boardGrid.clientWidth / 5;
+  const [x, y] = roadPt(i);
+  return [x * cell, y * cell];
+}
+
+/** Puts the car on the road beside slot i. */
 function placeCar(i: number, animate: boolean): void {
   const [x, y] = posOf(i);
   carEl.style.transition = animate ? '' : 'none';
@@ -180,10 +234,10 @@ function placeCar(i: number, animate: boolean): void {
 let pose: Pose = 'idle', poseFrame = 0, poseTimer = 0, poseBack = 0;
 /** Strikes a pose and loops its frames; with `ms`, returns to idle afterwards. */
 function setPose(p: Pose, flip = false, ms = 0): void {
-  if (!carEl) return;
+  if (!walkerEl) return;
   pose = p; poseFrame = 0;
-  carEl.classList.toggle('flip', flip);
-  const draw = (): void => drawWalker(carEl.getContext('2d')!, pose, poseFrame);
+  walkerEl.classList.toggle('flip', flip);
+  const draw = (): void => drawWalker(walkerEl.getContext('2d')!, pose, poseFrame);
   draw();
   clearInterval(poseTimer); clearTimeout(poseBack);
   if (POSE_FRAMES[p] > 1) poseTimer = window.setInterval(() => { poseFrame += 1; draw(); }, p === 'wave' ? 220 : 110);
@@ -197,18 +251,25 @@ function driveTo(from: number, to: number, done: () => void): void {
   const dir = fwd <= back ? 1 : -1, steps = Math.min(fwd, back);
   if (params.get('manual') === '1' || steps === 0) { placeCar(to, false); setPose('idle'); done(); return; }
   moving = true;
+  // While the car drives, the character strolls across the middle of the board.
+  const goRight = walkerX < 50, hopMs = 160;
+  walkerX = goRight ? 82 : 18;
+  walkerEl.style.transition = `left ${steps * hopMs}ms linear`;
+  walkerEl.style.left = `${walkerX}%`;
+  setPose('side', !goRight);
   let k = 0;
   const hop = (): void => {
     const a = posOf((from + dir * k + n) % n);
     k += 1;
     const b = posOf((from + dir * k + n) % n);
     const dx = b[0] - a[0], dy = b[1] - a[1];
-    // Face the way we walk: sideways, toward the camera, or away from it.
-    const p: Pose = Math.abs(dx) >= Math.abs(dy) ? 'side' : dy > 0 ? 'front' : 'back';
-    if (p !== pose || (p === 'side' && carEl.classList.contains('flip') !== dx < 0)) setPose(p, p === 'side' && dx < 0);
+    // Point the car the way it drives.
+    const rot = Math.abs(dx) >= Math.abs(dy) ? 0 : dy > 0 ? 90 : -90;
+    carEl.style.setProperty('--rot', `${rot}deg`);
+    carEl.style.setProperty('--sx', rot === 0 && dx < 0 ? '-1' : '1');
     placeCar((from + dir * k + n) % n, true);
     tone(220 + k * 20, 0.04, 'triangle');
-    if (k < steps) setTimeout(hop, 260); else setTimeout(() => { moving = false; setPose('wave', false, 900); done(); }, 270);
+    if (k < steps) setTimeout(hop, hopMs); else setTimeout(() => { moving = false; setPose('wave', false, 900); done(); }, hopMs + 10);
   };
   hop();
 }
@@ -384,8 +445,8 @@ function renderPanel(): void {
   }
   if (stop.id === 'kwick_buy') meta.push(h('span', {}, state.pantry ? `🥫 Food stocked for ${state.pantry} more week${state.pantry === 1 ? '' : 's'}` : state.ateThisWeek ? '🥫 Fed this week' : '🥫 No food yet this week'));
   if (stop.id === 'bank') meta.push(h('span', {}, `🐷 Savings ${money(state.savings)}`), h('span', {}, `📈 Shares ${money(portfolioValue(state))}`), h('span', {}, `💳 Loan ${money(state.bankLoan)}`));
-  if (stop.rent !== undefined && state.home === stop.id) meta.push(h('span', {}, `🏠 Your rent: $${rentNow(state, tuning)}/week, locked in`));
-  if (stop.rent !== undefined && state.home !== stop.id) meta.push(h('span', {}, `🔑 Rent here today: $${marketRent(state, stop)}/week`));
+  if (stop.rent !== undefined && state.home === stop.id) meta.push(h('span', {}, `🏠 Rent: $${rentNow(state, tuning)} a month, due ${weeksToRent(state, tuning) === 1 ? 'this week' : `in ${weeksToRent(state, tuning)} weeks`}`));
+  if (stop.rent !== undefined && state.home !== stop.id) meta.push(h('span', {}, `🔑 Rent here today: $${marketRent(state, stop)} a month`));
   const actions = actionsAt(state, content, stop.id).filter(a => !a.trade && (!a.apply || a.apply === jobPick)).map(a => actionButton(a));
   if (stop.id === 'employment') {
     if (state.job) meta.push(h('span', {}, `💼 ${content.jobs[state.job.id].rungs[state.job.rung].title}, ${stopById(content, content.jobs[state.job.id].employer).short}`));
