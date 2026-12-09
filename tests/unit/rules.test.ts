@@ -699,3 +699,20 @@ describe('A to F additions', () => {
     expect(s.rival.line).toMatch(/Ryder Di/);
   });
 });
+
+describe('content integrity', () => {
+  it('every board space is a real stop, with no empty lots left', () => {
+    for (const id of content.board) expect(content.stops.some(s => s.id === id), id).toBe(true);
+  });
+
+  it('every degree a job asks for exists', () => {
+    for (const job of Object.values(content.jobs)) for (const r of job.rungs) for (const dg of r.needs?.degree ?? []) expect(content.degrees[dg], dg).toBeDefined();
+  });
+
+  it('every shift and promotion points at a real job', () => {
+    for (const s of content.stops) for (const a of s.actions) {
+      if (a.shift) expect(content.jobs[a.shift], a.shift).toBeDefined();
+      if (a.promote) expect(content.jobs[a.promote], a.promote).toBeDefined();
+    }
+  });
+});

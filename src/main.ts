@@ -517,7 +517,9 @@ function renderPanel(): void {
   const work = all.find(a => a.shift);
   const shelf = all.filter(a => a.icon);
   const actions: HTMLElement[] = all.filter(a => !a.icon && a !== work).map(a => actionButton(a));
-  if (shelf.length) actions.unshift(h('div', { class: 'shop-grid' }, ...shelf.map(productTile)));
+  // Grouped by purpose: things for sale, then things to do here.
+  if (actions.length && stop.id !== 'employment') actions.unshift(h('div', { class: 'group-h retro' }, 'Things to do'));
+  if (shelf.length) actions.unshift(h('div', { class: 'group-h retro' }, 'For sale'), h('div', { class: 'shop-grid' }, ...shelf.map(productTile)));
   if (stop.id === 'employment') {
     if (state.job) meta.push(h('span', {}, `💼 ${content.jobs[state.job.id].rungs[state.job.rung].title}, ${stopById(content, content.jobs[state.job.id].employer).short}`));
     meta.push(h('span', {}, `🧰 Experience: ${state.experience} shift${state.experience === 1 ? '' : 's'}`));
@@ -543,10 +545,11 @@ function renderPanel(): void {
   }
   if (stop.id === 'bank' && brokerOpen) { renderBroker(stop.name, close); return; }
   const body: (Node | string)[] = [
-    h('div', { class: 'sheet-head' },
-      sprite(20, 20, ctx => drawBuilding(ctx, stop.sprite, stop.colors[0], stop.colors[1])),
-      h('div', {}, h('h2', {}, stop.name), h('p', {}, `"${stop.flavor}"`))),
-    clerkRow(stop.id),
+    // You walk into the place: its storefront and the clerk behind the counter.
+    h('div', { class: 'scene', style: `--tint:${stop.colors[1]}` },
+      sprite(64, 64, ctx => drawStorefront(ctx, stop.sprite, stop.colors[0], stop.colors[1], stop.sign ?? stop.short), 'scene-front'),
+      clerkRow(stop.id)),
+    h('div', { class: 'sheet-head' }, h('div', {}, h('h2', {}, stop.name), h('p', {}, `"${stop.flavor}"`))),
     h('div', { class: 'sheet-meta' }, ...meta),
     stop.rent !== undefined && state.home === stop.id
       ? sprite(64, 40, ctx => drawRoom(ctx, (stop.home_bonus ?? 0) > tuning.homeBonus, state.items), 'room') : '',
@@ -716,7 +719,8 @@ app.append(weekendVeil, newsVeil);
 function inMiddle(card: HTMLElement, fill = false): void {
   if (!boardGrid) return;
   const b = boardGrid.getBoundingClientRect(), a = app.getBoundingClientRect();
-  const cell = b.width / 5, pad = cell * 0.6;
+  // A stop you walk into fills most of the board; short cards sit in the middle.
+  const cell = b.width / 5, pad = cell * (fill ? 0.22 : 0.6);
   card.classList.add('in-middle');
   card.style.left = `${b.left - a.left + pad}px`;
   card.style.top = `${b.top - a.top + pad}px`;
