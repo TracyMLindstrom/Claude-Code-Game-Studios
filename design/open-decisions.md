@@ -16,7 +16,7 @@ change later.
 | # | Decision | Recommendation |
 |---|----------|----------------|
 | 0 | Location names that echo real brands | Replace with fully original satirical names |
-| E | How GDevelop fits this repo | GDevelop for the game; this repo is the design and production home |
+| E | Engine | **Decided (2026-12-09):** Web (TypeScript + Vite), built here by Claude |
 | 1 | Final 16 board stops | Roster below; every business doubles as an employer |
 | 2 | Return home at week's end? | Finish anywhere; ending at home gives a small "rested" bonus |
 | 3 | Job pay: per shift or weekly? | Per shift now; weekly salary for top-tier jobs later |
@@ -62,26 +62,29 @@ that feels like its own place, which tends to be more memorable anyway.
 
 ---
 
-## Decision E: How GDevelop fits this repo
+## Decision E: Engine
 
-This repo is a studio framework whose engine helpers cover Godot, Unity,
-Unreal and Web. GDevelop is not one of them, so the framework can't build or
-test GDevelop projects for you directly.
+**Status: Decided on 2026-12-09.** Tracy chose to build the whole game here
+rather than in GDevelop, so the engine is **Web (TypeScript + Vite)**, one of
+the four engines this studio framework supports.
 
-**Recommendation:** keep GDevelop. It is a genuinely good fit for a
-first-time creator, it exports to Android and iOS, and visual events suit a
-turn-based board game. Use this repo for what it is great at: design docs,
-balancing, writing (events, headlines, flavor text), planning and playtest
-reports. Save the GDevelop project folder into this repo too (for example in
-`game/`) so everything is versioned together.
+**Why Web over Godot, Unity or Unreal:**
+- **Mobile first, with no install.** The game runs in any phone browser from a
+  link, so Tracy can play each new build on her own phone within minutes.
+  It can be added to the home screen like an app.
+- **Claude can build, run and check it end to end here.** The framework's web
+  tooling builds the game, plays it in a headless browser and takes
+  screenshots, which is how the studio's "launch it and look at it" rule is met.
+- **The game's shape suits it.** A 2D board, a car sliding between stops,
+  panels, text and stats is web-friendly work; no 3D or physics needed.
+- **Pixel art and editable text are easy.** Crisp pixel scaling and real text
+  for every label, as the design direction asks.
+- **Path to the app stores.** When the game is ready, a wrapper such as
+  Capacitor packages the same code as iOS and Android apps.
 
-**Leave `engine` unset in `project.yaml` for now.** Setting it to Web would
-make the framework's tools assume code you are not writing.
-
-**Cost:** the code-focused parts of the framework (automated tests, code
-review) will not apply. Playtest checklists and screenshots replace them.
-
----
+**Trade-offs:** app store release needs that extra wrapping step and store
+accounts. Godot would export to phones natively, but it is harder to run and
+verify from here, and the web build is faster to share for playtests.
 
 ## Decision 1: The final 16 board stops
 

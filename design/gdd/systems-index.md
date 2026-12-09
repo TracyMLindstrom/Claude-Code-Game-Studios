@@ -115,7 +115,7 @@ lives in data files, not in event logic, so the 16 locations share one flow.
 | System | Risk Type | Risk Description | Mitigation |
 |--------|-----------|-----------------|------------|
 | Turn Clock and Week | Design | 12 turns may feel too tight or too loose | Make turns-per-week and every action's turn cost data; tune in the prototype |
-| Location Action Panel | Technical | One data-driven panel in GDevelop is the pattern everything relies on | Prove it with 3 locations before building the rest |
+| Location Action Panel | Technical | One data-driven panel is the pattern everything relies on | Prove it with 3 locations before building the rest |
 | Dashboard HUD | Design | Seven stats plus clock on a phone screen | Goal stat large, others compact; test at phone size early |
 | Random Events and Price Drift | Design | Randomness can feel unfair | Show events before they bite; cap price changes per week |
 

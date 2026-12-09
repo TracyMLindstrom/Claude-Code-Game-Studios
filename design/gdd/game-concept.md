@@ -240,7 +240,7 @@ Names and bios are placeholders to react to.
 
 | Consideration | Assessment |
 | ---- | ---- |
-| **Recommended Engine** | GDevelop (Tracy's choice). Visual, event-based logic suits a first-time creator, and it exports to Android and iOS. Note: this studio framework's engine specialists cover Godot, Unity, Unreal and Web; GDevelop work is done by hand in the GDevelop editor, with this repo as the design home. See `design/open-decisions.md` decision E |
+| **Recommended Engine** | Web (TypeScript + Vite), built by Claude in this repo. Plays in any phone browser from a link, can be installed to the home screen, and can be wrapped for the App Store and Google Play later. See `design/open-decisions.md` decision E |
 | **Key Technical Challenges** | Data-driven location panels (one panel, many locations); readable layout on small screens; save/resume mid-game |
 | **Art Style** | 2D pixel art, 16-bit era palette |
 | **Art Pipeline Complexity** | Medium: custom 2D sprites (16 buildings, 6 characters, car, road tiles, UI). Concept images are references; final assets are separate sprites, text is never baked in |
@@ -259,7 +259,8 @@ Names and bios are placeholders to react to.
 - Satire can age quickly or land as mean. A tone check on all text before release.
 
 ### Technical Risks
-- Data-driven panels in GDevelop need a deliberate structure (JSON resources and structure variables). Prototype proves the pattern on 3 locations before scaling.
+- Data-driven panels need a deliberate data format (locations and actions as JSON). The prototype proves the pattern on one location before scaling.
+- Getting into the app stores needs a wrapper (such as Capacitor) and store accounts. Deferred until the game is fun in the browser.
 - Save/load of a whole game state on mobile.
 
 ### Market Risks
@@ -299,7 +300,7 @@ players want to play "one more week."
 
 - [ ] Tracy reviews this concept and the proposals in `design/open-decisions.md`
 - [ ] Lock the prototype rules (`production/prototype-scope.md`)
-- [ ] Build the prototype in GDevelop with placeholder art
+- [ ] Set up the Web engine (`/setup-engine web`) and build the prototype with placeholder art
 - [ ] Playtest 3 to 5 people (`/playtest-report`)
 - [ ] Then design each system in depth (`/design-system [system]`), starting with the order in `design/gdd/systems-index.md`
 - [ ] Author the art bible (`/art-bible`) before final sprites

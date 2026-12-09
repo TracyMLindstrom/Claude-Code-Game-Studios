@@ -2,7 +2,7 @@
 
 *Created: 2026-12-09*
 *Status: Draft, for Tracy's review*
-*Engine: GDevelop*
+*Engine: Web (TypeScript + Vite), built by Claude in this repo*
 *Related: `design/gdd/game-concept.md`, `design/open-decisions.md`, `design/gdd/systems-index.md`*
 
 ---
@@ -80,26 +80,27 @@ These are all good ideas. They just don't help answer the one question.
 
 ---
 
-## How to build it in GDevelop (approachable outline)
+## How it gets built (Web)
 
-GDevelop works with **scenes** (screens), **objects** (things on screen),
-**variables** (remembered values) and **events** (if this, then that).
+Claude builds the prototype in this repo; Tracy plays each build on her
+phone and reacts. No coding needed on her side.
 
-**Scenes**
+**Screens**
 1. `Setup`: pick a goal (two big buttons).
 2. `Board`: the road loop, stops, car, dashboard and clock. Most of the game lives here.
 3. `End`: the verdict screen.
 
-The location panel and end-of-week summary are **layers** on top of `Board`,
-not separate scenes, so the board stays visible behind them.
+The location panel and end-of-week summary open on top of the board, not as
+separate screens, so the board stays visible behind them.
 
-**Global variables** (these survive between scenes)
-- `Week`, `TurnsLeft`, `Money`, `Career`, `Education`, `Health`, `Happiness`,
-  `Goal`, `CurrentStop`, `AteThisWeek`.
+**Game state** is one object: `week`, `turnsLeft`, `money`, `career`,
+`education`, `health`, `happiness`, `goal`, `currentStop`, `ateThisWeek`.
+The rules (travel, actions, end of week, win check) are plain functions that
+take the state and return a new one, so they can be unit-tested without a
+browser.
 
-**Data, not copy-paste.** Keep locations and actions in one data file
-(JSON) loaded into a structure variable at start, instead of writing separate
-events per building. For example:
+**Data, not copy-paste.** Locations and actions live in one data file
+(JSON) instead of code per building. For example:
 
 ```json
 {
@@ -118,28 +119,28 @@ events per building. For example:
 }
 ```
 
-Then the panel events are written **once**: read the actions of the current
-stop, show a row per action, check turns and money, apply effects. Adding a
-new building later means adding data, not new events. This is Tracy's
-"reusable content" principle from section 10 of the design direction.
+The panel is written **once**: it reads the current stop's actions, shows a
+row per action, checks turns and money, and applies effects. Adding a
+building later means adding data, not code. This is Tracy's "reusable
+content" principle from section 10 of the design direction.
 
 **Build order (each step is playable before the next)**
-1. Board with 8 boxes and a car that moves on tap; turns go down by 1 per trip.
-2. Clock and dashboard showing Week, Turns left and stats.
-3. Location panel for **one** stop (Grease Bucket), driven by the data file.
-4. Extend to all 8 stops by adding data only. (If this step needs new events per stop, stop and fix the pattern first.)
-5. End-of-week summary with rent and food.
-6. Goal choice, 8-week limit, win/lose screen.
-7. Export to phone and play it on a real device.
-
----
+1. Set up the Web engine in the framework (`/setup-engine web`) and the test runner.
+2. Rules as tested functions: travel, actions, end of week, win/crisis check.
+3. Board with 8 stops and a car that moves on tap; turns go down by 1 per trip.
+4. Clock and dashboard showing Week, Turns left and stats.
+5. Location panel driven by the data file, for all 8 stops.
+6. End-of-week summary with rent and food.
+7. Goal choice, 8-week limit, win/lose screen.
+8. Screenshot every screen at phone size, then share a link Tracy can open on her phone.
 
 ## Done means
 
 - [ ] A full 8-week game can be played start to finish on a phone without help.
 - [ ] Every action shows its turn and money cost before it is chosen.
 - [ ] Turns left, week, money and the goal stat are readable at phone size.
-- [ ] All tunable numbers (turn costs, prices, pay, rent, targets) live in the data file or one variables list, not scattered through events.
+- [ ] All tunable numbers (turn costs, prices, pay, rent, targets) live in the data file or one config file, not scattered through code.
+- [ ] Unit tests cover the rules: turn spending, costs, end of week, win and crisis checks.
 - [ ] Screenshots of the board, location panel, week summary and end screen are saved to `production/qa/evidence/` (the studio's evidence rule).
 - [ ] 3 to 5 people have played it, and notes are written up with `/playtest-report`.
 
