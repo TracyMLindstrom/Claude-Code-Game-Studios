@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import config from '../../data/config.json';
 import stops from '../../data/board_stops.json';
-import { act, actionsAt, blocker, currentMatch, endWeek, newState, sparkHearts, tuningFrom, type Content, type State } from '../../src/game/rules';
+import { act, actionsAt, blocker, currentMatch, endWeek, newState, preview, sparkHearts, tuningFrom, type Content, type State } from '../../src/game/rules';
 
 const tuning = tuningFrom(config);
 const content = stops as unknown as Content;
@@ -117,5 +117,49 @@ describe('Love.exe dating', () => {
   it('every match likes at least one kind of date Love.exe offers', () => {
     const kinds = new Set(actionsAt(newState(tuning), content, 'love_exe').map(a => a.date).filter(Boolean));
     for (const m of content.matches!) expect(m.likes.some(k => kinds.has(k))).toBe(true);
+  });
+});
+
+describe('what Love and Clout do each week', () => {
+  const so = content.social!;
+  const fed = (patch: Partial<State['stats']>): State => { const s = newState(tuning); s.ateThisWeek = true; s.at = 'gym'; Object.assign(s.stats, patch); return s; };
+
+  it('pays brand deals once Clout reaches the line', () => {
+    const s = fed({ influence: so.sponsor_at + 9 });
+    const before = s.money;
+    const r = endWeek(s, tuning, undefined, undefined, undefined, undefined, content);
+    expect(r.sponsor).toBe(10 * so.sponsor_per_point);
+    expect(s.money).toBe(before + 10 * so.sponsor_per_point);
+  });
+
+  it('pays nothing below the Clout line', () => {
+    const r = endWeek(fed({ influence: so.sponsor_at - 1 }), tuning, undefined, undefined, undefined, undefined, content);
+    expect(r.sponsor).toBeUndefined();
+  });
+
+  it('high Love lifts happiness and low Love drains it', () => {
+    const close = fed({ relationships: so.close_at, happiness: 50 });
+    const lonely = fed({ relationships: so.lonely_at - 1, happiness: 50 });
+    endWeek(close, tuning, undefined, undefined, undefined, undefined, content);
+    endWeek(lonely, tuning, undefined, undefined, undefined, undefined, content);
+    expect(close.stats.happiness).toBe(50 + so.close_happiness - tuning.weeklyHappinessDrain);
+    expect(lonely.stats.happiness).toBe(50 - so.lonely_happiness - tuning.weeklyHappinessDrain);
+  });
+
+  it('a committed partner splits the groceries', () => {
+    const s = fed({ relationships: 40 });
+    s.romance = { match: 'kai', spark: 60, status: 'committed', sawThisWeek: true, exes: [] };
+    const before = s.money;
+    endWeek(s, tuning, undefined, undefined, undefined, undefined, content);
+    expect(s.money).toBe(before + so.partner_split);
+  });
+
+  it('creator shifts pay more with more Clout', () => {
+    const low = newState(tuning), high = newState(tuning);
+    for (const s of [low, high]) { s.job = { id: 'creator', rung: 0, shifts: 0 }; s.at = 'influence_factory'; }
+    high.stats.influence = 60;
+    const shift = actionsAt(low, content, 'influence_factory').find(a => a.shift)!;
+    const pay = (s: State): number => preview(s, content, tuning, shift).money;
+    expect(pay(high)).toBeGreaterThan(pay(low));
   });
 });

@@ -421,7 +421,7 @@ function openStats(): void {
       line('Wage', rung ? `${money(shiftPay(state, content, tuning))} a shift` : '$0'),
       line('Cash', money(state.money)),
       line('Savings', money(state.savings)),
-      line('Rent', `${money(rentNow(state, tuning))} a week at ${stopById(content, state.home).short}`),
+      line('Rent', `${money(rentNow(state, tuning))} a month at ${stopById(content, state.home).short}`),
       line('Rent owed', money(state.debt)),
       line('Bank loan', money(state.bankLoan)),
       line('Student loan', money(state.loan)),
@@ -429,7 +429,7 @@ function openStats(): void {
       line('Investments', money(portfolioValue(state))),
       line('Net worth', money(netWorth(state))),
       h('h3', {}, 'You'),
-      ...(['education', 'career', 'health', 'happiness'] as StatKey[]).map(k => h('div', { class: `stat-line${crisis.includes(k) ? ' crisis' : ''}`, 'data-stat': k }, h('span', {}, STAT_NAMES[k]), h('b', {}, String(state.stats[k])))),
+      ...(['education', 'career', 'health', 'happiness', 'relationships', 'influence'] as StatKey[]).map(k => h('div', { class: `stat-line${crisis.includes(k) ? ' crisis' : ''}`, 'data-stat': k }, h('span', {}, STAT_NAMES[k]), h('b', {}, String(state.stats[k])))),
       line('Outfit', state.outfit === 'box' ? content.outfits.box.name : `${content.outfits[state.outfit].name} (${state.outfitWeeksLeft} wk left)`),
       ...list('Goods owned', state.items.map(id => content.items?.[id]?.name ?? id), 'Nothing yet. Minimalism, or poverty. Who can say.'),
       ...list('Degrees', state.diplomas.map(dg => content.degrees[dg].name), 'None yet'),
@@ -530,6 +530,10 @@ function renderPanel(): void {
     meta.push(h('span', {}, `🎓 Diplomas: ${state.diplomas.length ? state.diplomas.map(dg => content.degrees[dg].short).join(', ') : 'none yet'}`));
   }
   if (stop.id === 'kwick_buy') meta.push(h('span', {}, state.pantry ? `🥫 Food stocked for ${state.pantry} more week${state.pantry === 1 ? '' : 's'}` : state.ateThisWeek ? '🥫 Fed this week' : '🥫 No food yet this week'));
+  // Love and Clout stops say where you stand, and roughly what it gets you.
+  const so = content.social;
+  if (stop.id === 'love_exe') meta.push(h('span', { 'data-testid': 'love-stat' }, `💘 Love ${state.stats.relationships}${so ? (state.stats.relationships >= so.close_at ? ': your people have your back' : state.stats.relationships < so.lonely_at ? ': lonely' : '') : ''}`));
+  if (stop.id === 'influence_factory' || stop.id === 'haul_hall') meta.push(h('span', { 'data-testid': 'clout-stat' }, `📣 Clout ${state.stats.influence}${so ? (state.stats.influence >= so.sponsor_at ? ': brands are paying you weekly' : ': brands are starting to notice') : ''}`));
   if (stop.id === 'bank') meta.push(h('span', {}, `🐷 Savings ${money(state.savings)}`), h('span', {}, `📈 Shares ${money(portfolioValue(state))}`), h('span', {}, `💳 Loan ${money(state.bankLoan)}`));
   if (stop.rent !== undefined && state.home === stop.id) meta.push(h('span', {}, `🏠 Rent: $${rentNow(state, tuning)} a month, due ${weeksToRent(state, tuning) === 1 ? 'this week' : `in ${weeksToRent(state, tuning)} weeks`}`));
   if (stop.rent !== undefined && state.home !== stop.id) meta.push(h('span', {}, `🔑 $${marketRent(state, stop)} a month. Leases at the Rent Office.`));

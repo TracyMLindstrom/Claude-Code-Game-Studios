@@ -187,14 +187,16 @@
       "rungs": [
         {
           "title": "Content Intern",
-          "pay": 22
+          "pay": 22,
+          "clout_pay": 0.3
         },
         {
           "title": "Brand Ambassador",
           "pay": 36,
           "needs": {
             "shifts": 4
-          }
+          },
+          "clout_pay": 0.4
         },
         {
           "title": "Lead Creator",
@@ -203,7 +205,8 @@
           "needs": {
             "shifts": 8,
             "career": 25
-          }
+          },
+          "clout_pay": 0.5
         }
       ]
     }
@@ -2564,5 +2567,15 @@
         "mustache": true
       }
     }
-  ]
+  ],
+  "_social_doc": "Love and Clout each week. Clout at sponsor_at or more pays (Clout - sponsor_at + 1) x sponsor_per_point in brand deals. Love at close_at or more adds close_happiness; under lonely_at takes lonely_happiness. Committed partners split groceries (partner_split dollars). Creator rungs add clout_pay dollars per shift for each point of Clout.",
+  "social": {
+    "sponsor_at": 25,
+    "sponsor_per_point": 2,
+    "close_at": 60,
+    "close_happiness": 3,
+    "lonely_at": 25,
+    "lonely_happiness": 3,
+    "partner_split": 15
+  }
 }

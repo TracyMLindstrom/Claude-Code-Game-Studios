@@ -16,6 +16,8 @@ export type Targets = Record<GoalKey, number>;
 export interface Rung {
   title: string;
   pay: number;
+  /** Extra pay per shift for each point of Clout (creator work). */
+  clout_pay?: number;
   /** Health change per shift on this rung (physical work). */
   health?: number;
   /** The outfit id this rung's dress code needs (data outfits). */
@@ -122,6 +124,17 @@ export interface Romance {
   status: 'single' | 'talking' | 'dating' | 'committed';
   sawThisWeek: boolean;
   exes: string[];
+}
+
+/** Love and Clout's weekly payoffs: brand deals, friends who show up, loneliness, a partner who splits groceries. */
+export interface SocialTuning {
+  sponsor_at: number;
+  sponsor_per_point: number;
+  close_at: number;
+  close_happiness: number;
+  lonely_at: number;
+  lonely_happiness: number;
+  partner_split: number;
 }
 
 /** A stop on the board. */
@@ -249,6 +262,8 @@ export interface Content {
   /** People you can match with at Love.exe, and how dating behaves. */
   matches?: Match[];
   dating?: DatingTuning;
+  /** What Love and Clout do for you each week (data "social"). */
+  social?: SocialTuning;
   /** Playable characters picked at the start (portrait and walker palettes; cosmetic). */
   characters?: { id: string; name: string; tagline: string; walker: Record<string, string>; perk?: Perk; [k: string]: unknown }[];
   /** One character behind each stop's counter: snarky greetings, and lines for the hire card. */
@@ -415,6 +430,8 @@ export interface WeekReport {
   hungryTurns?: number;
   /** Rent you could not cover this week: what you paid and what you now owe. */
   rentShort?: { paid: number; owed: number };
+  /** Brand-deal money from your Clout this week. */
+  sponsor?: number;
   /** Your match ghosted you this weekend (their id). */
   ghosted?: string;
   /** 'warning': your clothes give out after next week. 'worn': they gave out; you're in the box. */
@@ -427,8 +444,8 @@ export interface WeekReport {
 /** The stats that can be "in crisis" and block a win. */
 export const CRISIS_STATS: StatKey[] = ['health', 'happiness'];
 
-/** The stats that move in the prototype. */
-export const ACTIVE_STATS: StatKey[] = ['career', 'education', 'health', 'happiness'];
+/** The stats that move: all six, Love and Clout included. */
+export const ACTIVE_STATS: StatKey[] = ['career', 'education', 'health', 'happiness', 'relationships', 'influence'];
 
 /** The rent office's stop id: leases, back rent and asking for more time. */
 export const RENT_OFFICE = 'rent_office';
@@ -702,7 +719,8 @@ export function shiftPay(state: State, content: Content, tuning: Tuning): number
   if (!state.job) return 0;
   const rung = content.jobs[state.job.id].rungs[state.job.rung];
   const cut = state.stats.health < tuning.lowHealthThreshold ? tuning.lowHealthPayCut : 0;
-  return Math.round(rung.pay * (1 - cut));
+  const clout = rung.clout_pay ? state.stats.influence * rung.clout_pay : 0;
+  return Math.round((rung.pay + clout) * (1 - cut));
 }
 
 /** The money and stat changes an action would make, shown before the player commits. */
@@ -976,6 +994,7 @@ export function endWeek(state: State, tuning: Tuning, weekend?: WeekendRecap, ba
 
   // Love life: dating lifts you up; a match you never saw this week cools off, and may ghost.
   loveWeek(state, content, report);
+  socialWeek(state, content, report);
 
   // Adulting fatigue.
   const drain = { health: -tuning.weeklyHealthDrain, happiness: -tuning.weeklyHappinessDrain };
@@ -1095,6 +1114,36 @@ export function loveWeek(state: State, content: Content | undefined, report: Wee
     report.lines.push({ label: ro.status === 'committed' ? `Life with ${m?.name}` : `Seeing ${m?.name}`, effects: fx });
   }
   ro.sawThisWeek = false;
+}
+
+/**
+ * What Love and Clout do each week. Clout past a line brings brand deals (money).
+ * High Love keeps you happy; low Love makes you lonely. A committed partner splits groceries.
+ */
+export function socialWeek(state: State, content: Content | undefined, report: WeekReport): void {
+  const t = content?.social;
+  if (!t) return;
+  const clout = state.stats.influence;
+  if (clout >= t.sponsor_at) {
+    const pay = Math.round((clout - t.sponsor_at + 1) * t.sponsor_per_point);
+    state.money += pay;
+    report.sponsor = pay;
+    report.lines.push({ label: 'A brand paid you to mention a water bottle', money: pay });
+  }
+  const love = state.stats.relationships;
+  if (love >= t.close_at) {
+    const fx = { happiness: t.close_happiness };
+    applyEffects(state, fx);
+    report.lines.push({ label: 'Your people showed up for you', effects: fx });
+  } else if (love < t.lonely_at) {
+    const fx = { happiness: -t.lonely_happiness };
+    applyEffects(state, fx);
+    report.lines.push({ label: 'Lonely week. Your phone only buzzed for bills', effects: fx });
+  }
+  if (state.romance.status === 'committed' && t.partner_split) {
+    state.money += t.partner_split;
+    report.lines.push({ label: 'Your partner split the groceries', money: t.partner_split });
+  }
 }
 
 /** Maybe picks a porch pirate or scam for this weekend. Only cash on hand is at risk. */
