@@ -6,7 +6,7 @@ import './style.css';
 import config from '../data/config.json';
 import data from '../data/board_stops.json';
 import {
-  ACTIVE_STATS, act, blocker, pickWeekend, crisisStats, endWeek, goalProgress, makeRng, netWorth, newState, preview, shiftPay,
+  ACTIVE_STATS, act, actionsAt, blocker, degreeUnlocked, pickWeekend, crisisStats, endWeek, goalProgress, makeRng, netWorth, newState, preview, shiftPay,
   stopById, travel, tuningFrom, verdict, type Action, type Content, type GoalId, type StatKey, type State, type WeekReport,
 } from './game/rules';
 import { audioContext, install, params, seedFrom } from './hook';
@@ -262,19 +262,30 @@ function renderPanel(): void {
     h('span', {}, `⏱ ${state.turnsLeft} turns left`),
     h('span', {}, `💵 ${money(state.money)}`),
   ];
+  if (stop.id === 'university') {
+    meta.push(h('span', {}, `🎓 Diplomas: ${state.diplomas.length ? state.diplomas.map(dg => content.degrees[dg].short).join(', ') : 'none yet'}`));
+  }
   if (stop.id === 'econonest') meta.push(h('span', {}, `Rent: $${tuning.rent}/week, charged at week's end`));
-  const actions = stop.actions.map(a => actionButton(a));
+  const actions = actionsAt(state, content, stop.id).map(a => actionButton(a));
   const body: (Node | string)[] = [
     h('div', { class: 'sheet-head' },
       sprite(20, 20, ctx => drawBuilding(ctx, stop.sprite, stop.colors[0], stop.colors[1])),
       h('div', {}, h('h2', {}, stop.name), h('p', {}, `"${stop.flavor}"`)), close),
     h('div', { class: 'sheet-meta' }, ...meta),
-    h('div', { class: 'actions' }, ...actions),
+    h('div', { class: 'actions' }, ...actions, ...lockedDegrees(stop.id)),
   ];
   if (lastResult) {
     body.push(h('div', { class: 'result', 'data-testid': 'result' }, lastResult.text, h('div', { class: 'tags' }, ...effectTags(lastResult.money, lastResult.effects))));
   }
   panelVeil.replaceChildren(h('div', { class: 'sheet', role: 'dialog', 'aria-label': stop.name }, ...body));
+}
+
+/** The University's locked degrees, so the player can see the tree ahead. */
+function lockedDegrees(stopId: string): HTMLElement[] {
+  if (stopId !== 'university') return [];
+  return Object.values(content.degrees)
+    .filter(dg => !degreeUnlocked(state, dg))
+    .map(dg => h('div', { class: 'locked' }, '🔒 ', h('b', {}, dg.name), ` (${dg.track}). Needs a diploma: ${dg.requires.map(r => content.degrees[r].short).join(' or ')}.`));
 }
 
 function actionButton(a: Action): HTMLButtonElement {
@@ -289,6 +300,12 @@ function actionButton(a: Action): HTMLButtonElement {
   const tags = [h('span', { class: 'tag time' }, `${a.turns} turn${a.turns === 1 ? '' : 's'}`), ...effectTags(p.money, p.effects)];
   if (a.shift && state.job?.id === a.shift && shiftPay(state, content, tuning) < content.jobs[a.shift].rungs[state.job.rung].pay) {
     tags.push(h('span', { class: 'tag down' }, 'Low health: pay cut'));
+  }
+  if (a.degree) {
+    const deg = content.degrees[a.degree];
+    if (deg.loan) tags.push(h('span', { class: 'tag down' }, `+$${deg.cost} student loan`));
+    if (deg.distraction) tags.push(h('span', { class: 'tag' }, `${Math.round(deg.distraction * 100)}% doomscroll risk`));
+    tags.push(h('span', { class: 'tag note' }, `${deg.track}: ${deg.blurb}`));
   }
   if (a.outfit) tags.push(h('span', { class: 'tag' }, `In style for ${tuning.outfitWeeks} weeks`));
   if (a.lottery) tags.push(h('span', { class: 'tag' }, `${Math.round(a.lottery.chance * 100)}% chance of $${a.lottery.prize}`));
@@ -305,6 +322,31 @@ function doAction(id: string): void {
   tone(660, 0.06); tone(880, 0.08);
   lastResult = { text: out.message, money: out.money, effects: out.effects };
   renderHud(); renderPanel();
+  if (out.diploma) showDiploma(out.diploma);
+}
+
+const diplomaVeil = h('div', { class: 'veil diploma-veil', id: 'diploma' });
+app.append(diplomaVeil);
+
+/** The diploma moment: a parchment certificate, what it unlocks, and a Done button. */
+function showDiploma(id: string): void {
+  const deg = content.degrees[id];
+  const unlocks = Object.entries(content.degrees).filter(([, d]) => d.requires.includes(id)).map(([, d]) => d.name);
+  const jobs = Object.values(content.jobs).flatMap(j => j.rungs.filter(r => r.needs?.degree?.includes(id)).map(r => `${r.title} ($${r.pay}/shift)`));
+  const done = h('button', { class: 'big', id: 'diploma-done' }, 'Frame it');
+  done.addEventListener('click', () => diplomaVeil.classList.remove('on'));
+  tone(523, 0.1); setTimeout(() => tone(659, 0.1), 110); setTimeout(() => tone(784, 0.2), 220);
+  diplomaVeil.replaceChildren(h('div', { class: 'diploma', role: 'dialog', 'aria-label': 'Diploma' },
+    h('div', { class: 'diploma-school retro' }, 'TOTALLY REAL UNIVERSITY'),
+    h('div', { class: 'diploma-small' }, 'hereby certifies that you have mostly completed'),
+    h('div', { class: 'diploma-name' }, deg.name),
+    h('div', { class: 'diploma-small' }, `with honors, probably. Education +${deg.diploma_bonus}.`),
+    h('div', { class: 'diploma-seal' }, 'TRU'),
+    unlocks.length || jobs.length ? h('div', { class: 'diploma-unlocks' },
+      h('b', {}, 'Now unlocked:'),
+      h('ul', {}, ...unlocks.map(u => h('li', {}, `🎓 ${u}`)), ...jobs.map(j => h('li', {}, `💼 ${j}`)))) : '',
+    h('div', { class: 'row', style: 'margin-top:10px' }, done)));
+  diplomaVeil.classList.add('on');
 }
 
 // ---- Week summary and end ------------------------------------------------------------

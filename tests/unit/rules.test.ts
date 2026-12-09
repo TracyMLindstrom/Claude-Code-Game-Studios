@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import config from '../../data/config.json';
 import stops from '../../data/board_stops.json';
 import {
-  HOME, act, blocker, pickWeekend, crisisStats, endWeek, goalProgress, makeRng, newState, preview, stopById, travel, tuningFrom,
+  HOME, act, actionsAt, blocker, pickWeekend, crisisStats, endWeek, goalProgress, makeRng, newState, preview, stopById, travel, tuningFrom,
   type Content, type State,
 } from '../../src/game/rules';
 
@@ -98,13 +98,13 @@ describe('act', () => {
 
   it('refuses what the player cannot afford', () => {
     const s = at('university', { money: 10 });
-    expect(act(s, content, tuning, 'class', rng()).ok).toBe(false);
+    expect(act(s, content, tuning, 'class:assoc', rng()).ok).toBe(false);
     expect(s.money).toBe(10);
   });
 
   it('refuses an action that needs more turns than are left', () => {
     const s = at('university', { turnsLeft: 1 });
-    const action = stopById(content, 'university').actions[0];
+    const action = actionsAt(s, content, 'university')[0];
     expect(blocker(s, content, tuning, action)).toMatch(/turn/);
   });
 
@@ -115,8 +115,8 @@ describe('act', () => {
     expect(act(s, content, tuning, 'promote', rng()).ok).toBe(true);
     expect(s.job!.rung).toBe(1);
     expect(s.stats.career).toBe(tuning.promotionCareerBonus);
-    // Rung 3 needs education.
-    expect(act(s, content, tuning, 'promote', rng()).reason).toMatch(/Education/);
+    // Rung 3 needs a diploma.
+    expect(act(s, content, tuning, 'promote', rng()).reason).toMatch(/diploma/);
   });
 
   it('pays a lottery prize only when the roll wins', () => {
@@ -247,7 +247,53 @@ describe('dress code', () => {
 
   it('gates the dress-coded promotion rungs', () => {
     const s = at('drop_zone', { job: { id: 'dropzone', rung: 1, shifts: 9 } });
-    s.stats.education = 30;
+    s.diplomas = ['assoc'];
     expect(act(s, content, tuning, 'promote', rng()).reason).toMatch(/Tech Bro/);
+  });
+});
+
+describe('degrees', () => {
+  it('offers only open degrees at first, and finishing one awards a diploma and unlocks the next', () => {
+    const s = at('university', { money: 1000, turnsLeft: 99 });
+    const offered = (): string[] => actionsAt(s, content, 'university').filter(a => a.degree).map(a => a.degree!);
+    expect(offered()).not.toContain('bach_biz');
+    let out = act(s, content, tuning, 'class:assoc', rng());
+    for (let i = 1; i < content.degrees.assoc.classes; i++) out = act(s, content, tuning, 'class:assoc', rng());
+    expect(out.diploma).toBe('assoc');
+    expect(s.diplomas).toEqual(['assoc']);
+    expect(offered()).toContain('bach_biz');
+    expect(offered()).not.toContain('assoc');
+  });
+
+  it('adds the diploma bonus to education on the last class', () => {
+    const s = at('university', { money: 1000, turnsLeft: 99 });
+    const deg = content.degrees.cert;
+    for (let i = 0; i < deg.classes; i++) act(s, content, tuning, 'class:cert', rng());
+    expect(s.stats.education).toBe(deg.classes * deg.education_per_class + deg.diploma_bonus);
+  });
+
+  it('loses a bootcamp class to doomscrolling when the roll says so, still spending turns and money', () => {
+    const s = at('university', { money: 1000 });
+    const out = act(s, content, tuning, 'class:bootcamp', () => 0);
+    expect(out.ok).toBe(true);
+    expect(s.classes.bootcamp ?? 0).toBe(0);
+    expect(s.stats.education).toBe(0);
+    expect(s.money).toBe(1000 - content.degrees.bootcamp.cost);
+  });
+
+  it('pays for the MBA with a student loan that counts against net worth', () => {
+    const s = at('university', { money: 500 });
+    s.diplomas = ['bach_biz'];
+    act(s, content, tuning, 'class:mba', rng());
+    expect(s.money).toBe(500);
+    expect(s.loan).toBe(content.degrees.mba.cost);
+    expect(goalProgress(s, tuning).value).toBe(500 - content.degrees.mba.cost);
+  });
+
+  it('gates the Senior Manager rung on a bachelor\'s diploma', () => {
+    const s = at('drop_zone', { job: { id: 'dropzone', rung: 2, shifts: 20 }, outfit: 'biz', outfitWeeksLeft: 4 });
+    expect(act(s, content, tuning, 'promote', rng()).reason).toMatch(/Bachelor/);
+    s.diplomas = ['assoc', 'bach_tech'];
+    expect(act(s, content, tuning, 'promote', rng()).ok).toBe(true);
   });
 });

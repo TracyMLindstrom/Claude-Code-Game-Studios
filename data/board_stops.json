@@ -42,7 +42,11 @@
           "title": "Airspace Coordinator",
           "pay": 90,
           "needs": {
-            "education": 25
+            "degree": [
+              "cert",
+              "bootcamp",
+              "assoc"
+            ]
           },
           "dress": "biz"
         },
@@ -50,7 +54,10 @@
           "title": "Senior Manager of Throughput",
           "pay": 120,
           "needs": {
-            "education": 50
+            "degree": [
+              "bach_biz",
+              "bach_tech"
+            ]
           },
           "dress": "biz"
         },
@@ -58,7 +65,9 @@
           "title": "Regional VP of Synergy",
           "pay": 160,
           "needs": {
-            "education": 75,
+            "degree": [
+              "mba"
+            ],
             "career": 80
           },
           "dress": "power"
@@ -297,30 +306,8 @@
       "flavor": "Accredited by the Board of Accreditation Accreditors.",
       "actions": [
         {
-          "id": "class",
-          "label": "Take a class",
-          "turns": 2,
-          "money": -60,
-          "effects": {
-            "education": 8,
-            "happiness": -1
-          },
-          "result": "You learned something. The textbook cost more than the class."
-        },
-        {
-          "id": "cram",
-          "label": "Pull an all-nighter",
-          "turns": 3,
-          "money": -60,
-          "effects": {
-            "education": 13,
-            "health": -6
-          },
-          "result": "You can now explain economics, but not what day it is."
-        },
-        {
           "id": "library",
-          "label": "Study free at the library",
+          "label": "Study free at the library (no credit)",
           "turns": 2,
           "money": 0,
           "effects": {
@@ -526,6 +513,98 @@
         "health": 3,
         "happiness": 2
       }
+    },
+    {
+      "text": "You tried a viral dance trend in your kitchen and pulled something in your back. The video got 11 views. Four were you.",
+      "money": 0,
+      "effects": {
+        "health": -5
+      }
+    },
+    {
+      "text": "You joined a pickleball league \"for fun.\" It became your whole personality by Sunday. Your wrist hurts.",
+      "money": -20,
+      "effects": {
+        "health": -3,
+        "happiness": 5
+      }
+    },
+    {
+      "text": "A goose at the park chased you for a full block. You are fine. You are not fine.",
+      "money": 0,
+      "effects": {
+        "health": -2,
+        "happiness": -3
+      }
+    },
+    {
+      "text": "You meal-prepped for the week. Five identical containers of beige. Your body thanks you. Your soul files a complaint.",
+      "money": -22,
+      "effects": {
+        "health": 4,
+        "happiness": -1
+      }
+    },
+    {
+      "text": "You went to a cold plunge pop-up because a stranger online said it fixes everything. It fixed nothing, but you can't feel your toes.",
+      "money": -30,
+      "effects": {
+        "health": 2,
+        "happiness": -2
+      }
+    },
+    {
+      "text": "Your landlord texted \"quick question\" on Saturday and never followed up. You did not sleep.",
+      "money": 0,
+      "effects": {
+        "health": -3,
+        "happiness": -4
+      }
+    },
+    {
+      "text": "You adopted a houseplant named Gerald. Gerald is thriving. This is the most stable relationship in your life.",
+      "money": -15,
+      "effects": {
+        "happiness": 4
+      }
+    },
+    {
+      "text": "You went to a silent disco and danced so hard you sprained an ankle in complete silence.",
+      "money": -25,
+      "effects": {
+        "health": -6,
+        "happiness": 4
+      }
+    },
+    {
+      "text": "Your friend's \"small get-together\" was a multi-level marketing pitch for essential oils. You bought one to escape.",
+      "money": -28,
+      "effects": {
+        "happiness": -3
+      }
+    },
+    {
+      "text": "You slept 14 hours straight. Doctors call it \"rest.\" Your group chat calls it \"being dead.\"",
+      "money": 0,
+      "effects": {
+        "health": 6,
+        "happiness": 2
+      }
+    },
+    {
+      "text": "You tried to fix your own sink using a video tutorial. The sink is now a fountain. The plumber charged extra for \"emotional damage.\"",
+      "money": -50,
+      "effects": {
+        "happiness": -3
+      }
+    },
+    {
+      "text": "A food truck festival happened. You happened to it. Repeatedly.",
+      "money": -32,
+      "effects": {
+        "health": -3,
+        "happiness": 6
+      }
     }
   ],
   "outfits": {
@@ -543,6 +622,90 @@
       "name": "Quiet Luxury",
       "detail": "a plain beige sweater that costs more than your rent",
       "rank": 2
+    }
+  },
+  "degrees": {
+    "cert": {
+      "name": "Certificate in Vibes Management",
+      "short": "Vibes Certificate",
+      "track": "Certificate Mill",
+      "classes": 3,
+      "cost": 40,
+      "turns": 2,
+      "education_per_class": 4,
+      "diploma_bonus": 6,
+      "requires": [],
+      "blurb": "Quick and cheap. Employers will nod politely at it."
+    },
+    "bootcamp": {
+      "name": "Online Bootcamp in Prompt Whispering",
+      "short": "Bootcamp",
+      "track": "Online Bootcamp",
+      "classes": 4,
+      "cost": 70,
+      "turns": 2,
+      "education_per_class": 5,
+      "diploma_bonus": 8,
+      "requires": [],
+      "distraction": 0.25,
+      "blurb": "Learn from home, where your phone also lives. 1 in 4 sessions you doomscroll instead."
+    },
+    "assoc": {
+      "name": "Associate's in General Studies",
+      "short": "Associate's",
+      "track": "Community College",
+      "classes": 5,
+      "cost": 60,
+      "turns": 2,
+      "education_per_class": 4,
+      "diploma_bonus": 8,
+      "requires": [],
+      "blurb": "Solid, sensible and two years of parking passes."
+    },
+    "bach_biz": {
+      "name": "Bachelor's in Business Synergy",
+      "short": "Bachelor's (Business)",
+      "track": "Bachelor's",
+      "classes": 6,
+      "cost": 90,
+      "turns": 2,
+      "education_per_class": 5,
+      "diploma_bonus": 12,
+      "requires": [
+        "assoc"
+      ],
+      "blurb": "Learn to say 'circle back' with total confidence."
+    },
+    "bach_tech": {
+      "name": "Bachelor's in Applied Algorithms",
+      "short": "Bachelor's (Tech)",
+      "track": "Bachelor's",
+      "classes": 6,
+      "cost": 90,
+      "turns": 2,
+      "education_per_class": 5,
+      "diploma_bonus": 12,
+      "requires": [
+        "assoc",
+        "bootcamp"
+      ],
+      "blurb": "Teach computers to do things, then worry about it."
+    },
+    "mba": {
+      "name": "Master of Buzzword Administration",
+      "short": "MBA",
+      "track": "Master's",
+      "classes": 6,
+      "cost": 150,
+      "turns": 2,
+      "education_per_class": 6,
+      "diploma_bonus": 15,
+      "requires": [
+        "bach_biz",
+        "bach_tech"
+      ],
+      "loan": true,
+      "blurb": "Paid with a student loan, because of course it is. The loan counts against your net worth."
     }
   }
 }

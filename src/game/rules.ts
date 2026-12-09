@@ -16,7 +16,7 @@ export interface Rung {
   health?: number;
   /** The outfit id this rung's dress code needs (data outfits). */
   dress?: string;
-  needs?: { shifts?: number; education?: number; career?: number };
+  needs?: { shifts?: number; education?: number; career?: number; /** Any one of these degree ids. */ degree?: string[] };
 }
 
 /** A job the player can hold. */
@@ -44,6 +44,8 @@ export interface Action {
   promote?: string;
   /** Buy this outfit id. */
   outfit?: string;
+  /** Attend one class toward this degree id. */
+  degree?: string;
   lottery?: { chance: number; prize: number };
   result: string;
   win_result?: string;
@@ -61,6 +63,25 @@ export interface Stop {
   actions: Action[];
 }
 
+/** A degree at Totally Real University: attend `classes` classes to earn its diploma. */
+export interface Degree {
+  name: string;
+  short: string;
+  track: string;
+  classes: number;
+  cost: number;
+  turns: number;
+  education_per_class: number;
+  diploma_bonus: number;
+  /** Any one of these degrees unlocks this one; empty means open to all. */
+  requires: string[];
+  /** Chance a class is lost to doomscrolling. */
+  distraction?: number;
+  /** Paid with a student loan instead of cash. */
+  loan?: boolean;
+  blurb: string;
+}
+
 /** A short, funny recap of the player's weekend, shown when a new week starts. */
 export interface WeekendRecap {
   text: string;
@@ -73,6 +94,7 @@ export interface Content {
   jobs: Record<string, Job>;
   stops: Stop[];
   weekend_recaps?: WeekendRecap[];
+  degrees: Record<string, Degree>;
   /** Outfits by id; a higher rank meets any lower dress code. */
   outfits: Record<string, { name: string; detail: string; rank: number }>;
 }
@@ -123,6 +145,12 @@ export interface State {
   /** The outfit being worn, and the weeks before it goes out of style. */
   outfit: string;
   outfitWeeksLeft: number;
+  /** Classes attended per degree id. */
+  classes: Record<string, number>;
+  /** Degree ids earned, in order. */
+  diplomas: string[];
+  /** Student loan balance: counts against net worth. */
+  loan: number;
   over: boolean;
   won: boolean;
 }
@@ -135,6 +163,8 @@ export interface Outcome {
   message: string;
   money: number;
   effects: Partial<Record<StatKey, number>>;
+  /** The degree id just finished, when this class earned a diploma. */
+  diploma?: string;
 }
 
 /** What the end of a week did, for the summary screen. */
@@ -191,8 +221,34 @@ export function newState(tuning: Tuning, goal: GoalId = 'rich'): State {
   return {
     week: 1, turnsLeft: tuning.turnsPerWeek, money: tuning.startMoney, debt: 0,
     stats: { career: 0, education: 0, health: tuning.startHealth, happiness: tuning.startHappiness, relationships: 40, influence: 5 },
-    goal, at: HOME, ateThisWeek: false, job: null, outfit: 'comfy', outfitWeeksLeft: 0, over: false, won: false,
+    goal, at: HOME, ateThisWeek: false, job: null, outfit: 'comfy', outfitWeeksLeft: 0, classes: {}, diplomas: [], loan: 0, over: false, won: false,
   };
+}
+
+/** True when the player can enroll in this degree: open, or a required degree earned. */
+export function degreeUnlocked(state: State, degree: Degree): boolean {
+  return degree.requires.length === 0 || degree.requires.some(r => state.diplomas.includes(r));
+}
+
+/** The class actions the University offers now: one per unlocked, unfinished degree. */
+export function degreeActions(state: State, content: Content): Action[] {
+  return Object.entries(content.degrees)
+    .filter(([id, deg]) => degreeUnlocked(state, deg) && !state.diplomas.includes(id))
+    .map(([id, deg]) => ({
+      id: `class:${id}`,
+      label: `${deg.short}: class ${(state.classes[id] ?? 0) + 1} of ${deg.classes}`,
+      turns: deg.turns,
+      money: deg.loan ? 0 : -deg.cost,
+      effects: { education: deg.education_per_class },
+      degree: id,
+      result: 'Class attended. You took notes, or at least photos of the slides.',
+    }));
+}
+
+/** Every action at a stop right now: its own, plus degree classes at the University. */
+export function actionsAt(state: State, content: Content, stopId: string): Action[] {
+  const own = stopById(content, stopId).actions;
+  return stopId === 'university' ? [...degreeActions(state, content), ...own] : own;
 }
 
 /** Finds a stop by id. */
@@ -264,6 +320,9 @@ export function blocker(state: State, content: Content, tuning: Tuning, action: 
     if (n.shifts && state.job.shifts < n.shifts) return `Needs ${n.shifts} shifts worked (${state.job.shifts} so far)`;
     if (n.education && state.stats.education < n.education) return `Needs Education ${n.education}`;
     if (n.career && state.stats.career < n.career) return `Needs Career ${n.career}`;
+    if (n.degree && !n.degree.some(dg => state.diplomas.includes(dg))) {
+      return `Needs a diploma: ${n.degree.map(dg => content.degrees[dg].short).join(' or ')}`;
+    }
     const dress = dressBlocker(state, content, next.dress);
     if (dress) return dress;
   }
@@ -274,7 +333,7 @@ export function blocker(state: State, content: Content, tuning: Tuning, action: 
 
 /** Does an action at the current stop, spending its turns and applying its effects. */
 export function act(state: State, content: Content, tuning: Tuning, actionId: string, rng: () => number): Outcome {
-  const action = stopById(content, state.at).actions.find(a => a.id === actionId);
+  const action = actionsAt(state, content, state.at).find(a => a.id === actionId);
   if (!action) return fail('That is not done here.');
   const why = blocker(state, content, tuning, action);
   if (why) return fail(why);
@@ -299,18 +358,37 @@ export function act(state: State, content: Content, tuning: Tuning, actionId: st
     Object.assign(effects, bonus);
     message = `${message} You are now ${content.jobs[state.job.id].rungs[state.job.rung].title}.`;
   }
+  let diploma: string | undefined;
+  if (action.degree) {
+    const deg = content.degrees[action.degree];
+    if (deg.loan) state.loan += deg.cost;
+    if (deg.distraction && rng() < deg.distraction) {
+      applyEffects(state, { education: -deg.education_per_class });
+      delete effects.education;
+      message = 'You opened the lecture, then your phone. Two hours of videos later, class was over. No credit.';
+    } else {
+      state.classes[action.degree] = (state.classes[action.degree] ?? 0) + 1;
+      if (state.classes[action.degree] >= deg.classes) {
+        state.diplomas.push(action.degree);
+        diploma = action.degree;
+        applyEffects(state, { education: deg.diploma_bonus });
+        effects.education = (effects.education ?? 0) + deg.diploma_bonus;
+        message = `You earned your ${deg.name}!`;
+      }
+    }
+  }
   let gained = money;
   if (action.lottery && rng() < action.lottery.chance) {
     state.money += action.lottery.prize;
     gained += action.lottery.prize;
     message = action.win_result ?? message;
   }
-  return { ok: true, message, money: gained, effects };
+  return { ok: true, message, money: gained, effects, diploma };
 }
 
 /** Net worth: cash less debt. The Get Rich goal reads this. */
 export function netWorth(state: State): number {
-  return state.money - state.debt;
+  return state.money - state.debt - state.loan;
 }
 
 /** The goal's current value and target, for the dashboard bar. */
