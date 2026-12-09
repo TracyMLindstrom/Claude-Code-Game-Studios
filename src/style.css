@@ -477,3 +477,15 @@ html, body { background: var(--night); }
 
 .char-grid { grid-template-columns: repeat(3, 1fr); }
 .char-perk { margin-top: 4px; font-size: 12px; background: #00000033; border-radius: 6px; padding: 4px 8px; }
+
+/* Love.exe: your match's card, and the match / official moment. */
+.match-card { display: flex; gap: 10px; align-items: center; background: #fff0f6; border: 2px solid #d81b60; border-radius: 10px; padding: 8px; margin: 8px 0; }
+.match-face { width: 64px; height: 64px; image-rendering: pixelated; flex: none; background: radial-gradient(circle, #ff3d8b44, transparent 70%); border-radius: 50%; }
+.match-info { display: flex; flex-direction: column; gap: 2px; font-size: 14px; color: var(--ink); }
+.match-bio { font-style: italic; font-size: 13px; }
+.match-hearts { color: #d81b60; font-size: 16px; letter-spacing: 2px; }
+.match-hearts small { color: var(--ink); opacity: 0.7; letter-spacing: 0; font-size: 12px; }
+.hired.love .hired-burst { color: #ff8fc1; text-shadow: 3px 3px 0 #7a1440; }
+.love-pair { align-items: center; margin-top: 14px; }
+.love-heart { font-size: 40px; color: #ff3d8b; animation: love-beat 0.8s ease-in-out infinite; }
+@keyframes love-beat { 50% { transform: scale(1.25); } }

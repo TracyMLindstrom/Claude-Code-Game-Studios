@@ -920,33 +920,94 @@
           "label": "Swipe for a while",
           "turns": 1,
           "money": 0,
+          "swipe": true,
           "effects": {
-            "relationships": 2,
             "happiness": -1
           },
-          "result": "You matched with a person whose bio is just a fish. You said hi."
+          "result": "You swiped until your thumb filed a complaint. No matches. Yet."
         },
         {
           "id": "coffee_date",
-          "label": "Go on a coffee date",
+          "label": "Coffee date",
           "turns": 2,
           "money": -15,
+          "date": "cheap",
           "effects": {
-            "relationships": 5,
+            "relationships": 4,
             "happiness": 3
           },
-          "result": "They ordered a latte with five modifications. You are into it."
+          "result": "They ordered a latte with five modifications."
+        },
+        {
+          "id": "walk_date",
+          "label": "Sunset walk",
+          "turns": 2,
+          "money": 0,
+          "date": "active",
+          "effects": {
+            "relationships": 4,
+            "happiness": 3
+          },
+          "result": "You both pretended to know the names of birds."
+        },
+        {
+          "id": "trivia_date",
+          "label": "Bar trivia night",
+          "turns": 2,
+          "money": -12,
+          "date": "brainy",
+          "effects": {
+            "relationships": 4,
+            "happiness": 3
+          },
+          "result": "You knew the capital of Australia. They noticed."
+        },
+        {
+          "id": "movie_night",
+          "label": "Movie night in",
+          "turns": 2,
+          "money": -8,
+          "date": "homebody",
+          "effects": {
+            "relationships": 4,
+            "happiness": 3
+          },
+          "result": "You watched the first six minutes of four movies."
         },
         {
           "id": "dinner_date",
-          "label": "Take someone to a nice dinner",
+          "label": "Fancy dinner",
           "turns": 3,
           "money": -60,
+          "date": "fancy",
           "effects": {
-            "relationships": 9,
+            "relationships": 6,
             "happiness": 4
           },
           "result": "Small plates. Big bill. Real conversation, somehow."
+        },
+        {
+          "id": "dtr",
+          "label": "Ask to make it official",
+          "turns": 1,
+          "money": 0,
+          "dtr": true,
+          "effects": {
+            "relationships": 6,
+            "happiness": 6
+          },
+          "result": "You asked. They said yes."
+        },
+        {
+          "id": "breakup",
+          "label": "End things",
+          "turns": 1,
+          "money": 0,
+          "breakup": true,
+          "effects": {
+            "happiness": -6
+          },
+          "result": "It is over."
         },
         {
           "id": "friends",
@@ -2139,9 +2200,10 @@
       "name": "Rosa, Matchmaker",
       "lines": [
         "Your profile says 'loves travel.' So does everyone's, sweetie.",
-        "Coffee date? Bold. Very 2019.",
+        "Read their bio. Then read it again. It tells you what they like.",
         "Love is free. Dinner is not.",
-        "Have you tried being slightly less online?"
+        "Have you tried being slightly less online?",
+        "Skip a week and they cool off. Skip two and you are a story they tell."
       ],
       "portrait": {
         "id": "clerk_love",
@@ -2338,6 +2400,168 @@
         "stats": {
           "education": 20
         }
+      }
+    }
+  ],
+  "_dating_doc": "Love.exe dating: swipe to match (match_chance). Each date adds date_spark, plus like_bonus when the match likes that kind (their bio hints, never says). Spark at dating_at makes it \"a thing\"; at committed_at you can ask to make it official. A week with no date loses weekly_fade spark (half when committed); at 0 they ghost you. Swiping while taken costs swipe_while_taken spark. Dating and committed lift Happiness and Relationships weekly.",
+  "dating": {
+    "match_chance": 0.6,
+    "start_spark": 10,
+    "date_spark": 8,
+    "like_bonus": 8,
+    "dating_at": 30,
+    "committed_at": 60,
+    "weekly_fade": 10,
+    "swipe_while_taken": 10,
+    "weekly_happiness": {
+      "dating": 2,
+      "committed": 4
+    }
+  },
+  "matches": [
+    {
+      "id": "jordan",
+      "name": "Jordan",
+      "age": 31,
+      "likes": [
+        "fancy",
+        "brainy"
+      ],
+      "bio": "Looking for someone to split appetizers and a 401(k) with.",
+      "yes": "Jordan said yes, then sent a shared calendar invite titled \"Us.\"",
+      "ghost": "Jordan \"got really busy with Q3.\"",
+      "portrait": {
+        "id": "jordan",
+        "name": "Jordan",
+        "tagline": "",
+        "hair": "short",
+        "glasses": "thin",
+        "outfit": "blazer",
+        "skin": "#c68642",
+        "hairColor": "#1b1b1b",
+        "top": "#2b3a67",
+        "accent": "#ffd166"
+      }
+    },
+    {
+      "id": "kai",
+      "name": "Kai",
+      "age": 27,
+      "likes": [
+        "active",
+        "cheap"
+      ],
+      "bio": "Sunrise hikes, cold plunges, and I will tell you about both.",
+      "yes": "Kai said yes mid-plank. It counted.",
+      "ghost": "Kai moved to a van. The van has no signal.",
+      "portrait": {
+        "id": "kai",
+        "name": "Kai",
+        "tagline": "",
+        "hair": "spiky",
+        "glasses": "none",
+        "outfit": "tank",
+        "skin": "#f1c6a0",
+        "hairColor": "#e0a96d",
+        "top": "#2ce8f5",
+        "accent": "#ff5fa2"
+      }
+    },
+    {
+      "id": "noor",
+      "name": "Noor",
+      "age": 29,
+      "likes": [
+        "homebody",
+        "cheap"
+      ],
+      "bio": "My ideal Friday is a blanket, a snack, and nowhere to be.",
+      "yes": "Noor said yes and gave you a drawer. A whole drawer.",
+      "ghost": "Noor muted the chat. Then the app. Then the concept of you.",
+      "portrait": {
+        "id": "noor",
+        "name": "Noor",
+        "tagline": "",
+        "hair": "long",
+        "glasses": "none",
+        "outfit": "top",
+        "skin": "#8d5524",
+        "hairColor": "#2a1a12",
+        "top": "#9b5de5",
+        "accent": "#f15bb5"
+      }
+    },
+    {
+      "id": "remy",
+      "name": "Remy",
+      "age": 33,
+      "likes": [
+        "brainy",
+        "homebody"
+      ],
+      "bio": "Fluent in three languages and one very niche podcast.",
+      "yes": "Remy said yes and immediately recommended a podcast about it.",
+      "ghost": "Remy left you on read in three languages.",
+      "portrait": {
+        "id": "remy",
+        "name": "Remy",
+        "tagline": "",
+        "hair": "pomp",
+        "glasses": "neon",
+        "outfit": "top",
+        "skin": "#e0ac69",
+        "hairColor": "#5a3825",
+        "top": "#00bbf9",
+        "accent": "#fee440"
+      }
+    },
+    {
+      "id": "lola",
+      "name": "Lola",
+      "age": 26,
+      "likes": [
+        "fancy",
+        "active"
+      ],
+      "bio": "If you don't like brunch, swipe left and also explain yourself.",
+      "yes": "Lola said yes and posted it before you finished the sentence.",
+      "ghost": "Lola unfollowed you. You found out from a mutual.",
+      "portrait": {
+        "id": "lola",
+        "name": "Lola",
+        "tagline": "",
+        "hair": "ponytail",
+        "glasses": "tint",
+        "outfit": "top",
+        "skin": "#f1c6a0",
+        "hairColor": "#d81b60",
+        "top": "#ff8c42",
+        "accent": "#2ce8f5"
+      }
+    },
+    {
+      "id": "marcus",
+      "name": "Marcus",
+      "age": 30,
+      "likes": [
+        "homebody",
+        "fancy"
+      ],
+      "bio": "Will cook for you. Will also critique your knife skills.",
+      "yes": "Marcus said yes and made a celebratory risotto. It needed salt. He knew.",
+      "ghost": "Marcus went quiet. Rumor says he opened a supper club.",
+      "portrait": {
+        "id": "marcus",
+        "name": "Marcus",
+        "tagline": "",
+        "hair": "bald",
+        "glasses": "none",
+        "outfit": "blazer",
+        "skin": "#6b4226",
+        "hairColor": "#1b1b1b",
+        "top": "#06d6a0",
+        "accent": "#ffd166",
+        "mustache": true
       }
     }
   ]

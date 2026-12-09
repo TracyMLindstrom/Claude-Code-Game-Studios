@@ -66,7 +66,7 @@ export function playGame(seed: number, strat: Strategy, content: Content = CONTE
   let short = 0;
   while (!s.over) {
     week();
-    const r = endWeek(s, tuning, pickWeekend(content, rng), content.bank, pickSurprise(s, content, tuning, rng), pickTheft(s, content, rng));
+    const r = endWeek(s, tuning, pickWeekend(content, rng), content.bank, pickSurprise(s, content, tuning, rng), pickTheft(s, content, rng), content);
     if (r.rentShort) short += 1;
     cash.push(s.money + s.savings - s.debt);
     if (!r.over) rollHiring(s, content, rng);

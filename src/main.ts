@@ -7,7 +7,7 @@ import config from '../data/config.json';
 import data from '../data/board_stops.json';
 import {
   ACTIVE_STATS, applyPerk, act, actionsAt, weeksToRent, pickTheft, rollHiring, isHiring, rivalWeek, rivalProgress, advanceMarket, currentEvent, portfolioValue, startMarket, rentNow, marketRent, pickSurprise, type MarketEvent, type MarketReport, type Rung, type Perk, blocker, degreeUnlocked, pickWeekend, crisisStats, endWeek, goalProgress, makeRng, netWorth, newState, preview, shiftPay,
-  stopById, travel, travelCost, tuningFrom, verdict, type Action, type Content, GOAL_KEYS, defaultTargets, type GoalKey, type Targets, type StatKey, type State, type WeekReport,
+  stopById, travel, travelCost, tuningFrom, verdict, currentMatch, sparkHearts, type Match, type Action, type Content, GOAL_KEYS, defaultTargets, type GoalKey, type Targets, type StatKey, type State, type WeekReport,
 } from './game/rules';
 import { audioContext, install, params, seedFrom } from './hook';
 import { drawStorefront } from './storefront';
@@ -314,6 +314,26 @@ function onStop(id: string): void {
   driveTo(from, slotOf(id), () => { openPanel(); }, cost);
 }
 
+/** Your love life in a few words, for the hub. */
+function loveLine(): string {
+  const m = currentMatch(state, content), st = state.romance.status;
+  if (!m) return '💘 Single';
+  return st === 'committed' ? `💍 With ${m.name}` : st === 'dating' ? `💘 Seeing ${m.name}` : `💬 Talking to ${m.name}`;
+}
+
+/** Your match at Love.exe: their face, bio and hearts. The hearts are all you get; no numbers. */
+function matchCard(m: Match): HTMLElement {
+  const hearts = sparkHearts(state, content);
+  const st = state.romance.status;
+  return h('div', { class: 'match-card', 'data-testid': 'match-card' },
+    sprite(48, 48, ctx => drawPortrait(ctx, m.portrait as unknown as CharacterDef, hearts >= 3 ? 'happy' : 'idle'), 'match-face'),
+    h('div', { class: 'match-info' },
+      h('b', {}, `${m.name}, ${m.age}`),
+      h('span', { class: 'match-bio' }, `"${m.bio}"`),
+      h('span', { class: 'match-hearts', 'aria-label': `${hearts} of 5 hearts` }, '♥'.repeat(hearts) + '♡'.repeat(5 - hearts),
+        h('small', {}, st === 'committed' ? ' official' : st === 'dating' ? ' a thing' : ' talking'))));
+}
+
 function renderHud(): void {
   stopEls.forEach(el => el.classList.toggle('here', el.dataset.stop === state.at));
   // The board shows only what a person would glance at: goal, cash, time. Scores live on the Stats page.
@@ -329,6 +349,7 @@ function renderHud(): void {
         h('div', { class: 'goal-value', 'data-testid': 'money' }, money(state.money)),
         h('div', { class: 'life-line' }, `💼 ${jobLine}`),
         h('div', { class: 'life-line' }, `🏠 ${stopById(content, state.home).short}`),
+        h('div', { class: 'life-line', 'data-testid': 'love-line' }, loveLine()),
         state.savings ? h('div', { class: 'life-line' }, `🐷 ${money(state.savings)} saved`) : '',
         state.debt ? h('div', { class: 'life-line owe' }, `⚠ ${money(state.debt)} owed`) : '')),
     h('div', { class: 'big-clock' },
@@ -518,8 +539,20 @@ function renderPanel(): void {
   const work = all.find(a => a.shift && state.job?.id === a.shift);
   // No ladder: just your title here, the chance to work, and maybe a promotion.
   if (work && state.job) meta.push(h('span', { 'data-testid': 'my-title' }, `💼 You're ${content.jobs[state.job.id].rungs[state.job.rung].title}`));
+  // Love.exe: dates and the big talks only appear once there's someone to have them with.
+  const ro = state.romance;
+  const loveOk = (a: Action): boolean => {
+    if ((a.date || a.breakup || a.dtr) && !ro.match) return false;
+    return !(a.dtr && ro.status !== 'dating');
+  };
+  const m = stop.id === 'love_exe' ? currentMatch(state, content) : undefined;
   const shelf = all.filter(a => a.icon);
-  const actions: HTMLElement[] = all.filter(a => !a.icon && !a.shift && !(a.promote && state.job?.id !== a.promote)).map(a => actionButton(a));
+  const actions: HTMLElement[] = all.filter(a => !a.icon && !a.shift && !(a.promote && state.job?.id !== a.promote) && loveOk(a)).map(a => actionButton(a));
+  if (m) {
+    // Dates sit under your match's card, with a header of their own.
+    const first = actions.findIndex(b => b.dataset.action && all.find(a => a.id === b.dataset.action)?.date);
+    if (first >= 0) actions.splice(first, 0, h('div', { class: 'group-h retro' }, `Dates with ${m.name}`));
+  }
   // Grouped by purpose: things for sale, then things to do here.
   if (actions.length && stop.id !== 'employment') actions.unshift(h('div', { class: 'group-h retro' }, 'Things to do'));
   if (shelf.length) actions.unshift(h('div', { class: 'group-h retro' }, 'For sale'), h('div', { class: 'shop-grid' }, ...shelf.map(productTile)));
@@ -554,6 +587,7 @@ function renderPanel(): void {
       clerkRow(stop.id)),
     h('div', { class: 'sheet-head' }, h('div', {}, h('h2', {}, stop.name), h('p', {}, `"${stop.flavor}"`))),
     h('div', { class: 'sheet-meta' }, ...meta),
+    m ? matchCard(m) : '',
     stop.rent !== undefined && state.home === stop.id
       ? sprite(64, 40, ctx => drawRoom(ctx, (stop.home_bonus ?? 0) > tuning.homeBonus, state.items), 'room') : '',
     h('div', { class: 'actions' }, ...actions, ...lockedDegrees(stop.id)),
@@ -657,6 +691,7 @@ function doAction(id: string): void {
   if (out.diploma) showDiploma(out.diploma);
   if (a0?.apply !== undefined || a0?.promote) showHired(!!a0.promote);
   if (out.headline) showNews(out.headline);
+  if (out.romance === 'match' || out.romance === 'official') showLove(out.romance);
 }
 
 const diplomaVeil = h('div', { class: 'veil diploma-veil', id: 'diploma' });
@@ -711,6 +746,34 @@ function showHired(promoted: boolean): void {
     h('div', { class: 'row', style: 'margin-top:12px' }, done)));
   hiredVeil.classList.add('on');
   tone(523, 0.1); setTimeout(() => tone(659, 0.1), 110); setTimeout(() => tone(784, 0.18), 220);
+}
+
+/** The full-screen love moment: a new match, or making it official. */
+function showLove(kind: 'match' | 'official'): void {
+  const m = currentMatch(state, content);
+  if (!m) return;
+  const done = h('button', { class: 'big', id: 'love-done' }, kind === 'match' ? 'Say hi back' : 'Change your status');
+  done.addEventListener('click', () => hiredVeil.classList.remove('on'));
+  hiredVeil.replaceChildren(h('div', { class: 'hired love', role: 'dialog', 'aria-label': kind === 'match' ? 'New match' : 'Official' },
+    h('div', { class: 'hired-burst retro' }, kind === 'match' ? "IT'S A MATCH!" : "IT'S OFFICIAL!"),
+    h('div', { class: 'hired-pair portraits love-pair' },
+      me() ? sprite(48, 48, ctx => drawPortrait(ctx, me()!, 'happy'), 'hired-face') : '',
+      h('div', { class: 'love-heart' }, '♥'),
+      sprite(48, 48, ctx => drawPortrait(ctx, m.portrait as unknown as CharacterDef, 'happy'), 'hired-face')),
+    h('div', { class: 'hired-title' }, `${m.name}, ${m.age}`),
+    h('p', { class: 'hired-quote' }, kind === 'match' ? `"${m.bio}"` : m.yes),
+    h('div', { class: 'hired-tip' }, kind === 'match' ? 'Read the bio. Plan a date they would like. Don\'t go a week without one.' : 'Life together lifts you up every week. Still plan dates.'),
+    h('div', { class: 'row', style: 'margin-top:12px' }, done)));
+  hiredVeil.classList.add('on');
+  tone(659, 0.1); setTimeout(() => tone(784, 0.1), 110); setTimeout(() => tone(1047, 0.2), 220);
+}
+
+/** Ghosted: held up like a sign over the weekend. */
+function showGhosted(then: () => void): void {
+  const id = report?.ghosted;
+  const m = content.matches?.find(x => x.id === id);
+  if (!m) { then(); return; }
+  showSign({ id: 'ghosted', sign: `${m.name.toUpperCase()} GHOSTED YOU`, text: `${m.ghost} You never made time for a date.`, button: 'Delete their number' }, then);
 }
 
 // ---- Between weeks: the weekend card, then any big news, in the middle of the board ----
@@ -862,7 +925,7 @@ function showRival(then: () => void): void {
 /** The weekend card, then the clothes sign and the front page when they apply. */
 function afterWeekend(): void {
   const wk = report?.weekend;
-  const next = (): void => { weekendVeil.classList.remove('on'); showLottery(() => showRent(() => showWardrobe(() => showBill(() => showTheft(() => showRival(() => showRentDue(() => { if (market?.event) showNews(market.event); }))))))); };
+  const next = (): void => { weekendVeil.classList.remove('on'); showLottery(() => showGhosted(() => showRent(() => showWardrobe(() => showBill(() => showTheft(() => showRival(() => showRentDue(() => { if (market?.event) showNews(market.event); })))))))); };
   if (!wk) { next(); return; }
   const done = h('button', { class: 'big', id: 'weekend-done' }, `On to week ${state.week}`);
   done.addEventListener('click', next);
@@ -901,7 +964,7 @@ function showNews(ev: MarketEvent | string): void {
 function onEndWeek(): void {
   if (moving) return;
   panelOpen = false; lastResult = null;
-  report = endWeek(state, tuning, pickWeekend(content, rng), content.bank, pickSurprise(state, content, tuning, rng), pickTheft(state, content, rng));
+  report = endWeek(state, tuning, pickWeekend(content, rng), content.bank, pickSurprise(state, content, tuning, rng), pickTheft(state, content, rng), content);
   market = report.over ? undefined : advanceMarket(state, content, rng);
   if (!report.over) { rollHiring(state, content, rng); rivalWeek(state, content, rng); }
   tone(392, 0.1); tone(330, 0.14);

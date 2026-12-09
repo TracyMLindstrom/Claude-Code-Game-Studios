@@ -73,8 +73,55 @@ export interface Action {
   /** Pay this degree's one-time enrollment fee. */
   enroll?: string;
   lottery?: { chance: number; prize: number };
+  /** Love.exe: swipe for a match (or, if you have one, get caught swiping). */
+  swipe?: boolean;
+  /** Love.exe: a date of this kind with your current match. */
+  date?: DateKind;
+  /** Love.exe: ask your match to make it official. */
+  dtr?: boolean;
+  /** Love.exe: end it with your current match. */
+  breakup?: boolean;
   result: string;
   win_result?: string;
+}
+
+/** The kinds of date Love.exe offers. Each match secretly prefers some of them. */
+export type DateKind = 'cheap' | 'fancy' | 'active' | 'brainy' | 'homebody';
+
+/** Someone you can match with at Love.exe. Their bio hints at the dates they like; it never says. */
+export interface Match {
+  id: string;
+  name: string;
+  age: number;
+  bio: string;
+  likes: DateKind[];
+  /** Said when it becomes official. */
+  yes: string;
+  /** Left on read when they ghost you. */
+  ghost: string;
+  portrait: Record<string, string>;
+}
+
+/** Love.exe's knobs (data/board_stops.json "dating"). */
+export interface DatingTuning {
+  match_chance: number;
+  start_spark: number;
+  date_spark: number;
+  like_bonus: number;
+  dating_at: number;
+  committed_at: number;
+  weekly_fade: number;
+  swipe_while_taken: number;
+  weekly_happiness: { dating: number; committed: number };
+}
+
+/** Where your love life stands. Spark is hidden; the game shows it only as hearts. */
+export interface Romance {
+  match: string | null;
+  spark: number;
+  status: 'single' | 'talking' | 'dating' | 'committed';
+  sawThisWeek: boolean;
+  exes: string[];
 }
 
 /** A stop on the board. */
@@ -199,6 +246,9 @@ export interface Content {
   thefts?: Theft[];
   /** Chance each role is hiring in a given week: entry roles, and the rest. */
   hiring?: { entry_chance: number; other_chance: number };
+  /** People you can match with at Love.exe, and how dating behaves. */
+  matches?: Match[];
+  dating?: DatingTuning;
   /** Playable characters picked at the start (portrait and walker palettes; cosmetic). */
   characters?: { id: string; name: string; tagline: string; walker: Record<string, string>; perk?: Perk; [k: string]: unknown }[];
   /** One character behind each stop's counter: snarky greetings, and lines for the hire card. */
@@ -266,6 +316,8 @@ export interface HeldJob {
 
 /** The game's own state; window.game.state reports it to the checks. */
 export interface State {
+  /** Your love life at Love.exe. */
+  romance: Romance;
   week: number;
   turnsLeft: number;
   money: number;
@@ -344,6 +396,8 @@ export interface Outcome {
   diploma?: string;
   /** The front-page headline, when this was buying the paper. */
   headline?: string;
+  /** A love-life moment worth a full card: a new match, or making it official. */
+  romance?: 'match' | 'dating' | 'official' | 'caught' | 'breakup';
 }
 
 /** What the end of a week did, for the summary screen. */
@@ -361,6 +415,8 @@ export interface WeekReport {
   hungryTurns?: number;
   /** Rent you could not cover this week: what you paid and what you now owe. */
   rentShort?: { paid: number; owed: number };
+  /** Your match ghosted you this weekend (their id). */
+  ghosted?: string;
   /** 'warning': your clothes give out after next week. 'worn': they gave out; you're in the box. */
   wardrobe?: 'warning' | 'worn';
   lines: { label: string; money?: number; effects?: Partial<Record<StatKey, number>> }[];
@@ -439,6 +495,7 @@ export function applyPerk(state: State, perk?: Perk): State {
 
 export function newState(tuning: Tuning, goal: Targets = defaultTargets(tuning)): State {
   return {
+    romance: { match: null, spark: 0, status: 'single', sawThisWeek: false, exes: [] },
     week: 1, turnsLeft: tuning.turnsPerWeek, money: tuning.startMoney, debt: 0,
     stats: { career: 0, education: 0, health: tuning.startHealth, happiness: tuning.startHappiness, relationships: 40, influence: 5 },
     goal, at: HOME, ateThisWeek: false, pantry: 0, job: null, outfit: 'comfy', outfitWeeksLeft: tuning.outfitWeeks, classes: {}, experience: 0, enrolled: [], diplomas: [], loan: 0, prices: {}, shares: {}, event: null, nextEvent: null, paperWeek: 0, eventWeeks: {}, priceLevel: 1, rentDip: 1, rentDipWeeks: 0, hiring: {}, rival: { scores: { wealth: Math.round(tuning.startMoney / tuning.wealthPerPoint), happiness: tuning.startHappiness, education: 0, career: 0 }, line: '' }, home: HOME, rent: tuning.rent, homeBonus: tuning.homeBonus, items: [], extension: false, extensionUsed: false, tickets: 0, pendingWinnings: 0, savings: 0, bankLoan: 0, bonusTurns: 0, weeklyFx: {}, over: false, won: false,
@@ -690,6 +747,11 @@ export function blocker(state: State, content: Content, tuning: Tuning, action: 
   if (action.rentDesk === 'extension' && state.extensionUsed) return 'You already used your one extension this game';
   if (action.rentDesk === 'extension' && !rentDue(state, tuning)) return 'Rent isn\'t due this week';
   if (action.rentDesk === 'extension' && state.week >= tuning.weeksPerGame) return 'No next week to push it to';
+  if (action.date && !state.romance.match) return 'Swipe first. Rosa insists.';
+  if (action.dtr && !state.romance.match) return 'There is no one to ask. Yet.';
+  if (action.dtr && state.romance.status === 'committed') return 'You are already official';
+  if (action.dtr && state.romance.spark < (content.dating?.committed_at ?? 0)) return 'Too soon. Way too soon.';
+  if (action.breakup && !state.romance.match) return 'You are already single';
   if (action.paper && state.paperWeek === state.week) return 'You already read this week\'s paper';
   if (action.paper && state.week >= tuning.weeksPerGame) return 'Final week: no next week to read about';
   if (action.apply && !isHiring(state, action.apply, action.rung ?? 0)) return 'Not hiring this week';
@@ -797,13 +859,19 @@ export function act(state: State, content: Content, tuning: Tuning, actionId: st
       }
     }
   }
+  let romance: Outcome['romance'];
+  if (action.swipe || action.date || action.dtr || action.breakup) {
+    const r = dateAction(state, content, action, rng);
+    if (r.message) message = r.message;
+    romance = r.romance;
+  }
   let gained = money;
   // Scratch-offs are scratched now but the result is announced next week.
   if (action.lottery) {
     state.tickets += 1;
     if (rng() < action.lottery.chance) state.pendingWinnings += action.lottery.prize;
   }
-  return { ok: true, message, money: gained, effects, diploma, headline };
+  return { ok: true, message, money: gained, effects, diploma, headline, romance };
 }
 
 /** Net worth: cash and shares, less debt and loans. The Get Rich goal reads this. */
@@ -837,7 +905,7 @@ export function crisisStats(state: State, tuning: Tuning): StatKey[] {
  * Ends the week: rent, food, home bonus, drains, then the weekend recap and the
  * next week, or the end of the game. The recap's cost never takes money below zero.
  */
-export function endWeek(state: State, tuning: Tuning, weekend?: WeekendRecap, bank?: Content['bank'], surprise?: SurpriseBill, theft?: Theft): WeekReport {
+export function endWeek(state: State, tuning: Tuning, weekend?: WeekendRecap, bank?: Content['bank'], surprise?: SurpriseBill, theft?: Theft, content?: Content): WeekReport {
   const report: WeekReport = { week: state.week, lines: [], over: false, won: false };
   if (state.over) { report.over = true; report.won = state.won; return report; }
 
@@ -906,6 +974,9 @@ export function endWeek(state: State, tuning: Tuning, weekend?: WeekendRecap, ba
     report.lines.push({ label: 'Your gadgets did their thing', effects: { ...state.weeklyFx } });
   }
 
+  // Love life: dating lifts you up; a match you never saw this week cools off, and may ghost.
+  loveWeek(state, content, report);
+
   // Adulting fatigue.
   const drain = { health: -tuning.weeklyHealthDrain, happiness: -tuning.weeklyHappinessDrain };
   applyEffects(state, drain);
@@ -947,6 +1018,83 @@ export function endWeek(state: State, tuning: Tuning, weekend?: WeekendRecap, ba
     state.at = state.home; // the car drives home overnight, free
   }
   return report;
+}
+
+/** Your current match, if any. */
+export function currentMatch(state: State, content: Content): Match | undefined {
+  return content.matches?.find(m => m.id === state.romance.match);
+}
+
+/** Hearts shown for your spark with your match, 0 to 5. The number itself stays hidden. */
+export function sparkHearts(state: State, content: Content): number {
+  const top = content.dating?.committed_at ?? 100;
+  return Math.max(0, Math.min(5, Math.round((state.romance.spark / top) * 5)));
+}
+
+/** Does a Love.exe action's dating part: swiping, a date, making it official, or a breakup. */
+export function dateAction(state: State, content: Content, action: Action, rng: () => number): { message?: string; romance?: Outcome['romance'] } {
+  const d = content.dating;
+  const ro = state.romance;
+  if (!d) return {};
+  if (action.swipe) {
+    if (ro.match) {
+      ro.spark = Math.max(1, ro.spark - d.swipe_while_taken);
+      return { message: `${currentMatch(state, content)?.name ?? 'Your match'} saw you were "active now." That's a conversation for later.`, romance: 'caught' };
+    }
+    const pool = (content.matches ?? []).filter(m => !ro.exes.includes(m.id));
+    if (!pool.length || rng() >= d.match_chance) return {};
+    const m = pool[Math.floor(rng() * pool.length)];
+    Object.assign(ro, { match: m.id, spark: d.start_spark, status: 'talking', sawThisWeek: true });
+    return { message: `It's a match! ${m.name} said hi first, which feels like a green flag.`, romance: 'match' };
+  }
+  const m = currentMatch(state, content);
+  if (!m) return {};
+  if (action.date) {
+    const liked = m.likes.includes(action.date);
+    ro.spark += d.date_spark + (liked ? d.like_bonus : 0);
+    ro.sawThisWeek = true;
+    if (ro.status === 'talking' && ro.spark >= d.dating_at) {
+      ro.status = 'dating';
+      return { message: `${m.name} called it "a thing." You are now officially unofficial.`, romance: 'dating' };
+    }
+    return { message: liked ? `${m.name} is still texting about it. Good sign.` : `${m.name} said it was "fun." Just fun. Hm.` };
+  }
+  if (action.dtr) {
+    ro.status = 'committed';
+    ro.sawThisWeek = true;
+    return { message: m.yes, romance: 'official' };
+  }
+  if (action.breakup) {
+    ro.exes.push(m.id);
+    Object.assign(ro, { match: null, spark: 0, status: 'single', sawThisWeek: false });
+    return { message: `You and ${m.name} agreed to "stay friends." You will not stay friends.`, romance: 'breakup' };
+  }
+  return {};
+}
+
+/** The weekly love-life tick: a happiness lift while dating, and cooling off if you never met up. */
+export function loveWeek(state: State, content: Content | undefined, report: WeekReport): void {
+  const d = content?.dating, ro = state.romance;
+  if (!d || !ro.match) return;
+  const m = currentMatch(state, content!);
+  if (!ro.sawThisWeek) {
+    ro.spark -= ro.status === 'committed' ? Math.ceil(d.weekly_fade / 2) : d.weekly_fade;
+    if (ro.spark <= 0) {
+      report.ghosted = ro.match;
+      report.lines.push({ label: `${m?.name ?? 'Your match'} ghosted you`, effects: { happiness: -5 } });
+      applyEffects(state, { happiness: -5 });
+      ro.exes.push(ro.match);
+      Object.assign(ro, { match: null, spark: 0, status: 'single' });
+      return;
+    }
+  }
+  const lift = ro.status === 'committed' ? d.weekly_happiness.committed : ro.status === 'dating' ? d.weekly_happiness.dating : 0;
+  if (lift) {
+    const fx = { happiness: lift, relationships: lift };
+    applyEffects(state, fx);
+    report.lines.push({ label: ro.status === 'committed' ? `Life with ${m?.name}` : `Seeing ${m?.name}`, effects: fx });
+  }
+  ro.sawThisWeek = false;
 }
 
 /** Maybe picks a porch pirate or scam for this weekend. Only cash on hand is at risk. */
@@ -1013,6 +1161,10 @@ export function verdict(state: State, tuning: Tuning): string[] {
   } else {
     lines.push('You hit your goal, but at what cost? (Specifically: your ' + crisis.join(' and ') + '.)');
   }
+  const ro = state.romance;
+  if (ro.status === 'committed') lines.push('You are in a committed relationship. Your shared calendar is color-coded.');
+  else if (ro.status === 'dating') lines.push('You are "seeing someone." Neither of you has said what that means.');
+  else if (ro.exes.length) lines.push(`Single, with ${ro.exes.length} ex${ro.exes.length === 1 ? '' : 'es'} who still watch your stories.`);
   if (state.stats.health < 40) lines.push('Your doctor would like a word. Several words, actually.');
   else if (state.stats.health > 75) lines.push('You are disgustingly well-rested and everyone can tell.');
   if (state.stats.happiness < 40) lines.push('Happiness is low, but your coping mechanisms have never been more efficient.');
