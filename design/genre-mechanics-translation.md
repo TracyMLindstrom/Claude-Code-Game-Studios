@@ -71,7 +71,7 @@ reward that plays well with price drift.
 with 2 fewer turns ("You spent Monday morning staring into an empty
 fridge"). It's sharper than a stat penalty and fits the clock pillar.
 
-**E. Weekend recap card.** Each new week opens with a short, funny card
+**E. Weekend recap card.** *(Built into the prototype on 2026-12-09, with 14 original recaps in `data/board_stops.json`.)* Each new week opens with a short, funny card
 about your weekend, shaped by what you bought ("You used the ring light for
 nine hours. Influence +3, eyesight -1"). It's a great home for the writing.
 
@@ -109,6 +109,22 @@ the screen with the clock at the bottom center. Our prototype board uses
 the same arrangement (16 stops around a 5 by 5 grid), with the dashboard in
 the middle and the clock in the dashboard's lower half, as Tracy's design
 doc specified. The art, names and style are all our own.
+
+### The rival: original character options (for proposal A and G)
+
+Tracy wants her own generic rival, nothing like the classic's. When the
+rival takes a turn, the center dashboard shows their portrait and a
+humblebrag post about their week. Three options to pick from:
+
+| Option | Who they are | Look (pixel portrait) | Sample turn post |
+|---|---|---|---|
+| **Chase Kingsley-Park** (recommended) | "Your overachieving cousin." Up at 5 a.m., three side hustles, posts gratitude about all of them | Slicked hair, fleece vest over a quarter-zip, earbuds that never come out, an oat-milk latte in hand | "Quick life update: promoted again. Truly humbled. Anyway, here's my morning routine (14 steps)." |
+| **Sloane Ahead** | The friend from school who is always exactly one step ahead of you | Quiet Luxury beige, sleek ponytail, a matcha she never seems to finish | "Closed on a condo! Not to brag, but I did manifest it." |
+| **Ryder Grindset** | A hustle-culture podcaster who treats sleep as a weakness | Bucket hat, hoodie with his own podcast logo, a ring light permanently behind him | "Rise and grind. Slept 3 hours. Feeling unstoppable and slightly see-through." |
+
+Difficulty (proposal G) changes how efficiently the rival plays, not who
+they are: *Chill* (often wastes turns), *Competitive*, *Insufferable*
+(never wastes a turn, and posts about it).
 
 ---
 
