@@ -34,17 +34,18 @@ test('driving costs a turn and opens the stop, and a job pays per shift', async 
   await page.click('[data-goal="rich"]');
   expect(await turns(page)).toBe(config.turns_per_week.value);
 
-  await page.click('[data-stop="drop_zone"]');
+  await page.click('[data-stop="employment"]');
   await expect(page.locator('#panel .sheet')).toBeVisible();
   expect(await turns(page)).toBe(config.turns_per_week.value - 1);
+  await page.click('[data-action="apply_dropzone"]');
+  await page.click('#panel .close');
+  await page.click('[data-stop="drop_zone"]');
   await expect(page.locator('[data-testid="ladder"]')).toContainText('Regional VP of Synergy');
-
-  await page.click('[data-action="apply"]');
   const before = await page.evaluate(() => (window.game!.state as { money: number }).money);
   await page.click('[data-action="shift"]');
   const after = await page.evaluate(() => (window.game!.state as { money: number }).money);
   expect(after - before).toBe(55);
-  expect(await turns(page)).toBe(config.turns_per_week.value - 1 - 1 - 3);
+  expect(await turns(page)).toBe(config.turns_per_week.value - 1 - 1 - 1 - 3);
   await expect(page.locator('[data-testid="result"]')).toBeVisible();
   expect(errors).toEqual([]);
 });

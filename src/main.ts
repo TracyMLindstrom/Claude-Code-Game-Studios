@@ -327,7 +327,7 @@ function renderBroker(title: string, close: HTMLElement): void {
   const blurb = content.stocks?.[brokerPick]?.blurb ?? '';
   panelVeil.replaceChildren(h('div', { class: 'sheet', role: 'dialog', 'aria-label': 'Broker' },
     h('div', { class: 'sheet-head' }, h('div', {}, h('h2', { class: 'retro' }, 'THE BROKER'), h('p', {}, `${title}. "Past performance is a vibe."`)), close),
-    h('div', { class: 'sheet-meta' }, h('span', {}, `💵 ${money(state.money)}`), h('span', {}, `Trades are ${lot} shares at a time`)),
+    h('div', { class: 'sheet-meta' }, h('span', {}, `💵 ${money(state.money)}`), h('span', {}, `${lot} shares a trade`)),
     h('table', { class: 'broker' }, h('thead', {}, h('tr', {}, h('th', {}, 'Investment'), h('th', { class: 'num' }, 'Price'), h('th', { class: 'num' }, 'You own'))), h('tbody', {}, ...rows)),
     h('p', { class: 'blurb', style: 'margin:6px 0 8px' }, blurb),
     h('div', { class: 'row' }, btn('buy', `Buy ${lot}`), btn('sell', `Sell ${lot}`), done),
@@ -410,10 +410,10 @@ function careerLadder(stopId: string): HTMLElement[] {
 /** The Job Center's board: who is hiring and where to go to apply. */
 function jobBoard(stopId: string): HTMLElement[] {
   if (stopId !== 'employment') return [];
-  return [h('div', { class: 'ladder' }, h('b', {}, 'Now hiring (apply in person)'),
+  return [h('div', { class: 'ladder' }, h('b', {}, 'Now hiring'),
     h('ul', {}, ...Object.values(content.jobs).map(j => h('li', {},
       h('div', { class: 'rung-title' }, stopById(content, j.employer).name, h('span', { class: 'rung-pay' }, `from $${j.rungs[0].pay}/shift`)),
-      h('div', { class: 'rung-needs' }, `Starts as ${j.rungs[0].title}. Top job: ${j.rungs[j.rungs.length - 1].title} ($${j.rungs[j.rungs.length - 1].pay}).`)))))];
+      h('div', { class: 'rung-needs' }, `Top job: ${j.rungs[j.rungs.length - 1].title}`)))))];
 }
 
 /** The University's locked degrees, so the player can see the tree ahead. */
@@ -450,6 +450,7 @@ function doAction(id: string): void {
   lastResult = { text: out.message, money: out.money, effects: out.effects };
   renderHud(); renderPanel();
   if (out.diploma) showDiploma(out.diploma);
+  if (out.headline) showNews(out.headline);
 }
 
 const diplomaVeil = h('div', { class: 'veil diploma-veil', id: 'diploma' });
@@ -495,10 +496,17 @@ function showWardrobe(then: () => void): void {
   showSign({
     id: 'wardrobe', sign: boxed ? 'NO SHIRT, NO SHOES, NO SHIFTS' : 'THESE CLOTHES ARE DONE', boxed,
     text: boxed
-      ? 'Your clothes gave out. You are wearing a shipping box and foam clogs. No job will let you in until you buy something at Thrifty Mart.'
-      : 'Your clothes are falling apart. Buy new ones at Thrifty Mart this week, or next week you are going to work in a shipping box. (You are not going to work.)',
+      ? 'Well. It was a nice wardrobe while it lasted.'
+      : 'Your favorite hoodie has more holes than a plot twist.',
     button: boxed ? 'Ugh. Fine.' : 'Noted',
   }, then);
+}
+
+/** The scratch-off result, announced the week after: only when you won. */
+function showLottery(then: () => void): void {
+  const l = report?.lottery;
+  if (!l || !l.won) { then(); return; }
+  showSign({ id: 'lottery', sign: `WINNER! ${money(l.won)}`, text: 'You are now insufferable about it.', button: 'Act natural' }, then);
 }
 
 /** The rent sign, when rent came up short. */
@@ -507,7 +515,7 @@ function showRent(then: () => void): void {
   if (!r) { then(); return; }
   showSign({
     id: 'rent', sign: `RENT IS DUE: ${money(r.owed)}`,
-    text: `You could only pay ${money(r.paid)}. Your landlord added a late fee and a sad face emoji. It comes out first next week.`,
+    text: 'Your landlord sent a sad face emoji. And a late fee.',
     button: 'I know. I KNOW.',
   }, then);
 }
@@ -542,7 +550,6 @@ function showBill(then: () => void): void {
       h('p', {}, sb.bill.text),
       h('div', { class: 'bill-small' }, 'PLEASE PAY THE AMOUNT SHOWN. OR ELSE. (NICELY.)'),
       h('div', { class: 'bill-amount retro' }, money(sb.paid + sb.owed))),
-    sb.owed ? h('p', { class: 'bill-owed' }, `You only had ${money(sb.paid)}. The other ${money(sb.owed)} comes out with next week's rent.`) : '',
     h('div', { class: 'row', style: 'margin-top:8px' }, done));
   weekendVeil.replaceChildren(card);
   weekendVeil.classList.add('on');
@@ -554,7 +561,7 @@ function showBill(then: () => void): void {
 /** The weekend card, then the clothes sign and the front page when they apply. */
 function afterWeekend(): void {
   const wk = report?.weekend;
-  const next = (): void => { weekendVeil.classList.remove('on'); showRent(() => showWardrobe(() => showBill(() => { if (market?.event) showNews(market.event); }))); };
+  const next = (): void => { weekendVeil.classList.remove('on'); showLottery(() => showRent(() => showWardrobe(() => showBill(() => { if (market?.event) showNews(market.event); })))); };
   if (!wk) { next(); return; }
   const done = h('button', { class: 'big', id: 'weekend-done' }, `On to week ${state.week}`);
   done.addEventListener('click', next);
@@ -571,16 +578,17 @@ function afterWeekend(): void {
 }
 
 /** The front page for big news, 1 to 3 times a game. */
-function showNews(ev: MarketEvent): void {
+function showNews(ev: MarketEvent | string): void {
+  const headline = typeof ev === 'string' ? ev : ev.news;
+  const extra = typeof ev !== 'string';
   const done = h('button', { class: 'big', id: 'news-done' }, 'Done');
   done.addEventListener('click', () => newsVeil.classList.remove('on'));
   tone(330, 0.12); setTimeout(() => tone(262, 0.2), 130);
   const filler = () => h('div', { class: 'news-col' }, ...Array.from({ length: 7 }, (_, i) => h('i', { style: `width:${70 + ((i * 37) % 30)}%` })));
-  const paper = h('div', { class: 'newspaper', role: 'dialog', 'aria-label': 'Breaking news' },
+  const paper = h('div', { class: 'newspaper', role: 'dialog', 'aria-label': extra ? 'Breaking news' : 'Newspaper' },
     h('div', { class: 'news-mast' }, 'The Daily Scroll'),
-    h('div', { class: 'news-dateline' }, `WEEK ${state.week} · EXTRA! EXTRA! · STILL FREE ONLINE, SOMEHOW`),
-    h('div', { class: 'news-head retro' }, ev.news),
-    h('div', { class: 'news-detail' }, ev.detail),
+    h('div', { class: 'news-dateline' }, `WEEK ${state.week} · ${extra ? 'EXTRA! EXTRA!' : 'MORNING EDITION'} · STILL FREE ONLINE, SOMEHOW`),
+    h('div', { class: 'news-head retro' }, headline),
     h('div', { class: 'news-cols' }, filler(), filler(), filler()),
     h('div', { class: 'row', style: 'margin-top:10px' }, done));
   newsVeil.replaceChildren(paper);

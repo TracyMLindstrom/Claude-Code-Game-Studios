@@ -80,8 +80,8 @@ describe('act', () => {
   });
 
   it('pays a shift from the held job after applying', () => {
-    const s = at('grease_bucket');
-    act(s, content, tuning, 'apply', rng());
+    const s = at('employment');
+    act(s, content, tuning, 'apply_grease', rng());
     s.at = 'grease_bucket';
     const money = s.money;
     expect(act(s, content, tuning, 'shift', rng()).ok).toBe(true);
@@ -119,12 +119,13 @@ describe('act', () => {
     expect(act(s, content, tuning, 'promote', rng()).reason).toMatch(/diploma/);
   });
 
-  it('pays a lottery prize only when the roll wins', () => {
+  it('holds a lottery prize for next week only when the roll wins', () => {
     const s = at('kwick_buy');
-    const out = act(s, content, tuning, 'scratch', () => 0);
-    expect(out.money).toBe(-5 + 60);
+    act(s, content, tuning, 'scratch', () => 0);
+    expect(s.pendingWinnings).toBe(60);
     const t = at('kwick_buy');
-    expect(act(t, content, tuning, 'scratch', () => 0.99).money).toBe(-5);
+    act(t, content, tuning, 'scratch', () => 0.99);
+    expect(t.pendingWinnings).toBe(0);
   });
 
   it('keeps stats between 0 and 100', () => {
@@ -227,12 +228,12 @@ describe('weekend recap', () => {
 
 describe('dress code', () => {
   it('blocks a job whose dress code the outfit does not meet, and buying the outfit unblocks it', () => {
-    const s = at('thrifty_mart');
-    expect(act(s, content, tuning, 'apply', rng()).reason).toMatch(/Dress code/);
+    const s = at('employment');
+    expect(act(s, content, tuning, 'apply_thrifty', rng()).reason).toMatch(/Dress code/);
     s.at = 'thrifty_mart';
     expect(act(s, content, tuning, 'buy_biz', rng()).ok).toBe(true);
-    s.at = 'thrifty_mart';
-    expect(act(s, content, tuning, 'apply', rng()).ok).toBe(true);
+    s.at = 'employment';
+    expect(act(s, content, tuning, 'apply_thrifty', rng()).ok).toBe(true);
   });
 
   it('warns the week before clothes wear out, then blocks all work until you buy more', () => {
@@ -327,7 +328,7 @@ describe('groceries, the paper and the market', () => {
     const next = content.market_events!.find(e => e.id === s.nextEvent)!;
     const turns = s.turnsLeft;
     const out = act(s, content, tuning, 'paper', rng());
-    expect(out.message).toContain(next.paper);
+    expect(out.headline).toBe(next.paper);
     expect(s.turnsLeft).toBe(turns);
     expect(act(s, content, tuning, 'paper', rng()).reason).toMatch(/already read/);
   });
@@ -372,7 +373,7 @@ describe('groceries, the paper and the market', () => {
 
   it('a quiet week has no big news and the paper says so', () => {
     const s = at('kwick_buy', { money: 50, eventWeeks: {}, nextEvent: null });
-    expect(act(s, content, tuning, 'paper', rng()).message).toMatch(/Nothing big/);
+    expect(content.market_events!.map(e => e.paper)).not.toContain(act(s, content, tuning, 'paper', rng()).headline);
     expect(advanceMarket(s, content, rng()).event).toBeUndefined();
   });
 
@@ -529,5 +530,18 @@ describe('rent at home', () => {
     const s = at(HOME, { money: 200, debt: 90 });
     expect(act(s, content, tuning, 'payback', rng()).ok).toBe(true);
     expect([s.money, s.debt]).toEqual([110, 0]);
+  });
+});
+
+describe('scratch-offs', () => {
+  it('a winning ticket pays out and is announced at the end of the week, not right away', () => {
+    const s = at('kwick_buy', { money: 100, ateThisWeek: true });
+    const always = (): number => 0;
+    act(s, content, tuning, 'scratch', always);
+    expect(s.money).toBe(95);
+    const r = endWeek(s, tuning);
+    const prize = stopById(content, 'kwick_buy').actions.find(a => a.id === 'scratch')!.lottery!.prize;
+    expect(r.lottery).toEqual({ tickets: 1, won: prize });
+    expect(s.money).toBe(95 - tuning.rent + prize);
   });
 });

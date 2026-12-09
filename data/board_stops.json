@@ -219,7 +219,7 @@
             "chance": 0.1,
             "prize": 60
           },
-          "result": "Not a winner. But the scratching was nice.",
+          "result": "Scratched. The results are being \"verified.\" Check back next week.",
           "win_result": "WINNER! $60. You are now insufferable about it."
         }
       ]
@@ -235,15 +235,6 @@
       ],
       "flavor": "Now hiring. Always hiring. Please.",
       "actions": [
-        {
-          "id": "apply",
-          "label": "Apply for a job here",
-          "turns": 1,
-          "money": 0,
-          "apply": "grease",
-          "effects": {},
-          "result": "Hired on the spot. That should have been your first clue."
-        },
         {
           "id": "eat",
           "label": "Eat a Bucket Meal",
@@ -289,15 +280,6 @@
       ],
       "flavor": "Everything you need, and six things you'll find in a drawer next year.",
       "actions": [
-        {
-          "id": "apply",
-          "label": "Apply for a job here",
-          "turns": 1,
-          "money": 0,
-          "apply": "thrifty",
-          "effects": {},
-          "result": "You're hired! Please bring your own name tag."
-        },
         {
           "id": "buy_comfy",
           "label": "Buy fresh Athleisure",
@@ -373,7 +355,35 @@
         "#c0cbdc"
       ],
       "flavor": "Entry-level positions. Five years of experience preferred.",
-      "actions": []
+      "actions": [
+        {
+          "id": "apply_grease",
+          "label": "Apply: Crew Member at Grease Bucket",
+          "turns": 1,
+          "money": 0,
+          "apply": "grease",
+          "effects": {},
+          "result": "Hired on the spot. That should have been your first clue."
+        },
+        {
+          "id": "apply_thrifty",
+          "label": "Apply: Sales Associate at Thrifty Mart",
+          "turns": 1,
+          "money": 0,
+          "apply": "thrifty",
+          "effects": {},
+          "result": "You're hired! Please bring your own name tag."
+        },
+        {
+          "id": "apply_dropzone",
+          "label": "Apply: Package Picker at Drop Zone",
+          "turns": 1,
+          "money": 0,
+          "apply": "dropzone",
+          "effects": {},
+          "result": "Welcome aboard! The drones voted, and it was close."
+        }
+      ]
     },
     {
       "id": "university",
@@ -409,15 +419,6 @@
       ],
       "flavor": "Now hiring humans. The drones still get the window offices.",
       "actions": [
-        {
-          "id": "apply",
-          "label": "Apply for a job here",
-          "turns": 1,
-          "money": 0,
-          "apply": "dropzone",
-          "effects": {},
-          "result": "Welcome aboard! The drones voted, and it was close."
-        },
         {
           "id": "shift",
           "label": "Work a shift",
@@ -493,7 +494,7 @@
           "money": -100,
           "bank": "deposit",
           "effects": {},
-          "result": "Deposited. It will earn 1% a week, which the bank calls 'generous.'"
+          "result": "Deposited. It will earn 1% a week. The bank calls it 'growth.'"
         },
         {
           "id": "withdraw",
@@ -520,7 +521,7 @@
           "money": 200,
           "bank": "borrow",
           "effects": {},
-          "result": "Approved instantly. That should worry you. It grows 5% a week."
+          "result": "Approved instantly. That should worry you."
         }
       ]
     },
@@ -961,8 +962,7 @@
         "TOAST": -0.25,
         "SNORE": -0.1,
         "DOOM": 0.5
-      },
-      "detail": "Stocks fall hard. DOOM somehow rises."
+      }
     },
     {
       "id": "rally",
@@ -974,8 +974,7 @@
         "TOAST": 0.2,
         "SNORE": 0.05,
         "DOOM": -0.25
-      },
-      "detail": "Stocks rise across the board."
+      }
     },
     {
       "id": "drone_boom",
@@ -983,8 +982,7 @@
       "news": "Drop Zone Launches Same-Minute Delivery. Stock Soars, Sidewalks Nervous",
       "moves": {
         "DROP": 0.5
-      },
-      "detail": "DROP shares jump."
+      }
     },
     {
       "id": "drone_recall",
@@ -993,8 +991,7 @@
       "moves": {
         "DROP": -0.45,
         "DOOM": 0.2
-      },
-      "detail": "DROP shares drop."
+      }
     },
     {
       "id": "avocado",
@@ -1003,8 +1000,7 @@
       "moves": {
         "TOAST": 0.6
       },
-      "food_price": 1.5,
-      "detail": "Food costs half again as much this week."
+      "food_price": 1.5
     },
     {
       "id": "food_sale",
@@ -1013,8 +1009,7 @@
       "moves": {
         "TOAST": -0.2
       },
-      "food_price": 0.6,
-      "detail": "Food is cheaper this week."
+      "food_price": 0.6
     },
     {
       "id": "viral",
@@ -1022,8 +1017,7 @@
       "news": "Influencer Announces Nothing. VIBE Stock Goes to the Moon Anyway",
       "moves": {
         "VIBE": 0.8
-      },
-      "detail": "VIBE shares skyrocket."
+      }
     },
     {
       "id": "trend_dies",
@@ -1032,8 +1026,7 @@
       "moves": {
         "VIBE": -0.6,
         "DOOM": 0.1
-      },
-      "detail": "VIBE shares collapse."
+      }
     },
     {
       "id": "bad_news",
@@ -1042,14 +1035,12 @@
       "moves": {
         "DOOM": 0.5,
         "VIBE": -0.1
-      },
-      "detail": "DOOM shares rise. Everything else feels heavier."
+      }
     },
     {
       "id": "inflation",
       "paper": "Kwick-Buy Price Gun Spotted Working Overtime",
       "news": "PRICES CLIMB! Economists Ask: 'Have You Tried Being Rich?'",
-      "detail": "Everything costs more from now on, rent included.",
       "moves": {
         "TOAST": 0.3,
         "SNORE": -0.05
@@ -1060,7 +1051,6 @@
       "id": "recession",
       "paper": "Area Billionaire Quietly Sells His Third Yacht",
       "news": "RECESSION! Everything Is on Sale and Nobody Has Money",
-      "detail": "Prices drop a little for the rest of the game. Stocks take a hit.",
       "moves": {
         "DROP": -0.25,
         "VIBE": -0.35,

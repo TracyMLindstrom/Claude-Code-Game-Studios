@@ -140,8 +140,6 @@ export interface MarketEvent {
   news: string;
   /** Price change per ticker, as a fraction. */
   moves: Record<string, number>;
-  /** What it means for the player, on the front page. */
-  detail: string;
   /** Multiplies the price of food that week. */
   food_price?: number;
   /** Multiplies every price, rent included, for the rest of the game. */
@@ -263,6 +261,9 @@ export interface State {
   /** This week's rent is deferred a week, and whether the one extension a game is used up. */
   extension: boolean;
   extensionUsed: boolean;
+  /** Scratch-offs bought this week, and what they quietly won (announced next week). */
+  tickets: number;
+  pendingWinnings: number;
   /** Money in savings, and the bank loan owed. */
   savings: number;
   bankLoan: number;
@@ -283,6 +284,8 @@ export interface Outcome {
   effects: Partial<Record<StatKey, number>>;
   /** The degree id just finished, when this class earned a diploma. */
   diploma?: string;
+  /** The front-page headline, when this was buying the paper. */
+  headline?: string;
 }
 
 /** What the end of a week did, for the summary screen. */
@@ -292,6 +295,8 @@ export interface WeekReport {
   weekend?: { text: string; money: number; effects: Partial<Record<StatKey, number>> };
   /** A surprise bill that landed this weekend, and what was paid now versus added to debt. */
   surprise?: { bill: SurpriseBill; paid: number; owed: number };
+  /** Scratch-off winnings announced this weekend. */
+  lottery?: { tickets: number; won: number };
   /** Rent you could not cover this week: what you paid and what you now owe. */
   rentShort?: { paid: number; owed: number };
   /** 'warning': your clothes give out after next week. 'worn': they gave out; you're in the box. */
@@ -345,7 +350,7 @@ export function newState(tuning: Tuning, goal: GoalId = 'rich'): State {
   return {
     week: 1, turnsLeft: tuning.turnsPerWeek, money: tuning.startMoney, debt: 0,
     stats: { career: 0, education: 0, health: tuning.startHealth, happiness: tuning.startHappiness, relationships: 40, influence: 5 },
-    goal, at: HOME, ateThisWeek: false, pantry: 0, job: null, outfit: 'comfy', outfitWeeksLeft: tuning.outfitWeeks, classes: {}, diplomas: [], loan: 0, prices: {}, shares: {}, event: null, nextEvent: null, paperWeek: 0, eventWeeks: {}, priceLevel: 1, home: HOME, rent: tuning.rent, homeBonus: tuning.homeBonus, items: [], extension: false, extensionUsed: false, savings: 0, bankLoan: 0, bonusTurns: 0, weeklyFx: {}, over: false, won: false,
+    goal, at: HOME, ateThisWeek: false, pantry: 0, job: null, outfit: 'comfy', outfitWeeksLeft: tuning.outfitWeeks, classes: {}, diplomas: [], loan: 0, prices: {}, shares: {}, event: null, nextEvent: null, paperWeek: 0, eventWeeks: {}, priceLevel: 1, home: HOME, rent: tuning.rent, homeBonus: tuning.homeBonus, items: [], extension: false, extensionUsed: false, tickets: 0, pendingWinnings: 0, savings: 0, bankLoan: 0, bonusTurns: 0, weeklyFx: {}, over: false, won: false,
   };
 }
 
@@ -405,7 +410,7 @@ export function actionsAt(state: State, content: Content, stopId: string): Actio
   const own = stop.actions;
   if (stop.rent !== undefined && state.home !== stopId) {
     return [{ id: 'lease', label: `Sign a lease here: $${marketRent(state, stop)}/week, locked in`, turns: 1, money: -marketRent(state, stop),
-      effects: {}, lease: true, result: 'Lease signed! The deposit is gone forever, as is tradition. Home is wherever your rent is locked.' }];
+      effects: {}, lease: true, result: 'Lease signed. The deposit is gone forever, as is tradition.' }];
   }
   const items = itemActions(state, content, stopId);
   if (items.length) return [...own, ...items];
@@ -415,7 +420,7 @@ export function actionsAt(state: State, content: Content, stopId: string): Actio
     if (state.debt > 0) desk.push({ id: 'payback', label: `Pay your back rent ($${state.debt})`, turns: 0, money: -state.debt, effects: {}, rentDesk: 'payback',
       result: 'Paid in full. Your landlord replied with a thumbs-up, the most emotion they have ever shown.' });
     desk.push({ id: 'extension', label: 'Ask the landlord for more time', turns: 1, money: 0, effects: { happiness: -3 }, rentDesk: 'extension',
-      result: 'The landlord sighed, said "just this once," and pushed this week\'s rent to next week. No late fee. Lots of eye contact.' });
+      result: 'The landlord sighed and said "just this once." Lots of eye contact.' });
     return [...own, ...desk];
   }
   if (stopId === 'bank') return [...own, ...stockActions(state, content)];
@@ -526,7 +531,7 @@ export function dressBlocker(state: State, content: Content, dress?: string): st
 export function blocker(state: State, content: Content, tuning: Tuning, action: Action): string | null {
   if (state.over) return 'The game is over.';
   if (state.turnsLeft < action.turns) return `Needs ${action.turns} turn${action.turns === 1 ? '' : 's'}`;
-  if (action.shift && state.job?.id !== action.shift) return 'Needs a job here: apply first';
+  if (action.shift && state.job?.id !== action.shift) return 'Needs a job here (apply at the Job Center)';
   if (action.shift && state.job) {
     const dress = dressBlocker(state, content, content.jobs[state.job.id].rungs[state.job.rung].dress);
     if (dress) return dress;
@@ -577,6 +582,7 @@ export function act(state: State, content: Content, tuning: Tuning, actionId: st
   state.money += money;
   applyEffects(state, effects);
   let message = action.result;
+  let headline: string | undefined;
   if (action.feeds) {
     let weeks = action.feeds === true ? 1 : action.feeds;
     if (!state.ateThisWeek) { state.ateThisWeek = true; weeks -= 1; }
@@ -586,9 +592,8 @@ export function act(state: State, content: Content, tuning: Tuning, actionId: st
     state.paperWeek = state.week;
     const next = content.market_events?.find(e => e.id === state.nextEvent);
     const filler = content.headlines?.length ? content.headlines[(state.week * 3) % content.headlines.length] : 'Nothing Happened, Sources Say';
-    message = next
-      ? `Front page: "${next.paper}" Might be worth thinking about before next week.`
-      : `Front page: "${filler}" Nothing big on the horizon. Probably.`;
+    headline = next ? next.paper : filler;
+    message = 'You bought the paper. The cashier looked at you like a time traveler.';
   }
   if (action.lease) {
     const stop = stopById(content, state.at);
@@ -648,12 +653,12 @@ export function act(state: State, content: Content, tuning: Tuning, actionId: st
     }
   }
   let gained = money;
-  if (action.lottery && rng() < action.lottery.chance) {
-    state.money += action.lottery.prize;
-    gained += action.lottery.prize;
-    message = action.win_result ?? message;
+  // Scratch-offs are scratched now but the result is announced next week.
+  if (action.lottery) {
+    state.tickets += 1;
+    if (rng() < action.lottery.chance) state.pendingWinnings += action.lottery.prize;
   }
-  return { ok: true, message, money: gained, effects, diploma };
+  return { ok: true, message, money: gained, effects, diploma, headline };
 }
 
 /** Net worth: cash and shares, less debt and loans. The Get Rich goal reads this. */
@@ -760,6 +765,11 @@ export function endWeek(state: State, tuning: Tuning, weekend?: WeekendRecap, ba
       state.money += cost;
       applyEffects(state, weekend.effects);
       report.weekend = { text: weekend.text, money: cost, effects: weekend.effects };
+    }
+    if (state.tickets) {
+      report.lottery = { tickets: state.tickets, won: state.pendingWinnings };
+      state.money += state.pendingWinnings;
+      state.tickets = 0; state.pendingWinnings = 0;
     }
     if (surprise) {
       const amount = Math.round(surprise.amount * state.priceLevel);
