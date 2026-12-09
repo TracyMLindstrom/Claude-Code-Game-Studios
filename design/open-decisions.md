@@ -15,9 +15,9 @@ change later.
 
 | # | Decision | Recommendation |
 |---|----------|----------------|
-| 0 | Location names that echo real brands | Replace with fully original satirical names |
+| 0 | Location names that echo real brands | **Agreed (Tracy, 2026-12-09):** names can change; all names are original |
 | E | Engine | **Decided (2026-12-09):** Web (TypeScript + Vite), built here by Claude |
-| 1 | Final 16 board stops | Roster below; every business doubles as an employer |
+| 1 | Final 16 board stops | Classic kinds of stops with original names, plus modern edits to approve: see `design/board-roster.md` |
 | 2 | Return home at week's end? | Finish anywhere; ending at home gives a small "rested" bonus |
 | 3 | Job pay: per shift or weekly? | Per shift now; weekly salary for top-tier jobs later |
 | 4 | Turn cost per action | 1 to 3 turns; a work shift is 3 |
@@ -34,6 +34,8 @@ change later.
 ---
 
 ## Decision 0: Location names that echo real brands
+
+**Status: Agreed by Tracy on 2026-12-09** ("location names can be changed"). Final names are in `design/board-roster.md`.
 
 **Recommendation:** keep the satire, lose the brand echoes. Several working
 names are clearly built on real companies ("Macrohard", "Worst Buy"). Parody
@@ -88,42 +90,9 @@ verify from here, and the web build is faster to share for playtests.
 
 ## Decision 1: The final 16 board stops
 
-**Recommendation:** make every business also an employer, the way real
-cities work. That removes the need for separate "workplace" stops and frees
-space for health, money and social stops.
-
-| # | Stop | Role | Example actions |
-|---|------|------|-----------------|
-| 1 | EconoNest Apartments | Cheap housing (start here) | Rest, pay rent, move in |
-| 2 | The One Percent-ish | Luxury housing | Rest (better), move in |
-| 3 | Unemployment-to-Employment Center | Find and change jobs | Browse openings, apply, temp shift |
-| 4 | Totally Real University | Education | Take a class, enroll in a program |
-| 5 | Synergy Tower | Corporate career ladder | Work shift, ask for promotion |
-| 6 | Gig Economy Depot | Flexible, variable pay | Pick up a gig (random pay) |
-| 7 | Influence Factory | Content creation and creator career | Post content, collab, livestream |
-| 8 | Grease Bucket | Fast food; entry-level jobs | Eat cheap, work shift |
-| 9 | Holistic Waffle | Upscale brunch; service jobs | Eat well, date spot, work shift |
-| 10 | Kwick-Buy | Groceries and convenience | Buy groceries, lottery ticket, newspaper |
-| 11 | Thrifty Mart | Cheap goods; retail jobs | Clothes, basics, work shift |
-| 12 | Upsell Emporium | Expensive goods; status items | Electronics, appliances |
-| 13 | Buff Dude! Gym | Health | Work out, class |
-| 14 | Copay Clinic | Medical care | Checkup, treatment |
-| 15 | Love.exe | Dating and social life | Swipe, go on a date, hang with friends |
-| 16 | Bank of Regrets | Money | Save, borrow, pay debt |
-
-**Left out:** The Funemployment Zone (entertainment). Happiness comes from
-dining, dating, shopping, rest and content. If playtests show Happiness is
-too hard to raise, the Funemployment Zone is first in line to replace the
-Bank or to become an extra stop.
-
-**Board order (proposal):** group by daily routines so smart routes exist.
-Going around the loop: EconoNest, Kwick-Buy, Grease Bucket, Gig Depot,
-Employment Center, University, Synergy Tower, Bank, The One Percent-ish,
-Upsell Emporium, Holistic Waffle, Love.exe, Influence Factory, Gym, Clinic,
-Thrifty Mart. Cheap life clusters near EconoNest; aspirational life clusters
-near The One Percent-ish.
-
----
+**Moved to `design/board-roster.md`.** Tracy asked (2026-12-09) for the kinds
+of stops to mirror the classic genre, with modern edits she approves or
+denies. The roster and the approve/deny list live there.
 
 ## Decision 2: Return home at the end of each week?
 
@@ -314,7 +283,7 @@ competitive or co-op modes can come after.
 | Fast food meal | $8 |
 | Grease Bucket shift (no requirements) | $45 |
 | Thrifty Mart shift (no requirements) | $50 |
-| Gig (2 turns) | $20 to $70, random |
+| Thrifty Mart shift is the second no-requirement job; gigs ($20 to $70, 2 turns) only if board edit 1 is approved | |
 | Synergy Tower entry shift (Education 1) | $90 |
 | University class | $60, +25% toward the next Education level |
 | Stats range | 0 to 100 |

@@ -26,7 +26,8 @@ Everything below serves that question. Anything that doesn't, waits.
 **Board**
 - 8 stops on a simple road loop (placeholder art: colored boxes with labels are fine):
   EconoNest Apartments (home), Unemployment-to-Employment Center, Totally Real
-  University, Grease Bucket, Synergy Tower, Gig Economy Depot, Kwick-Buy, Buff Dude! Gym.
+  University, Grease Bucket, Synergy Tower, Kwick-Buy, Thrifty Mart, Buff Dude! Gym
+  (see `design/board-roster.md`).
 - A car token that moves to the tapped stop. A simple slide is enough; no pathfinding.
 
 **Clock and week**
@@ -53,7 +54,7 @@ Everything below serves that question. Anything that doesn't, waits.
   then show a one-screen summary: money in, money out, stat changes.
 
 **Jobs and education (minimal)**
-- No-requirement shifts at Grease Bucket; gigs at Gig Depot.
+- No-requirement shifts at Grease Bucket and Thrifty Mart.
 - Apply at the Employment Center to unlock Synergy Tower entry shifts (needs Education 1).
 - Classes at the University raise Education.
 

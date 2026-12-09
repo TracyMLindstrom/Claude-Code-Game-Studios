@@ -216,7 +216,7 @@ Names and bios are placeholders to react to.
 | **Sage Wilder** | Eco-conscious | "Composts their feelings"; "Owns four reusable straws, uses none" | Thrifty Mart prices -20% | Buying at the premium electronics store costs Happiness (guilt) |
 | **Devon "Lagspike" Marsh** | Online-native, meme culture | "Chronically online"; "Speaks fluent reaction GIF" | Influence gains +25% | Health drops 2 extra per week (screen time) |
 | **Coco Vale** | Fashion and self-presentation | "Considers an outfit repeat a crisis"; "Mirror selfie technician" | Starts with +10 Influence; dates succeed more often | Needs a new outfit every 4 weeks or loses Happiness |
-| **Marcus Bell** | Hustle, side projects | "Has a Notes app business plan"; "Calls naps 'strategic downtime'" | Gig Depot pay +20% | Resting gives half the usual Happiness |
+| **Marcus Bell** | Hustle, side projects | "Has a Notes app business plan"; "Calls naps 'strategic downtime'" | Side-hustle pay +20% (gigs and retail shifts) | Resting gives half the usual Happiness |
 | **Priya Anand** | Tech and laptop | "Overshares on professional networks"; "Has 47 browser tabs open, emotionally" | Starts with +1 Education level | Relationship gains -25% |
 | **Rio Sunday** | Wellness and self-optimization | "Buys supplements instead of sleeping"; "Has a morning routine with 14 steps" | Gym gives +50% Health | Pays a weekly "wellness subscription" fee |
 
