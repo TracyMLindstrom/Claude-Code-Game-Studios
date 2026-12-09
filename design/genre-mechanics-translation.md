@@ -79,6 +79,37 @@ nine hours. Influence +3, eyesight -1"). It's a great home for the writing.
 in Bank of Regrets) goes missing. This gives the bank a real reason to
 exist, and the satire writes itself.
 
+**G. Rival with three difficulty levels.** (From Tracy's screenshots: the
+classic asks at the start whether you want to take on the computer rival.)
+At setup, an optional "Race a rival?" choice with three levels: *Chill*
+(the rival has bad weeks often), *Competitive*, and *Insufferable* (the
+rival almost never wastes a turn). Saying no keeps the game a solo puzzle.
+This builds on A.
+
+**H. Goal sliders, adapted to our one-goal design.** (Also from the
+screenshots: the classic gives you a pool of goal points to spread across
+four sliders, and you must hit all four targets to win.) Tracy's design
+picks *one* primary goal and wins on that goal plus "no stat in crisis"
+after 12 weeks, so a straight copy would conflict. Two ways to bring the
+idea in, both optional:
+
+- **H1. Ambition slider (recommended).** After picking your goal, one
+  slider sets how high its target is: *Modest*, *Standard* or *Delusional*.
+  Higher ambition means a bigger target and a bigger score in the Life
+  Review. It keeps the single-goal dashboard and works as a difficulty
+  setting.
+- **H2. A "Balanced Life" goal.** One extra goal in the goal list that
+  works like the classic: spread a fixed pool of points across Wealth,
+  Career, Education and Happiness, and you must reach all four targets in
+  12 weeks. The dashboard shows four small bars instead of one big one.
+  Fans of the classic get their mode, and the other goals stay simple.
+
+**Board layout note.** The screenshots show buildings around the edge of
+the screen with the clock at the bottom center. Our prototype board uses
+the same arrangement (16 stops around a 5 by 5 grid), with the dashboard in
+the middle and the clock in the dashboard's lower half, as Tracy's design
+doc specified. The art, names and style are all our own.
+
 ---
 
 ## What this changes in the prototype
@@ -88,5 +119,5 @@ week fun?). Whatever Tracy approves here goes into the vertical slice. The
 exception is D, which is one line of rules and could be tried in the
 prototype if she wants.
 
-Sources: [Wikipedia](https://en.wikipedia.org/wiki/Jones_in_the_Fast_Lane),
+Sources: Tracy's gameplay screenshots (mechanics only), [Wikipedia](https://en.wikipedia.org/wiki/Jones_in_the_Fast_Lane),
 [Hardcore Gaming 101](https://www.hardcoregaming101.net/jones-in-the-fast-lane/).
