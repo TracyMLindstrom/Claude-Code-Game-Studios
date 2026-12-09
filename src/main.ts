@@ -293,6 +293,9 @@ function renderHud(): void {
   belowEl.replaceChildren(
     h('div', { class: 'ticker retro', id: 'ticker' }, currentEvent(state, content) ? `BREAKING: ${currentEvent(state, content)!.news}` : `NEWS: ${content.headlines[(state.week - 1) % content.headlines.length]}`),
     h('div', { class: 'row' }, endBtn, statsBtn, muteBtn),
+    weeksToRent(state, tuning) <= 2 && !state.over
+      ? h('div', { class: `chip${weeksToRent(state, tuning) === 1 && state.money < rentNow(state, tuning) + state.debt ? ' crisis' : ''}`, 'data-testid': 'rent-chip' },
+        `🏠 Rent ${money(rentNow(state, tuning))} due ${weeksToRent(state, tuning) === 1 ? 'at the end of this week' : 'next week'}.`) : '',
     state.debt > 0 ? h('div', { class: 'chip crisis' }, `You owe $${state.debt} in unpaid bills. It comes out first next week.`) : '',
   );
 }
@@ -688,6 +691,19 @@ function showRent(then: () => void): void {
   }, then);
 }
 
+/** The heads-up at the start of a rent week: how much, and that it comes out of your wallet. */
+function showRentDue(then: () => void): void {
+  if (state.over || weeksToRent(state, tuning) !== 1) { then(); return; }
+  const owed = rentNow(state, tuning) + state.debt, short = state.money < owed;
+  showSign({
+    id: 'rent-due', sign: `RENT DUE THIS WEEK: ${money(owed)}`,
+    text: short
+      ? `It comes out of your wallet when the week ends. You have ${money(state.money)}. Mr. Grimwell is already smiling.`
+      : 'It comes out of your wallet when the week ends. Try not to spend it on snacks.',
+    button: short ? 'I will find it' : 'Got it',
+  }, then);
+}
+
 /** One held-up sign in the middle of the board: the pattern every announcement uses. */
 function showSign(o: { id: string; sign: string; text: string; button: string; boxed?: boolean }, then: () => void): void {
   const done = h('button', { class: 'big', id: `${o.id}-done` }, o.button);
@@ -766,7 +782,7 @@ function showRival(then: () => void): void {
 /** The weekend card, then the clothes sign and the front page when they apply. */
 function afterWeekend(): void {
   const wk = report?.weekend;
-  const next = (): void => { weekendVeil.classList.remove('on'); showLottery(() => showRent(() => showWardrobe(() => showBill(() => showTheft(() => showRival(() => { if (market?.event) showNews(market.event); })))))); };
+  const next = (): void => { weekendVeil.classList.remove('on'); showLottery(() => showRent(() => showWardrobe(() => showBill(() => showTheft(() => showRival(() => showRentDue(() => { if (market?.event) showNews(market.event); }))))))); };
   if (!wk) { next(); return; }
   const done = h('button', { class: 'big', id: 'weekend-done' }, `On to week ${state.week}`);
   done.addEventListener('click', next);

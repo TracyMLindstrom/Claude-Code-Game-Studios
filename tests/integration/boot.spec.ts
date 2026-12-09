@@ -80,6 +80,7 @@ test('ending every week reaches the life review, and the same play repeats exact
       if (await page.locator('#bill-done').isVisible()) await page.click('#bill-done');
       if (await page.locator('#theft-done').isVisible()) await page.click('#theft-done');
       if (await page.locator('#rival-done').isVisible()) await page.click('#rival-done');
+      if (await page.locator('#rent-due-done').isVisible()) await page.click('#rent-due-done');
       if (await page.locator('#news.on').isVisible()) { news += 1; await page.click('#news-done'); }
     }
     expect(news).toBeGreaterThanOrEqual(1);
