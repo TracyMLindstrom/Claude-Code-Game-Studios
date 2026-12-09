@@ -106,16 +106,16 @@ Anything you skip stays as proposed in Part 1.
 | # | Edit | Answer | Result |
 |---|---|---|---|
 | 1 | Rent paid at home; add Gig Economy Depot | **Yes** | Pay-to-Stay leaves the board; Gig Economy Depot takes its slot |
-| 2 | Warehouse instead of office | **Maybe: drone delivery warehouse?** | Fleshed out below for approval |
-| 3 | Resale counter | **Yes** | Vibe: trendy secondhand clothes and gear resale. Name stays original |
+| 2 | Warehouse instead of office | **Yes: Drone Zone warehouse** | **Drop Zone Fulfillment** replaces Synergy Tower; ladder approved; new flavor lines below |
+| 3 | Resale counter | **Yes: Gently Used Dreams** | Vibe: trendy secondhand clothes and gear resale |
 | 4 | Telehealth instead of a clinic | **Yes** | |
 | 5 | Food delivery | **Yes** | |
 | 6 | Remote shifts | **No** | Dropped |
 | 7 | Fast fashion wears out | **Yes** | |
 | 8 | Free ticker, paper reveals next week | **Yes** | |
-| 9 | Meme coins at the bank | **Maybe** | Options below |
+| 9 | Meme coins at the bank | **Yes: all of 9a to 9e** | Plus a few funny stocks and funds (Follow-up E) |
 | 10 | Weekly charging fee | **Yes** | |
-| 11 | Gadgets that buy time | **Maybe** | Options below |
+| 11 | Gadgets that buy time | **Yes: all of 11a to 11g** | |
 
 ### Follow-up A (edit 2): the drone delivery warehouse
 
@@ -136,11 +136,15 @@ Parcel Co., Drop Zone Fulfillment.
 | 4 | Senior Manager of Throughput | Education 2 |
 | 5 | Regional VP of Synergy | Education 3, Career 80 |
 
-**Flavor:** shifts cost a little Health on the low rungs (it's physical);
-a weekly "packages per minute" leaderboard; events like a drone that
-delivers itself to the wrong city, or a "mandatory fun" pizza party that
-costs you a turn. Sample line: "Your performance review praises your
-throughput. Your knees file a separate review."
+**Name: Drop Zone Fulfillment** (chosen). Shifts on the low rungs cost a
+little Health, since the work is physical.
+
+**Flavor, second pass** (Tracy found the first line weird; pick favorites):
+- Sign: "Now hiring humans. The drones still get the window offices."
+- Sign: "Ten-minute delivery, guaranteed. Ten-minute lunch, also guaranteed."
+- Break room: "Employee of the Month: Drone #4471. Again."
+- After a shift: "You sorted 600 packages. One of them was your own order, still delayed."
+- Promotion: "Congratulations! You now supervise the drones that will replace you."
 
 ### Follow-up B (edit 3): resale counter names
 
@@ -156,6 +160,22 @@ sell high.
 - **9c. Buy Now, Regret Later.** Pay for big purchases in 4 weekly installments; miss one and fees pile up.
 - **9d. High-Yield Savings, Low-Yield Joy.** Safe 0.5% a week; can't withdraw for 2 weeks.
 - **9e. A friend's startup.** Invest once; a later event either pays 5x or the startup "pivots to the metaverse."
+
+### Follow-up E (edit 9): stocks and funds at Bank of Regrets
+
+All names are original. Each one reacts to the city's weekly events and
+headlines, so the news ticker doubles as market news.
+
+| Ticker | Name | Behavior |
+|---|---|---|
+| DROP | Drop Zone Fulfillment | Your own employer. Rises with gig and delivery events; owning it while working there feels very on-brand |
+| VIBE | Vibes Holdings Inc. | Follows internet trends. Swingy |
+| SYNRG | Synergy Solutions Ltd. | "Does something with AI." Spikes on hype headlines, crashes on reality |
+| DOOM | Doomscroll Media Corp | Goes up when the news is bad |
+| TOAST | Avocado Toast Index | Tracks brunch prices; up when food prices rise |
+| RENT | Rent Always Goes Up REIT | Rises with rent. A hedge against your own landlord |
+| SNORE | Sleepy Giant Blue-Chip Fund | Slow, steady, small weekly dividend |
+| GRNISH | Green-ish Energy Fund | "Now 12% renewable!" Medium risk |
 
 ### Follow-up D (edit 11): gadgets at Upsell Emporium (pick any)
 
@@ -176,7 +196,7 @@ Going around the loop, cheap life near the start and aspirational life
 across the board:
 
 EconoNest, Kwick-Buy, Grease Bucket, Thrifty Mart, Flip Side Resale,
-Employment Center, Totally Real University, the drone warehouse (pending name), Bank of Regrets,
+Employment Center, Totally Real University, Drop Zone Fulfillment, Bank of Regrets,
 Gig Economy Depot, The One Percent-ish, Upsell Emporium, Haul Hall,
 Influence Factory, Love.exe, Buff Dude! Gym.
 
