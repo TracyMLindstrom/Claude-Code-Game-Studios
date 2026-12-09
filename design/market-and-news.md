@@ -21,3 +21,11 @@ might crash or the economy is in trouble. Data: `data/board_stops.json` (`stocks
 - The board does not spell out the win. Scores and a vague goal bar live on the Stats page.
 - No temp shift. Each workplace shows its own career ladder and you apply in person there.
   The Job Center is a "now hiring" board that points you to each business.
+
+## Big news is rare (Tracy, 2026-12-09)
+
+- Big news hits only 1 to 3 times a game, on random weeks (never week 1). Most papers have
+  nothing big coming and say so.
+- It arrives as a front page, *The Daily Scroll*, that spins in over the middle of the board
+  before the week's first turn. Inflation and recession change every price for the rest of the game.
+- The weekend recap is its own card in the middle of the board, with how much it cost.

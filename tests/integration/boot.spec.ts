@@ -60,12 +60,17 @@ test('a shift is disabled with a reason before the player has the job', async ({
 
 test('ending every week reaches the life review, and the same play repeats exactly', async ({ page }) => {
   async function run(): Promise<unknown> {
+    let news = 0;
     await open(page);
     await page.click('[data-goal="brain"]');
     for (let w = 0; w < config.weeks_per_game.value; w++) {
       await page.click('#end-week');
       await page.click('#next-week');
+      // The weekend card, then big news (1 to 3 times a game), before the week starts.
+      if (await page.locator('#weekend.on').isVisible()) await page.click('#weekend-done');
+      if (await page.locator('#news.on').isVisible()) { news += 1; await page.click('#news-done'); }
     }
+    expect(news).toBeGreaterThanOrEqual(1);
     expect(await page.evaluate(() => window.game!.scene)).toBe('end');
     return page.evaluate(() => window.game!.state);
   }

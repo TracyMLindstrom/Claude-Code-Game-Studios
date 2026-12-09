@@ -114,13 +114,18 @@ export interface MarketEvent {
   news: string;
   /** Price change per ticker, as a fraction. */
   moves: Record<string, number>;
+  /** What it means for the player, on the front page. */
+  detail: string;
   /** Multiplies the price of food that week. */
   food_price?: number;
+  /** Multiplies every price, rent included, for the rest of the game. */
+  price_level?: number;
 }
 
 /** What the market did over the weekend, for the summary screen. */
 export interface MarketReport {
-  news: string;
+  /** The big news that hit this week, if any. */
+  event?: MarketEvent;
   moves: { ticker: string; from: number; to: number }[];
 }
 
@@ -130,6 +135,9 @@ export interface Content {
   market_events?: MarketEvent[];
   /** Shares bought per tap. */
   shares_per_trade?: number;
+  /** How many big news events a game has. */
+  events_per_game?: { min: number; max: number };
+  headlines?: string[];
   jobs: Record<string, Job>;
   stops: Stop[];
   weekend_recaps?: WeekendRecap[];
@@ -200,6 +208,10 @@ export interface State {
   nextEvent: string | null;
   /** The week the paper was last read. */
   paperWeek: number;
+  /** Which weeks big news hits, by week number. */
+  eventWeeks: Record<number, string>;
+  /** Every price, rent included, is multiplied by this (inflation). */
+  priceLevel: number;
   over: boolean;
   won: boolean;
 }
@@ -270,7 +282,7 @@ export function newState(tuning: Tuning, goal: GoalId = 'rich'): State {
   return {
     week: 1, turnsLeft: tuning.turnsPerWeek, money: tuning.startMoney, debt: 0,
     stats: { career: 0, education: 0, health: tuning.startHealth, happiness: tuning.startHappiness, relationships: 40, influence: 5 },
-    goal, at: HOME, ateThisWeek: false, pantry: 0, job: null, outfit: 'comfy', outfitWeeksLeft: 0, classes: {}, diplomas: [], loan: 0, prices: {}, shares: {}, event: null, nextEvent: null, paperWeek: 0, over: false, won: false,
+    goal, at: HOME, ateThisWeek: false, pantry: 0, job: null, outfit: 'comfy', outfitWeeksLeft: 0, classes: {}, diplomas: [], loan: 0, prices: {}, shares: {}, event: null, nextEvent: null, paperWeek: 0, eventWeeks: {}, priceLevel: 1, over: false, won: false,
   };
 }
 
@@ -324,19 +336,29 @@ export function currentEvent(state: State, content: Content): MarketEvent | unde
   return content.market_events?.find(e => e.id === state.event);
 }
 
-/** Sets starting prices and rolls the first event the paper will hint at. */
-export function startMarket(state: State, content: Content, rng: () => number): void {
+/** Sets starting prices and picks the 1 to 3 weeks big news will hit (never week 1). */
+export function startMarket(state: State, content: Content, tuning: Tuning, rng: () => number): void {
   for (const [t, st] of Object.entries(content.stocks ?? {})) state.prices[t] = st.price;
-  state.nextEvent = rollEvent(content, rng);
+  const { min, max } = content.events_per_game ?? { min: 1, max: 3 };
+  const weeks = Array.from({ length: Math.max(0, tuning.weeksPerGame - 1) }, (_, i) => i + 2);
+  const count = Math.min(weeks.length, min + Math.floor(rng() * (max - min + 1)));
+  const pool = [...(content.market_events ?? [])];
+  state.eventWeeks = {};
+  for (let i = 0; i < count && pool.length; i++) {
+    const w = weeks.splice(Math.floor(rng() * weeks.length), 1)[0];
+    state.eventWeeks[w] = pool.splice(Math.floor(rng() * pool.length), 1)[0].id;
+  }
+  state.nextEvent = state.eventWeeks[state.week + 1] ?? null;
 }
 
 /**
- * Starts the new week's market: last week's hinted event happens, prices move by it
- * plus their trend and a random swing, and the next event is rolled.
+ * Starts the new week's market: any big news scheduled for this week hits, prices move
+ * by it plus their trend and a random swing, and the paper learns about next week.
  */
-export function advanceMarket(state: State, content: Content, rng: () => number): MarketReport | undefined {
-  const ev = content.market_events?.find(e => e.id === state.nextEvent);
+export function advanceMarket(state: State, content: Content, rng: () => number): MarketReport {
+  const ev = content.market_events?.find(e => e.id === state.eventWeeks[state.week]);
   state.event = ev?.id ?? null;
+  if (ev?.price_level) state.priceLevel = Math.round(state.priceLevel * ev.price_level * 100) / 100;
   const moves: MarketReport['moves'] = [];
   for (const [t, st] of Object.entries(content.stocks ?? {})) {
     const from = state.prices[t] ?? st.price;
@@ -345,13 +367,13 @@ export function advanceMarket(state: State, content: Content, rng: () => number)
     state.prices[t] = to;
     moves.push({ ticker: t, from, to });
   }
-  state.nextEvent = rollEvent(content, rng);
-  return ev ? { news: ev.news, moves } : undefined;
+  state.nextEvent = state.eventWeeks[state.week + 1] ?? null;
+  return { event: ev, moves };
 }
 
-function rollEvent(content: Content, rng: () => number): string | null {
-  const list = content.market_events ?? [];
-  return list.length ? list[Math.floor(rng() * list.length)].id : null;
+/** Rent this week, after inflation. */
+export function rentNow(state: State, tuning: Tuning): number {
+  return Math.round(tuning.rent * state.priceLevel);
 }
 
 /** The value of all shares owned at today's prices. */
@@ -389,6 +411,7 @@ export function preview(state: State, content: Content, tuning: Tuning, action: 
   const effects = { ...action.effects };
   let money = action.money ?? 0;
   const ev = currentEvent(state, content);
+  if (money < 0 && !action.trade) money = Math.round(money * state.priceLevel);
   if (action.feeds && ev?.food_price && money < 0) money = Math.round(money * ev.food_price);
   if (action.shift && state.job?.id === action.shift) {
     money = shiftPay(state, content, tuning);
@@ -462,7 +485,10 @@ export function act(state: State, content: Content, tuning: Tuning, actionId: st
   if (action.paper) {
     state.paperWeek = state.week;
     const next = content.market_events?.find(e => e.id === state.nextEvent);
-    if (next) message = `Front page: "${next.paper}" Might be worth thinking about before next week.`;
+    const filler = content.headlines?.length ? content.headlines[(state.week * 3) % content.headlines.length] : 'Nothing Happened, Sources Say';
+    message = next
+      ? `Front page: "${next.paper}" Might be worth thinking about before next week.`
+      : `Front page: "${filler}" Nothing big on the horizon. Probably.`;
   }
   if (action.trade) {
     const { ticker, side } = action.trade;
@@ -537,7 +563,7 @@ export function endWeek(state: State, tuning: Tuning, weekend?: WeekendRecap): W
   if (state.over) { report.over = true; report.won = state.won; return report; }
 
   // Rent, after any debt from last week.
-  const owed = tuning.rent + state.debt;
+  const owed = rentNow(state, tuning) + state.debt;
   if (state.money >= owed) {
     state.money -= owed;
     report.lines.push({ label: state.debt ? 'Rent and last week\'s back rent' : 'Rent', money: -owed });

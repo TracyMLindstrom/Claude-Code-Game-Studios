@@ -311,7 +311,8 @@ describe('groceries, the paper and the market', () => {
 
   it('the paper reveals next week\'s event, once a week, and costs no turns', () => {
     const s = at('kwick_buy', { money: 50 });
-    startMarket(s, content, rng());
+    startMarket(s, content, tuning, rng());
+    s.nextEvent = 'crash';
     const next = content.market_events!.find(e => e.id === s.nextEvent)!;
     const turns = s.turnsLeft;
     const out = act(s, content, tuning, 'paper', rng());
@@ -322,14 +323,14 @@ describe('groceries, the paper and the market', () => {
 
   it('the hinted event happens next week and moves prices its way', () => {
     const s = at('bank', { money: 500 });
-    startMarket(s, content, rng());
-    s.nextEvent = 'drone_recall';
+    startMarket(s, content, tuning, rng());
+    s.eventWeeks = { 1: 'drone_recall' };
     expect(act(s, content, tuning, 'buy:DROP', rng()).ok).toBe(true);
     expect(s.shares.DROP).toBe(content.shares_per_trade);
     const before = s.prices.DROP;
     const r = advanceMarket(s, content, rng());
     expect(s.event).toBe('drone_recall');
-    expect(r?.news).toMatch(/RECALL/);
+    expect(r.event?.news).toMatch(/RECALL/);
     expect(s.prices.DROP).toBeLessThan(before);
     expect(netWorth(s)).toBe(s.money + s.shares.DROP * s.prices.DROP);
   });
@@ -345,5 +346,32 @@ describe('groceries, the paper and the market', () => {
     expect(act(s, content, tuning, 'sell:DROP', rng()).money).toBe(100);
     expect(s.shares.DROP).toBe(0);
     expect(s.money).toBe(100);
+  });
+
+  it('big news hits 1 to 3 times a game, never in week 1', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const s = newState(tuning);
+      startMarket(s, content, tuning, makeRng(seed));
+      const weeks = Object.keys(s.eventWeeks).map(Number);
+      expect(weeks.length).toBeGreaterThanOrEqual(1);
+      expect(weeks.length).toBeLessThanOrEqual(3);
+      expect(weeks.every(w => w >= 2 && w <= tuning.weeksPerGame)).toBe(true);
+    }
+  });
+
+  it('a quiet week has no big news and the paper says so', () => {
+    const s = at('kwick_buy', { money: 50, eventWeeks: {}, nextEvent: null });
+    expect(act(s, content, tuning, 'paper', rng()).message).toMatch(/Nothing big/);
+    expect(advanceMarket(s, content, rng()).event).toBeUndefined();
+  });
+
+  it('inflation raises rent and prices for the rest of the game', () => {
+    const s = at('kwick_buy', { money: 500, ateThisWeek: true, eventWeeks: { 1: 'inflation' } });
+    advanceMarket(s, content, rng());
+    expect(s.priceLevel).toBeCloseTo(1.2);
+    expect(preview(s, content, tuning, actionsAt(s, content, 'kwick_buy')[0]).money).toBe(-30);
+    const before = s.money;
+    endWeek(s, tuning);
+    expect(before - s.money).toBe(Math.round(tuning.rent * 1.2));
   });
 });

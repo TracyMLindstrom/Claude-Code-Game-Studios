@@ -849,7 +849,8 @@
         "TOAST": -0.25,
         "SNORE": -0.1,
         "DOOM": 0.5
-      }
+      },
+      "detail": "Stocks fall hard. DOOM somehow rises."
     },
     {
       "id": "rally",
@@ -861,7 +862,8 @@
         "TOAST": 0.2,
         "SNORE": 0.05,
         "DOOM": -0.25
-      }
+      },
+      "detail": "Stocks rise across the board."
     },
     {
       "id": "drone_boom",
@@ -869,7 +871,8 @@
       "news": "Drop Zone Launches Same-Minute Delivery. Stock Soars, Sidewalks Nervous",
       "moves": {
         "DROP": 0.5
-      }
+      },
+      "detail": "DROP shares jump."
     },
     {
       "id": "drone_recall",
@@ -878,7 +881,8 @@
       "moves": {
         "DROP": -0.45,
         "DOOM": 0.2
-      }
+      },
+      "detail": "DROP shares drop."
     },
     {
       "id": "avocado",
@@ -887,7 +891,8 @@
       "moves": {
         "TOAST": 0.6
       },
-      "food_price": 1.5
+      "food_price": 1.5,
+      "detail": "Food costs half again as much this week."
     },
     {
       "id": "food_sale",
@@ -896,7 +901,8 @@
       "moves": {
         "TOAST": -0.2
       },
-      "food_price": 0.6
+      "food_price": 0.6,
+      "detail": "Food is cheaper this week."
     },
     {
       "id": "viral",
@@ -904,7 +910,8 @@
       "news": "Influencer Announces Nothing. VIBE Stock Goes to the Moon Anyway",
       "moves": {
         "VIBE": 0.8
-      }
+      },
+      "detail": "VIBE shares skyrocket."
     },
     {
       "id": "trend_dies",
@@ -913,7 +920,8 @@
       "moves": {
         "VIBE": -0.6,
         "DOOM": 0.1
-      }
+      },
+      "detail": "VIBE shares collapse."
     },
     {
       "id": "bad_news",
@@ -922,13 +930,38 @@
       "moves": {
         "DOOM": 0.5,
         "VIBE": -0.1
-      }
+      },
+      "detail": "DOOM shares rise. Everything else feels heavier."
     },
     {
-      "id": "calm",
-      "paper": "Experts Expect Nothing to Happen Next Week. Experts Are Often Wrong",
-      "news": "Slow News Week. Local Pigeon Makes the Front Page",
-      "moves": {}
+      "id": "inflation",
+      "paper": "Kwick-Buy Price Gun Spotted Working Overtime",
+      "news": "PRICES CLIMB! Economists Ask: 'Have You Tried Being Rich?'",
+      "detail": "Everything costs more from now on, rent included.",
+      "moves": {
+        "TOAST": 0.3,
+        "SNORE": -0.05
+      },
+      "price_level": 1.2
+    },
+    {
+      "id": "recession",
+      "paper": "Area Billionaire Quietly Sells His Third Yacht",
+      "news": "RECESSION! Everything Is on Sale and Nobody Has Money",
+      "detail": "Prices drop a little for the rest of the game. Stocks take a hit.",
+      "moves": {
+        "DROP": -0.25,
+        "VIBE": -0.35,
+        "TOAST": -0.2,
+        "SNORE": -0.08,
+        "DOOM": 0.4
+      },
+      "price_level": 0.9
     }
-  ]
+  ],
+  "_events_doc": "Big news happens 1 to 3 times a game (events_per_game), on random weeks. The paper hints a week ahead. price_level changes every price for the rest of the game; food_price only for that week.",
+  "events_per_game": {
+    "min": 1,
+    "max": 3
+  }
 }

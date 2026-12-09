@@ -6,7 +6,7 @@ import './style.css';
 import config from '../data/config.json';
 import data from '../data/board_stops.json';
 import {
-  ACTIVE_STATS, act, actionsAt, advanceMarket, currentEvent, portfolioValue, startMarket, type MarketReport, type Rung, blocker, degreeUnlocked, pickWeekend, crisisStats, endWeek, goalProgress, makeRng, netWorth, newState, preview, shiftPay,
+  ACTIVE_STATS, act, actionsAt, advanceMarket, currentEvent, portfolioValue, startMarket, rentNow, type MarketEvent, type MarketReport, type Rung, blocker, degreeUnlocked, pickWeekend, crisisStats, endWeek, goalProgress, makeRng, netWorth, newState, preview, shiftPay,
   stopById, travel, tuningFrom, verdict, type Action, type Content, type GoalId, type StatKey, type State, type WeekReport,
 } from './game/rules';
 import { audioContext, install, params, seedFrom } from './hook';
@@ -110,7 +110,7 @@ function renderSetup(): void {
 function startGame(goal: GoalId): void {
   rng = makeRng(seedFrom(config.seed));
   state = newState(tuning, goal);
-  startMarket(state, content, rng);
+  startMarket(state, content, tuning, rng);
   market = undefined; shownStats = null;
   panelOpen = false; lastResult = null; report = null;
   tone(523); tone(784, 0.12);
@@ -302,7 +302,7 @@ function renderPanel(): void {
   }
   if (stop.id === 'kwick_buy') meta.push(h('span', {}, state.pantry ? `🥫 Food stocked for ${state.pantry} more week${state.pantry === 1 ? '' : 's'}` : state.ateThisWeek ? '🥫 Fed this week' : '🥫 No food yet this week'));
   if (stop.id === 'bank') meta.push(h('span', {}, `📈 Your shares are worth ${money(portfolioValue(state))}`));
-  if (stop.id === 'econonest') meta.push(h('span', {}, `Rent: $${tuning.rent}/week, charged at week's end`));
+  if (stop.id === 'econonest') meta.push(h('span', {}, `Rent: $${rentNow(state, tuning)}/week, charged at week's end`));
   const actions = actionsAt(state, content, stop.id).map(a => actionButton(a));
   const body: (Node | string)[] = [
     h('div', { class: 'sheet-head' },
@@ -412,6 +412,54 @@ function showDiploma(id: string): void {
   diplomaVeil.classList.add('on');
 }
 
+// ---- Between weeks: the weekend card, then any big news, in the middle of the board ----
+const newsVeil = h('div', { class: 'veil news-veil', id: 'news' });
+const weekendVeil = h('div', { class: 'veil news-veil', id: 'weekend' });
+app.append(weekendVeil, newsVeil);
+
+/** Centers a card on the board itself, not the screen. */
+function centerOnBoard(card: HTMLElement): void {
+  const b = boardGrid.getBoundingClientRect(), a = app.getBoundingClientRect();
+  card.style.top = `${Math.max(8, b.top - a.top + b.height / 2 - card.offsetHeight / 2)}px`;
+}
+
+/** The weekend card, then the front page if big news hits this week. */
+function afterWeekend(): void {
+  const wk = report?.weekend;
+  const next = (): void => { weekendVeil.classList.remove('on'); if (market?.event) showNews(market.event); };
+  if (!wk) { next(); return; }
+  const done = h('button', { class: 'big', id: 'weekend-done' }, `On to week ${state.week}`);
+  done.addEventListener('click', next);
+  const spent = wk.money < 0 ? `You spent ${money(-wk.money)}.` : wk.money > 0 ? `You somehow made ${money(wk.money)}.` : 'It cost nothing. Suspicious.';
+  const card = h('div', { class: 'weekend-card', role: 'dialog', 'aria-label': 'Your weekend' },
+    h('div', { class: 'weekend-title retro' }, 'MEANWHILE, THIS WEEKEND...'),
+    h('p', {}, wk.text),
+    h('div', { class: `weekend-spent${wk.money < 0 ? ' down' : ''}` }, spent),
+    h('div', { class: 'row', style: 'margin-top:10px' }, done));
+  weekendVeil.replaceChildren(card);
+  weekendVeil.classList.add('on');
+  centerOnBoard(card);
+  tone(440, 0.08); setTimeout(() => tone(554, 0.1), 90);
+}
+
+/** The front page for big news, 1 to 3 times a game. */
+function showNews(ev: MarketEvent): void {
+  const done = h('button', { class: 'big', id: 'news-done' }, 'Done');
+  done.addEventListener('click', () => newsVeil.classList.remove('on'));
+  tone(330, 0.12); setTimeout(() => tone(262, 0.2), 130);
+  const filler = () => h('div', { class: 'news-col' }, ...Array.from({ length: 7 }, (_, i) => h('i', { style: `width:${70 + ((i * 37) % 30)}%` })));
+  const paper = h('div', { class: 'newspaper', role: 'dialog', 'aria-label': 'Breaking news' },
+    h('div', { class: 'news-mast' }, 'The Daily Scroll'),
+    h('div', { class: 'news-dateline' }, `WEEK ${state.week} · EXTRA! EXTRA! · STILL FREE ONLINE, SOMEHOW`),
+    h('div', { class: 'news-head retro' }, ev.news),
+    h('div', { class: 'news-detail' }, ev.detail),
+    h('div', { class: 'news-cols' }, filler(), filler(), filler()),
+    h('div', { class: 'row', style: 'margin-top:10px' }, done));
+  newsVeil.replaceChildren(paper);
+  newsVeil.classList.add('on');
+  centerOnBoard(paper);
+}
+
 // ---- Week summary and end ------------------------------------------------------------
 function onEndWeek(): void {
   if (moving) return;
@@ -428,15 +476,13 @@ function renderSummary(): void {
   const next = h('button', { class: 'big', id: 'next-week' }, report.over ? 'See how your life turned out' : `Start week ${state.week}`);
   next.addEventListener('click', () => {
     if (report?.over) { renderEnd(); show('end'); }
-    else { renderHud(); show('board'); placeCar(slotOf(state.at), false); }
+    else { renderHud(); show('board'); placeCar(slotOf(state.at), false); afterWeekend(); }
   });
   summaryVeil.replaceChildren(h('div', { class: 'sheet', role: 'dialog', 'aria-label': 'Week summary' },
     h('h2', { class: 'retro', style: 'margin:0' }, `WEEK ${report.week} IS OVER`),
     h('ul', { class: 'summary-lines' }, ...report.lines.map(l => h('li', {}, l.label, h('div', { class: 'tags' }, ...effectTags(l.money ?? 0, {}))))),
-    report.weekend ? h('div', { class: 'result', style: 'margin:0 0 10px' }, h('b', {}, 'Your weekend: '), report.weekend.text,
-      h('div', { class: 'tags' }, ...effectTags(report.weekend.money, {}))) : '',
-    market ? h('div', { class: 'result market', style: 'margin:0 0 10px' }, h('b', {}, 'Monday headline: '), market.news,
-      h('div', { class: 'tags' }, ...market.moves.filter(m => m.from !== m.to).map(m => h('span', { class: `tag ${m.to > m.from ? 'up' : 'down'}` }, `${m.ticker} $${m.from}→$${m.to}`)))) : '',
+    market && Object.values(state.shares).some(n => n > 0) ? h('div', { class: 'result market', style: 'margin:0 0 10px' }, h('b', {}, 'Your stocks over the weekend'),
+      h('div', { class: 'tags' }, ...market.moves.filter(m => (state.shares[m.ticker] ?? 0) > 0).map(m => h('span', { class: `tag ${m.to > m.from ? 'up' : m.to < m.from ? 'down' : ''}` }, `${m.ticker} $${m.from}→$${m.to}`)))) : '',
     h('p', { style: 'margin:0 0 10px;font-size:14px' }, `Money now: ${money(state.money)}.`),
     h('div', { class: 'row' }, next)));
 }
