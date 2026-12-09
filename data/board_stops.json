@@ -1696,7 +1696,7 @@
   "characters": [
     {
       "id": "nomad",
-      "name": "The Digital Nomad",
+      "name": "Skye",
       "tagline": "Works from anywhere. Mostly cafes with outlets.",
       "hair": "ponytail",
       "glasses": "thin",
@@ -1717,7 +1717,7 @@
     },
     {
       "id": "nurse",
-      "name": "The Night-Shift Nurse",
+      "name": "Dex",
       "tagline": "Has seen things. Drinks coffee at 4 AM like it is noon.",
       "hair": "spiky",
       "glasses": "none",
@@ -1738,7 +1738,7 @@
     },
     {
       "id": "influencer",
-      "name": "The Influencer",
+      "name": "Bianca",
       "tagline": "Living for the content. The content is rent.",
       "hair": "long",
       "glasses": "neon",
@@ -1759,7 +1759,7 @@
     },
     {
       "id": "techbro",
-      "name": "The Tech Bro",
+      "name": "Tyler",
       "tagline": "Disrupting breakfast. Pre-revenue, post-sleep.",
       "hair": "pomp",
       "glasses": "tint",

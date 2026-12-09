@@ -109,7 +109,7 @@ function charPicker(): HTMLElement {
   const cards = CHARS.map(c => {
     const b = h('button', { class: `char-card${c.id === charId ? ' on' : ''}`, 'data-char': c.id, 'aria-label': c.name },
       sprite(48, 48, ctx => drawPortrait(ctx, c, c.id === charId ? 'happy' : 'idle'), 'char-face'),
-      h('span', {}, c.name.replace(/^The /, '')));
+      h('span', {}, c.name));
     b.addEventListener('click', () => { charId = c.id; tone(660, 0.05); renderSetup(); });
     return b;
   });
@@ -906,7 +906,7 @@ function podium(): HTMLElement {
   const stand = (who: 'you' | 'rival', top: boolean): HTMLElement => h('div', { class: `pod-spot${top ? ' top' : ''}` },
     sprite(16, 24, ctx => drawWalker(ctx, top ? 'wave' : 'crouch', 0, who === 'rival' ? RIVAL_LOOK : myLook()), `pod-person${top ? '' : ' sulk'}`),
     top ? h('div', { class: 'pod-block retro' }, 'WINNER') : h('div', { class: 'pod-floor' }),
-    h('div', { class: 'pod-name' }, who === 'you' ? 'You' : rival.name));
+    h('div', { class: 'pod-name' }, who === 'you' ? (me()?.name ?? 'You') : rival.name));
   return h('div', { class: 'podium-scene' },
     h('div', { class: 'stars' }, ...Array.from({ length: 7 }, (_, i) => h('i', { style: `left:${8 + i * 13}%;animation-delay:${i * 0.17}s` }, '★'))),
     h('div', { class: 'pod-row' }, youWin ? stand('you', true) : stand('rival', true), youWin ? stand('rival', false) : stand('you', false)),
