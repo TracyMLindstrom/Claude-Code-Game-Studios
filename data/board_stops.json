@@ -1758,26 +1758,27 @@
       }
     },
     {
-      "id": "techbro",
+      "id": "pilot",
       "name": "Dave",
-      "tagline": "Disrupting breakfast. Pre-revenue, post-sleep.",
-      "hair": "pomp",
+      "tagline": "Flies 500 miles an hour. Still late on rent.",
+      "hair": "short",
       "glasses": "none",
-      "outfit": "blazer",
+      "outfit": "pilot",
       "skin": "#e8b896",
       "hairColor": "#20202e",
-      "top": "#26306b",
-      "accent": "#c0cbdc",
+      "top": "#1d2a5c",
+      "accent": "#ffd166",
       "walker": {
         "skin": "#e8b896",
         "hair": "#20202e",
-        "top": "#26306b",
-        "topDark": "#1a2150",
-        "legs": "#1b1b28",
-        "legsDark": "#101018",
-        "shoe": "#f5f5f5"
+        "top": "#1d2a5c",
+        "topDark": "#141d42",
+        "legs": "#1d2a5c",
+        "legsDark": "#141d42",
+        "shoe": "#111111"
       },
-      "mustache": true
+      "mustache": true,
+      "hat": "pilot"
     }
   ]
 }

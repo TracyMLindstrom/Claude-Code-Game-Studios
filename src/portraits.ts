@@ -17,10 +17,12 @@ export interface CharacterDef {
   tagline: string;
   hair: 'ponytail' | 'spiky' | 'long' | 'pomp' | 'short' | 'bald' | 'bun';
   glasses: 'none' | 'thin' | 'neon' | 'tint';
-  outfit: 'tank' | 'scrubs' | 'top' | 'blazer';
+  outfit: 'tank' | 'scrubs' | 'top' | 'blazer' | 'pilot';
   skin: string; hairColor: string; top: string; accent: string;
   /** A proud mustache, in the hair color. */
   mustache?: boolean;
+  /** A hat worn over the hair. */
+  hat?: 'pilot';
 }
 
 /** Fills every pixel inside an ellipse. */
@@ -75,8 +77,15 @@ export function drawPortrait(ctx: CanvasRenderingContext2D, ch: CharacterDef, mo
     px(23, 43, 2, 2, '#ffffff');
   }
 
+  if (ch.outfit === 'pilot') {
+    // White shirt and dark tie in a V, gold epaulets and gold wings on the chest.
+    for (let k = 0; k < 10; k++) px(24 - Math.ceil(k * 0.6), 34 + k, Math.ceil(k * 1.2) + 1, 1, '#f4f4f8');
+    px(23, 35, 3, 2, '#141428'); px(23, 37, 3, 9, '#141428'); px(24, 37, 1, 9, '#2a2a48');
+    for (const x of [6, 36]) { px(x, 37, 7, 3, INK); px(x + 1, 37, 5, 1, '#ffd166'); px(x + 1, 39, 5, 1, '#ffd166'); }
+    px(12, 42, 7, 1, '#ffd166'); px(14, 41, 3, 1, '#ffd166'); px(15, 43, 1, 1, '#ffd166');
+  }
   // Neck, ears and head with a soft shadow on the right.
-  if (ch.outfit !== 'blazer') { px(19, 29, 10, 9, INK); px(20, 29, 8, 9, skin); px(25, 29, 3, 9, skinD); }
+  if (ch.outfit !== 'blazer' && ch.outfit !== 'pilot') { px(19, 29, 10, 9, INK); px(20, 29, 8, 9, skin); px(25, 29, 3, 9, skinD); }
   else { px(19, 29, 10, 5, INK); px(20, 29, 8, 5, skin); }
   ell(px, 14.5, 22, 2, 3, INK); ell(px, 14.5, 22, 1.2, 2, skinD);
   ell(px, 33.5, 22, 2, 3, INK); ell(px, 33.5, 22, 1.2, 2, skinD);
@@ -108,6 +117,13 @@ export function drawPortrait(ctx: CanvasRenderingContext2D, ch: CharacterDef, mo
     px(14, 13, 2, 7, hair); px(32, 13, 2, 7, hair);
   }
 
+  // Pilot's cap: a navy crown, gold band and badge, and a black brim.
+  if (ch.hat === 'pilot') {
+    ell(px, 24, 9, 13, 5, INK); ell(px, 24, 9, 12, 4, '#1d2a5c'); px(14, 7, 20, 1, '#2c3d7a');
+    px(13, 11, 22, 3, INK); px(14, 12, 20, 1, '#ffd166');
+    px(22, 7, 4, 4, INK); px(23, 8, 2, 2, '#ffd166');
+    px(14, 14, 20, 2, INK); px(16, 15, 16, 1, '#2a2a3a');
+  }
   // Brows, eyes, nose, mouth.
   const brow = tint(hair, 0.6);
   const by = mood === 'wince' ? 18 : 17;
