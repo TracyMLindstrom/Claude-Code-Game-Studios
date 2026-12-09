@@ -483,3 +483,55 @@ function outline(ctx: CanvasRenderingContext2D, w: number, h: number): void {
   ctx.fillStyle = INK;
   for (let i = 0; i < add.length; i += 2) ctx.fillRect(add[i], add[i + 1], 1, 1);
 }
+
+// ---- Shop icons ---------------------------------------------------------------------------
+// Little 12x12 pixel pictures for everything you can buy. Original art.
+
+const ICON_PAL: Record<string, string> = {
+  k: INK, w: '#fafafa', r: '#e53935', o: '#fb8c00', y: '#fdd835', g: '#43a047', G: '#1b5e20', b: '#42a5f5', B: '#1e3a8a',
+  p: '#7e57c2', P: '#f06292', n: '#8d6e63', N: '#5d4037', t: '#d7c4a3', e: '#9e9e9e', E: '#424242', c: '#4dd0e1',
+};
+
+const SHOP_ICONS: Record<string, string[]> = {
+  bag: ['...yy..G....', '...yy.GgG...', '...yy..G....', '.kkkkkkkkkk.', '.kttttttttk.', '.kttttttttk.', '.ktteeeettk.', '.ktteeeettk.', '.kttttttttk.', '.kttttttttk.', '.kkkkkkkkkk.'],
+  paper: ['.kkkkkkkkkk.', '.kwwwwwwwwk.', '.kwkkkkkkwk.', '.kwwwwwwwwk.', '.kweewkkkwk.', '.kweewwwwwk.', '.kweewkkkwk.', '.kwwwwwwwwk.', '.kwkkkwkkwk.', '.kwwwwwwwwk.', '.kkkkkkkkkk.'],
+  ticket: ['kkkkkkkkkkkk', 'kyyyyyyyyyyk', 'kyeeeeyrryyk', 'kyeeeeyrryyk', 'kyyyyyyyyyyk', 'kyeeeeyyyyyk', 'kyyyyyyyyyyk', 'kkkkkkkkkkkk'],
+  bucket: ['..y.y.y.y..', '.yoyoyoyoy.', 'kkkkkkkkkkk', '.kwrwrwrwk.', '.kwrwrwrwk.', '.kwrwrwrwk.', '..kwrwrwk..', '..kwrwrwk..', '..kwrwrwk..', '..kkkkkkk..'],
+  hoodie: ['...kkkkkk...', '..kppppppk..', '.kppkkkkppk.', 'kpppk..kpppk', 'kppppkkppppk', 'kppppppppppk', 'kpkppppppkpk', 'kpkppppppkpk', 'kpkppPPppkpk', 'kpkppppppkpk', '.kkppppppkk.', '...kkkkkk...'],
+  vest: ['...kk..kk...', '..kwwkkwwk..', '.kBBwwwwBBk.', 'kBBBkwwkBBBk', 'kBBBkwwkBBBk', 'kBBBkwwkBBBk', 'kBBBkwwkBBBk', 'kBBBkwwkBBBk', 'kBBBkwwkBBBk', 'kkkkkkkkkkkk'],
+  sweater: ['...kkkkkk...', '..kttkkttk..', '.kttttttttk.', 'kttttttttttk', 'kttttttttttk', 'ktkttttttktk', 'ktkttttttktk', 'ktkttttttktk', 'ktkttttttktk', '.kkttttttkk.', '...kkkkkk...'],
+  cupcake: ['....r....', '...PPP...', '..PPPPP..', '.PPwPPwP.', '.PPPPPPP.', '.kkkkkkk.', '.kyykyyk.', '..kyyyk..', '..kyyyk..', '..kkkkk..'],
+  dumbbell: ['kk......kk', 'kEk....kEk', 'kEkkkkkkEk', 'kEkeeeekEk', 'kEkkkkkkEk', 'kEk....kEk', 'kk......kk'],
+  smoothie: ['....k...', '...k....', 'kkkkkkk.', 'kPPPPPk.', 'kPwPPPk.', '.kPPPk..', '.kPPPk..', '.kPPPk..', '.kPPPk..', '.kkkkk..'],
+  plant: ['..G.g...', '.GgGgG..', 'gGgGgGg.', '.gGgGg..', '..GgG...', '...g....', '.kkkkk..', '.knnnk..', '.knnnk..', '..knk...'],
+  lava: ['..kkk..', '.krrrk.', '.kroyk.', '.kryrk.', 'kroooyk', 'kryyyrk', 'krooork', '.kkkkk.', 'kEEEEEk', 'kkkkkkk'],
+  neon: ['kkkkkkkkkkkk', 'kPPkkPkkPPPk', 'kPkkkPkkPkkk', 'kPkkkPkkPPkk', 'kPkkkPkkPkkk', 'kPPkkPkkPkkk', 'kkkkkkkkkkkk'],
+  beanbag: ['...kkkkk...', '..kpppppk..', '.kpppPpppk.', 'kppppppppk.', 'kpppppppppk', 'kpppppppppk', '.kkkkkkkkk.'],
+  cat_clock: ['k.......k', 'kk.....kk', 'kkkkkkkkk', 'kkwkkkwkk', 'kkykkkykk', 'kkkkkkkkk', '.kkwwwkk.', '.kwkwkwk.', '.kwwkwwk.', '.kkwwwkk.', '..kkkkk..', '....k....', '...k.....'],
+  rug: ['w.w.w.w.w.w', 'rrrrrrrrrrr', 'ryyyyyyyyyr', 'ryrrrrrrryr', 'ryryyyyyryr', 'ryrrrrrrryr', 'ryyyyyyyyyr', 'rrrrrrrrrrr', 'w.w.w.w.w.w'],
+  vacuum: ['..kkkkkk..', '.keeeeeek.', 'keeEEEEeek', 'keEcEEcEek', 'keeEEEEeek', '.keeeeeek.', '..kkkkkk..'],
+  speaker: ['..kkkk..', '.kEEEEk.', 'kEccccEk', 'kEEEEEEk', 'kEkEEkEk', 'kEEEEEEk', 'kEkEEkEk', 'kEEEEEEk', '.kkkkkk.'],
+  air_fryer: ['.kkkkkkk.', 'kEEEEEEEk', 'kEccEEEEk', 'kEEEEEEEk', 'kkkkkkkkk', 'kEeeeeeEk', 'kEekkkeEk', 'kEeeeeeEk', 'kkkkkkkkk'],
+  watch: ['..kkk..', '..kEk..', '.kkkkk.', 'kgggggk', 'kgkgkgk', 'kgggggk', '.kkkkk.', '..kEk..', '..kkk..'],
+  headphones: ['..kkkkk..', '.k.....k.', 'k.......k', 'k.......k', 'kk.....kk', 'kEk...kEk', 'kEk...kEk', 'kk.....kk'],
+  standing_desk: ['kkkkkkkkkkk', 'knnnnnnnnnk', 'kkkkkkkkkkk', '...kEk.....', '...kEk.....', '...kEk.....', '...kEk.....', '.kkkkkkk...'],
+  fridge: ['kkkkkkk', 'kwwwwwk', 'kwwwwkk', 'kwwwwwk', 'kkkkkkk', 'kwcwwwk', 'kwcwwwk', 'kwwwwwk', 'kwwwwwk', 'kkkkkkk'],
+  gaming_pc: ['kkkkkkk', 'kEPEcEk', 'kEEEEEk', 'kEcEgEk', 'kEEEEEk', 'kEyEPEk', 'kEEEEEk', 'kkkkkkk'],
+  ring_light: ['..kkkkk..', '.kwwwwwk.', 'kwk...kwk', 'kwk...kwk', 'kwk...kwk', '.kwwwwwk.', '..kkkkk..', '....k....', '....k....', '..kkkkk..'],
+  fold_phone: ['kkkkkkkkk', 'kccckccck', 'kccceccck', 'kccceccck', 'kccceccck', 'kkkkkkkkk'],
+};
+
+/** True when there is a picture for this icon id. */
+export function hasIcon(id: string): boolean { return id in SHOP_ICONS; }
+
+/** Draws a shop icon centered on a 12x12 canvas. */
+export function drawIcon(ctx: CanvasRenderingContext2D, id: string): void {
+  ctx.clearRect(0, 0, 12, 12);
+  const rows = SHOP_ICONS[id] ?? SHOP_ICONS.bag;
+  const w = Math.max(...rows.map(r => r.length)), h = rows.length;
+  const ox = Math.floor((12 - w) / 2), oy = Math.floor((12 - h) / 2);
+  rows.forEach((row, y) => [...row].forEach((ch, x) => {
+    const c = ICON_PAL[ch];
+    if (c) { ctx.fillStyle = c; ctx.fillRect(ox + x, oy + y, 1, 1); }
+  }));
+}

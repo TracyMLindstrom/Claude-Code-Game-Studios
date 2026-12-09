@@ -177,7 +177,9 @@
             "health": 3
           },
           "feeds": true,
-          "result": "You bought vegetables. They will be fine for exactly three days."
+          "result": "You bought vegetables. They will be fine for exactly three days.",
+          "short": "Groceries 1 wk",
+          "icon": "bag"
         },
         {
           "id": "groceries_2",
@@ -188,7 +190,9 @@
             "health": 3
           },
           "feeds": 2,
-          "result": "Two weeks of food. You will eat the snacks first. Everyone does."
+          "result": "Two weeks of food. You will eat the snacks first. Everyone does.",
+          "short": "Groceries 2 wks",
+          "icon": "bag"
         },
         {
           "id": "groceries_4",
@@ -199,7 +203,9 @@
             "health": 3
           },
           "feeds": 4,
-          "result": "A month of food, mostly in tubs. You are now a person who owns a tub of mayonnaise."
+          "result": "A month of food, mostly in tubs. You are now a person who owns a tub of mayonnaise.",
+          "short": "Groceries 4 wks",
+          "icon": "bag"
         },
         {
           "id": "paper",
@@ -208,7 +214,9 @@
           "money": -2,
           "effects": {},
           "paper": true,
-          "result": "You read a real paper newspaper. The cashier looked at you like you were a time traveler."
+          "result": "You read a real paper newspaper. The cashier looked at you like you were a time traveler.",
+          "short": "Newspaper",
+          "icon": "paper"
         },
         {
           "id": "scratch",
@@ -223,7 +231,9 @@
             "prize": 60
           },
           "result": "Scratched. The results are being \"verified.\" Check back next week.",
-          "win_result": "WINNER! $60. You are now insufferable about it."
+          "win_result": "WINNER! $60. You are now insufferable about it.",
+          "short": "Scratch-off",
+          "icon": "ticket"
         }
       ]
     },
@@ -248,7 +258,9 @@
             "health": -2
           },
           "feeds": true,
-          "result": "Delicious. Your arteries file a complaint."
+          "result": "Delicious. Your arteries file a complaint.",
+          "short": "Bucket Meal",
+          "icon": "bucket"
         },
         {
           "id": "shift",
@@ -292,7 +304,9 @@
           "effects": {
             "happiness": 1
           },
-          "result": "New joggers. You will tell people you are going to the gym. You are not."
+          "result": "New joggers. You will tell people you are going to the gym. You are not.",
+          "short": "Athleisure",
+          "icon": "hoodie"
         },
         {
           "id": "treat",
@@ -302,7 +316,9 @@
           "effects": {
             "happiness": 6
           },
-          "result": "A scented candle called 'Financial Stability.' It smells like vanilla."
+          "result": "A scented candle called 'Financial Stability.' It smells like vanilla.",
+          "short": "Little treat",
+          "icon": "cupcake"
         },
         {
           "id": "buy_biz",
@@ -313,7 +329,9 @@
           "effects": {
             "happiness": 2
           },
-          "result": "Fleece vest acquired. You now feel an urge to say 'disrupt.'"
+          "result": "Fleece vest acquired. You now feel an urge to say 'disrupt.'",
+          "short": "Tech Bro",
+          "icon": "vest"
         },
         {
           "id": "buy_power",
@@ -324,7 +342,9 @@
           "effects": {
             "happiness": 3
           },
-          "result": "It's beige. It has no logo. Somehow everyone can tell it was expensive."
+          "result": "It's beige. It has no logo. Somehow everyone can tell it was expensive.",
+          "short": "Quiet Luxury",
+          "icon": "sweater"
         },
         {
           "id": "shift",
@@ -448,7 +468,9 @@
             "health": 8,
             "happiness": 2
           },
-          "result": "You lifted things and put them back down. Society calls this growth."
+          "result": "You lifted things and put them back down. Society calls this growth.",
+          "short": "Day pass",
+          "icon": "dumbbell"
         },
         {
           "id": "smoothie",
@@ -459,7 +481,9 @@
             "health": 3,
             "happiness": 1
           },
-          "result": "It tastes like a vanilla-scented decision."
+          "result": "It tastes like a vanilla-scented decision.",
+          "short": "Smoothie",
+          "icon": "smoothie"
         }
       ]
     },
@@ -1062,42 +1086,48 @@
       "price": 15,
       "happiness": 3,
       "result": "Gerald is thriving. One of you is.",
-      "store": "thrifty_mart"
+      "store": "thrifty_mart",
+      "short": "Gerald (plant)"
     },
     "lava": {
       "name": "A lava lamp",
       "price": 25,
       "happiness": 3,
       "result": "It's mesmerizing. You've lost 20 minutes already.",
-      "store": "thrifty_mart"
+      "store": "thrifty_mart",
+      "short": "Lava lamp"
     },
     "neon": {
       "name": "A neon sign that says 'Live Laugh Leverage'",
       "price": 40,
       "happiness": 4,
       "result": "It hums. You hum back.",
-      "store": "thrifty_mart"
+      "store": "thrifty_mart",
+      "short": "Neon sign"
     },
     "beanbag": {
       "name": "A beanbag chair",
       "price": 55,
       "happiness": 4,
       "result": "You'll never get out of it again. Worth it.",
-      "store": "thrifty_mart"
+      "store": "thrifty_mart",
+      "short": "Beanbag"
     },
     "cat_clock": {
       "name": "A cat clock with moving eyes",
       "price": 20,
       "happiness": 2,
       "result": "It watches you. Approvingly, you hope.",
-      "store": "thrifty_mart"
+      "store": "thrifty_mart",
+      "short": "Cat clock"
     },
     "rug": {
       "name": "A rug that really ties the room together",
       "price": 35,
       "happiness": 3,
       "result": "The room is now tied together.",
-      "store": "thrifty_mart"
+      "store": "thrifty_mart",
+      "short": "Rug"
     },
     "vacuum": {
       "name": "Sir Sweeps-a-Lot robot vacuum",
@@ -1105,7 +1135,8 @@
       "happiness": 2,
       "turns": 1,
       "result": "It cleans while you work. It also eats one sock a week as payment.",
-      "store": "upsell"
+      "store": "upsell",
+      "short": "Robot vacuum"
     },
     "speaker": {
       "name": "A smart speaker that \"helps\"",
@@ -1113,7 +1144,8 @@
       "happiness": 1,
       "turns": 1,
       "result": "It sets your timers and listens to everything. Mostly the timers part.",
-      "store": "upsell"
+      "store": "upsell",
+      "short": "Smart speaker"
     },
     "air_fryer": {
       "name": "Crisp-o-Matic air fryer",
@@ -1123,7 +1155,8 @@
         "health": 2
       },
       "result": "You air-fried a vegetable. It was basically a chip. Progress.",
-      "store": "upsell"
+      "store": "upsell",
+      "short": "Air fryer"
     },
     "watch": {
       "name": "Wrist Nag fitness watch",
@@ -1134,7 +1167,8 @@
         "happiness": -1
       },
       "result": "It buzzes to remind you to stand. You are standing. It buzzes anyway.",
-      "store": "upsell"
+      "store": "upsell",
+      "short": "Fitness watch"
     },
     "headphones": {
       "name": "Noise-cancelling headphones",
@@ -1144,7 +1178,8 @@
         "happiness": 2
       },
       "result": "Sweet silence. You can no longer hear your problems.",
-      "store": "upsell"
+      "store": "upsell",
+      "short": "Headphones"
     },
     "standing_desk": {
       "name": "A standing desk",
@@ -1154,7 +1189,8 @@
         "health": 1
       },
       "result": "You stood for eleven whole minutes. Then you sat on it.",
-      "store": "upsell"
+      "store": "upsell",
+      "short": "Standing desk"
     },
     "fridge": {
       "name": "A smart fridge that judges you",
@@ -1164,7 +1200,8 @@
         "health": 1
       },
       "result": "It notices when you eat cheese at midnight. It says nothing. It doesn't have to.",
-      "store": "upsell"
+      "store": "upsell",
+      "short": "Smart fridge"
     },
     "gaming_pc": {
       "name": "A gaming PC with too many lights",
@@ -1174,21 +1211,24 @@
         "happiness": 1
       },
       "result": "It glows in 16 million colors. Your electric bill glows too.",
-      "store": "upsell"
+      "store": "upsell",
+      "short": "Gaming PC"
     },
     "ring_light": {
       "name": "A ring light",
       "price": 60,
       "happiness": 2,
       "result": "Your face is now evenly lit for every video call you dread.",
-      "store": "upsell"
+      "store": "upsell",
+      "short": "Ring light"
     },
     "fold_phone": {
       "name": "A phone that folds in half",
       "price": 700,
       "happiness": 8,
       "result": "It folds! So did your savings.",
-      "store": "upsell"
+      "store": "upsell",
+      "short": "Folding phone"
     }
   },
   "max_bonus_turns": 2,

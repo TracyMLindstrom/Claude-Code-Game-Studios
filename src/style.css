@@ -294,3 +294,54 @@ canvas.pod-person.sulk { animation: stomp 0.5s steps(2) infinite; }
 /* Ryder Di's turn card. */
 .rival-card { text-align: center; }
 .rival-card .rival-fig { width: 48px; height: 72px; image-rendering: pixelated; display: block; margin: 0 auto 6px; }
+
+/* ---- Everything happens in the middle of the board ---- */
+.streets { z-index: 0; }
+.panel-veil, .news-veil, #summary { background: transparent; }
+.panel-veil { pointer-events: none; display: none; }
+.panel-veil.on { display: block; }
+.panel-veil > .sheet { pointer-events: auto; }
+#summary { display: none; }
+#summary.on { display: block; }
+.in-middle { position: absolute; transform: none !important; box-sizing: border-box; border: 3px solid var(--ink) !important;
+  border-radius: 8px !important; box-shadow: 4px 4px 0 var(--ink); overflow-y: auto; padding: 8px 10px !important;
+  animation: mid-pop 0.2s ease-out both !important; font-size: 13px; background: var(--paper); }
+@keyframes mid-pop { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; } }
+.in-middle p { font-size: 13px !important; margin: 6px 0 !important; }
+.in-middle .big { padding: 7px 10px; font-size: 14px; min-height: 0; }
+.in-middle h2 { font-size: 15px !important; }
+.in-middle .news-mast { font-size: 22px; }
+.in-middle .news-head { font-size: 15px; }
+.sheet.in-middle { display: flex; flex-direction: column; padding: 0 !important; overflow: hidden; }
+.sheet-scroll { flex: 1; overflow-y: auto; padding: 8px 10px; min-height: 0; }
+.sheet.in-middle .sheet-head canvas { width: 30px; height: 30px; }
+.sheet.in-middle .sheet-head h2 { font-size: 14px; }
+.sheet.in-middle .sheet-head p { font-size: 11px; }
+.sheet.in-middle .sheet-meta { font-size: 11px; gap: 4px 8px; }
+.sheet.in-middle .action { padding: 6px 8px; }
+.sheet.in-middle .action .label { font-size: 13px; }
+.sheet.in-middle .tag { font-size: 11px; padding: 1px 5px; }
+.sheet.in-middle .result { font-size: 12px; padding: 6px 8px; margin: 6px 0; }
+.sheet-foot { display: flex; gap: 6px; justify-content: flex-end; padding: 6px 8px; border-top: 2px solid var(--ink); background: #e8dcc0; }
+.mini { font: inherit; font-size: 12px; font-weight: 800; padding: 5px 12px; border: 2px solid var(--ink); border-radius: 5px;
+  background: #fff; box-shadow: 2px 2px 0 var(--ink); cursor: pointer; display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.mini.work { background: var(--gold); }
+.mini:disabled { opacity: 0.6; cursor: not-allowed; }
+.mini small { font-size: 9px; font-weight: 600; color: #b4202a; max-width: 120px; }
+/* Shop shelves: picture, short name, price. */
+.shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; margin: 6px 0; }
+.product { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 3px; border: 2px solid var(--ink); border-radius: 5px;
+  background: #fff; box-shadow: 2px 2px 0 var(--ink); font: inherit; cursor: pointer; }
+.product:disabled { opacity: 0.55; cursor: not-allowed; }
+.prod-icon { width: 36px; height: 36px; image-rendering: pixelated; }
+.prod-name { font-size: 10px; font-weight: 700; line-height: 1.1; text-align: center; }
+.prod-price { font-size: 11px; font-weight: 800; color: #1b7a3a; }
+.product .why { font-size: 8px; color: #b4202a; text-align: center; line-height: 1.1; }
+.sheet.in-middle .sheet-head p { display: none; }
+.sheet.in-middle .sheet-head canvas { width: 24px; height: 24px; }
+.sheet.in-middle .sheet-head { gap: 6px; }
+.sheet.in-middle .sheet-meta { margin: 4px 0; }
+.sheet-foot { padding: 4px 6px; }
+.mini { padding: 3px 12px; }
+.shop-grid { grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 5px; }
+.prod-icon { width: 30px; height: 30px; }

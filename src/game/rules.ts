@@ -47,6 +47,9 @@ export interface Action {
   /** Rent at home: pay back rent now, or ask the landlord for more time. */
   rentDesk?: 'payback' | 'extension';
   /** Sign a lease at this apartment. */
+  /** A pixel icon id: shown as a picture tile with `short` and the price, like a shop shelf. */
+  icon?: string;
+  short?: string;
   /** Move into this apartment's stop id, signed at the rent office. */
   lease?: string;
   /** Buy this knickknack id for your apartment. */
@@ -92,6 +95,8 @@ export interface Stop {
 /** A knickknack you can buy; it shows up in your apartment. */
 export interface Item {
   name: string;
+  /** A short shelf label. */
+  short?: string;
   price: number;
   /** One-time Happiness when bought. */
   happiness: number;
@@ -465,7 +470,7 @@ export function marketRent(state: State, stop: Stop): number {
 /** Things for sale at a store that you don't own yet. */
 export function itemActions(state: State, content: Content, stopId: string): Action[] {
   return Object.entries(content.items ?? {}).filter(([id, it]) => it.store === stopId && !state.items.includes(id)).map(([id, it]) => ({
-    id: `item:${id}`, label: `Buy ${it.name}`, turns: 0, money: -it.price, effects: { happiness: it.happiness }, item: id, result: it.result,
+    id: `item:${id}`, label: `Buy ${it.name}`, short: it.short ?? it.name, icon: id, turns: 0, money: -it.price, effects: { happiness: it.happiness }, item: id, result: it.result,
   }));
 }
 
@@ -504,7 +509,7 @@ export function actionsAt(state: State, content: Content, stopId: string): Actio
       id: `lease:${st.id}`, label: `Move to ${st.name}: $${marketRent(state, st)} a month, locked in`, turns: 1, money: -marketRent(state, st),
       effects: {}, lease: st.id, result: 'Lease signed. The deposit is gone forever, as is tradition.',
     }));
-    if (state.debt > 0) desk.push({ id: 'payback', label: `Pay your back rent ($${state.debt})`, turns: 0, money: -state.debt, effects: {}, rentDesk: 'payback',
+    if (state.debt > 0) desk.push({ id: 'payback', label: `Pay what you owe ($${state.debt})`, turns: 0, money: -state.debt, effects: {}, rentDesk: 'payback',
       result: 'Paid in full. Your landlord replied with a thumbs-up, the most emotion they have ever shown.' });
     desk.push({ id: 'extension', label: 'Ask the landlord for more time', turns: 1, money: 0, effects: { happiness: -3 }, rentDesk: 'extension',
       result: 'The landlord sighed and said "just this once." Lots of eye contact.' });
@@ -802,7 +807,7 @@ export function endWeek(state: State, tuning: Tuning, weekend?: WeekendRecap, ba
   const owed = due - deferred + state.debt;
   if (state.money >= owed) {
     state.money -= owed;
-    if (owed) report.lines.push({ label: state.debt ? 'Rent and last week\'s back rent' : 'Rent', money: -owed });
+    if (owed) report.lines.push({ label: state.debt ? 'Rent and last week\'s unpaid bills' : 'Rent', money: -owed });
     state.debt = deferred;
   } else {
     const paid = state.money;

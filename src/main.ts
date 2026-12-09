@@ -10,7 +10,7 @@ import {
   stopById, travel, tuningFrom, verdict, type Action, type Content, GOAL_KEYS, defaultTargets, type GoalKey, type Targets, type StatKey, type State, type WeekReport,
 } from './game/rules';
 import { audioContext, install, params, seedFrom } from './hook';
-import { drawAmbulance, drawBuilding, drawCar, drawPerson, drawClock, drawRoom, drawSignHolder, drawTile, drawWalker, RIVAL_LOOK, POSE_FRAMES, type Pose, type Side } from './sprites';
+import { drawAmbulance, drawBuilding, drawCar, drawPerson, drawClock, drawRoom, drawSignHolder, drawTile, drawWalker, drawIcon, RIVAL_LOOK, POSE_FRAMES, type Pose, type Side } from './sprites';
 
 // ---- Data -------------------------------------------------------------------------------
 const tuning = tuningFrom(config);
@@ -82,7 +82,7 @@ addEventListener('pointerup', startAudio);
 const setupEl = h('section', { class: 'screen', id: 'setup' });
 const boardEl = h('section', { class: 'screen', id: 'board-screen' });
 const endEl = h('section', { class: 'screen', id: 'end' });
-const panelVeil = h('div', { class: 'veil', id: 'panel' });
+const panelVeil = h('div', { class: 'veil panel-veil', id: 'panel' });
 const summaryVeil = h('div', { class: 'veil', id: 'summary' });
 const statsVeil = h('div', { class: 'veil', id: 'stats' });
 app.append(setupEl, boardEl, endEl, panelVeil, summaryVeil, statsVeil);
@@ -322,7 +322,7 @@ function renderHud(): void {
   belowEl.replaceChildren(
     h('div', { class: 'ticker retro', id: 'ticker' }, currentEvent(state, content) ? `BREAKING: ${currentEvent(state, content)!.news}` : `NEWS: ${content.headlines[(state.week - 1) % content.headlines.length]}`),
     h('div', { class: 'row' }, endBtn, statsBtn, muteBtn),
-    state.debt > 0 ? h('div', { class: 'chip crisis' }, `You owe $${state.debt} in back rent. It comes out first next week.`) : '',
+    state.debt > 0 ? h('div', { class: 'chip crisis' }, `You owe $${state.debt} in unpaid bills. It comes out first next week.`) : '',
   );
 }
 
@@ -457,14 +457,18 @@ function renderPanel(): void {
   if (stop.rent !== undefined && state.home === stop.id) meta.push(h('span', {}, `🏠 Rent: $${rentNow(state, tuning)} a month, due ${weeksToRent(state, tuning) === 1 ? 'this week' : `in ${weeksToRent(state, tuning)} weeks`}`));
   if (stop.rent !== undefined && state.home !== stop.id) meta.push(h('span', {}, `🔑 $${marketRent(state, stop)} a month. Leases at the Rent Office.`));
   if (stop.id === 'rent_office') meta.push(h('span', {}, `🏠 ${stopById(content, state.home).short}: $${rentNow(state, tuning)} a month, due ${weeksToRent(state, tuning) === 1 ? 'this week' : `in ${weeksToRent(state, tuning)} weeks`}`));
-  const actions = actionsAt(state, content, stop.id).filter(a => !a.trade && (!a.apply || a.apply === jobPick)).map(a => actionButton(a));
+  const all = actionsAt(state, content, stop.id).filter(a => !a.trade && (!a.apply || a.apply === jobPick));
+  const work = all.find(a => a.shift);
+  const shelf = all.filter(a => a.icon);
+  const actions: HTMLElement[] = all.filter(a => !a.icon && a !== work).map(a => actionButton(a));
+  if (shelf.length) actions.unshift(h('div', { class: 'shop-grid' }, ...shelf.map(productTile)));
   if (stop.id === 'employment') {
     if (state.job) meta.push(h('span', {}, `💼 ${content.jobs[state.job.id].rungs[state.job.rung].title}, ${stopById(content, content.jobs[state.job.id].employer).short}`));
     meta.push(h('span', {}, `🧰 Experience: ${state.experience} shift${state.experience === 1 ? '' : 's'}`));
     if (jobPick) {
       const back = h('button', { class: 'action back', 'data-action': 'businesses' }, h('div', { class: 'label' }, '‹ All businesses'));
       back.addEventListener('click', () => { jobPick = null; lastResult = null; renderPanel(); });
-      actions.unshift(h('div', { class: 'biz-head' }, stopById(content, content.jobs[jobPick].employer).name) as unknown as HTMLButtonElement, back);
+      actions.unshift(h('div', { class: 'biz-head' }, stopById(content, content.jobs[jobPick].employer).name), back);
     } else {
       for (const [jid, job] of Object.entries(content.jobs)) {
         const pays = job.rungs.map(rg => rg.pay);
@@ -485,7 +489,7 @@ function renderPanel(): void {
   const body: (Node | string)[] = [
     h('div', { class: 'sheet-head' },
       sprite(20, 20, ctx => drawBuilding(ctx, stop.sprite, stop.colors[0], stop.colors[1])),
-      h('div', {}, h('h2', {}, stop.name), h('p', {}, `"${stop.flavor}"`)), close),
+      h('div', {}, h('h2', {}, stop.name), h('p', {}, `"${stop.flavor}"`))),
     h('div', { class: 'sheet-meta' }, ...meta),
     stop.rent !== undefined && state.home === stop.id
       ? sprite(64, 40, ctx => drawRoom(ctx, (stop.home_bonus ?? 0) > tuning.homeBonus, state.items), 'room') : '',
@@ -493,9 +497,23 @@ function renderPanel(): void {
     h('div', { class: 'actions' }, ...actions, ...lockedDegrees(stop.id)),
   ];
   if (lastResult) {
-    body.push(h('div', { class: 'result', 'data-testid': 'result' }, lastResult.text));
+    body.splice(1, 0, h('div', { class: 'result', 'data-testid': 'result' }, lastResult.text));
   }
-  panelVeil.replaceChildren(h('div', { class: 'sheet', role: 'dialog', 'aria-label': stop.name }, ...body));
+  // Little buttons along the bottom: Work (where you have a job) and Done.
+  const foot: HTMLElement[] = [];
+  if (work) {
+    const why = blocker(state, content, tuning, work);
+    const label = state.job?.id === work.shift ? `Work ($${preview(state, content, tuning, work).money})` : 'Work';
+    const wb = h('button', { class: 'mini work', 'data-action': work.id }, label, why ? h('small', {}, why) : '');
+    if (why) wb.disabled = true;
+    wb.addEventListener('click', () => doAction(work.id));
+    foot.push(wb);
+  }
+  close.textContent = 'Done'; close.className = 'mini close';
+  foot.push(close);
+  const sheet = h('div', { class: 'sheet', role: 'dialog', 'aria-label': stop.name }, h('div', { class: 'sheet-scroll' }, ...body), h('div', { class: 'sheet-foot' }, ...foot));
+  panelVeil.replaceChildren(sheet);
+  inMiddle(sheet, true);
 }
 
 /** What a rung asks for, in plain words. */
@@ -528,6 +546,20 @@ function lockedDegrees(stopId: string): HTMLElement[] {
   return Object.values(content.degrees)
     .filter(dg => !degreeUnlocked(state, dg))
     .map(dg => h('div', { class: 'locked' }, '🔒 ', h('b', {}, dg.name), ` (${dg.track}). Needs a diploma: ${dg.requires.map(r => content.degrees[r].short).join(' or ')}.`));
+}
+
+/** A shelf item: its pixel picture, a short name and the price. */
+function productTile(a: Action): HTMLButtonElement {
+  const why = blocker(state, content, tuning, a);
+  const p = preview(state, content, tuning, a);
+  const b = h('button', { class: 'product', 'data-action': a.id, title: why ?? a.label },
+    sprite(12, 12, ctx => drawIcon(ctx, a.icon!), 'prod-icon'),
+    h('div', { class: 'prod-name' }, a.short ?? a.label),
+    h('div', { class: 'prod-price' }, p.money < 0 ? `$${-p.money}` : 'free'),
+    why ? h('div', { class: 'why' }, why) : '');
+  if (why) b.disabled = true;
+  b.addEventListener('click', () => doAction(a.id));
+  return b;
 }
 
 function actionButton(a: Action): HTMLButtonElement {
@@ -591,10 +623,19 @@ const weekendVeil = h('div', { class: 'veil news-veil', id: 'weekend' });
 app.append(weekendVeil, newsVeil);
 
 /** Centers a card on the board itself, not the screen. */
-function centerOnBoard(card: HTMLElement): void {
+/** Places a card inside the middle of the board (the town's center), not as a pop-up. */
+function inMiddle(card: HTMLElement, fill = false): void {
+  if (!boardGrid) return;
   const b = boardGrid.getBoundingClientRect(), a = app.getBoundingClientRect();
-  card.style.top = `${Math.max(8, b.top - a.top + b.height / 2 - card.offsetHeight / 2)}px`;
+  const cell = b.width / 5, pad = cell * 0.6;
+  card.classList.add('in-middle');
+  card.style.left = `${b.left - a.left + pad}px`;
+  card.style.top = `${b.top - a.top + pad}px`;
+  card.style.width = `${b.width - pad * 2}px`;
+  card.style.maxHeight = `${b.height - pad * 2}px`;
+  if (fill) card.style.height = `${b.height - pad * 2}px`;
 }
+const centerOnBoard = (card: HTMLElement): void => inMiddle(card);
 
 /** The held-up sign: a warning the week before clothes give out, or the box once they have. */
 function showWardrobe(then: () => void): void {
@@ -760,13 +801,15 @@ function renderSummary(): void {
     if (report?.over) { renderEnd(); show('end'); }
     else { renderHud(); show('board'); placeCar(slotOf(state.at), false); afterWeekend(); }
   });
-  summaryVeil.replaceChildren(h('div', { class: 'sheet', role: 'dialog', 'aria-label': 'Week summary' },
+  const sumSheet = h('div', { class: 'sheet', role: 'dialog', 'aria-label': 'Week summary' },
     h('h2', { class: 'retro', style: 'margin:0' }, `WEEK ${report.week} IS OVER`),
     h('ul', { class: 'summary-lines' }, ...report.lines.map(l => h('li', {}, l.label, h('div', { class: 'tags' }, ...effectTags(l.money ?? 0, {}))))),
     market && Object.values(state.shares).some(n => n > 0) ? h('div', { class: 'result market', style: 'margin:0 0 10px' }, h('b', {}, 'Your stocks over the weekend'),
       h('div', { class: 'tags' }, ...market.moves.filter(m => (state.shares[m.ticker] ?? 0) > 0).map(m => h('span', { class: `tag ${m.to > m.from ? 'up' : m.to < m.from ? 'down' : ''}` }, `${m.ticker} $${m.from}→$${m.to}`)))) : '',
     h('p', { style: 'margin:0 0 10px;font-size:14px' }, `Money now: ${money(state.money)}.`),
-    h('div', { class: 'row' }, next)));
+    h('div', { class: 'row' }, next));
+  summaryVeil.replaceChildren(sumSheet);
+  requestAnimationFrame(() => inMiddle(sumSheet));
 }
 
 /** The podium: the winner stands on it under stars; the other one has a sore-loser moment. */
