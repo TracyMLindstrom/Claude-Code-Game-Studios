@@ -197,7 +197,87 @@ export function drawTile(ctx: CanvasRenderingContext2D, kind: string, main: stri
       px(8, 5, 16, 2, INK); box(px, 6, 3, 4, 6, accent); box(px, 22, 3, 4, 6, accent);
       px(15, 7, 2, 4, INK);
       break;
+    case 'tv': // electronics superstore with a giant screen
+      box(px, 3, 8, 26, 20, main);
+      box(px, 7, 2, 18, 9, INK); px(8, 3, 16, 7, '#00e5ff'); px(10, 5, 5, 1, accent); px(16, 7, 6, 1, '#ff4081');
+      box(px, 6, 15, 20, 7, '#e1f5fe'); px(16, 15, 1, 7, INK);
+      box(px, 13, 22, 6, 6, '#37474f');
+      break;
+    case 'loft': // glassy luxury tower with gold trim
+      box(px, 8, 2, 16, 26, '#90caf9');
+      for (let y = 4; y < 26; y += 3) px(9, y, 14, 1, '#e3f2fd');
+      px(15, 3, 1, 23, INK);
+      px(8, 2, 16, 1, main); px(8, 27, 16, 1, main);
+      box(px, 13, 22, 6, 6, main);
+      px(5, 26, 3, 2, '#81c784'); px(24, 26, 3, 2, '#81c784');
+      break;
     default:
       box(px, 6, 8, 20, 20, main);
+  }
+}
+
+/**
+ * Draws the inside of your apartment, 64x40: the room itself depends on how fancy the
+ * place is, and every knickknack you own shows up in it.
+ */
+export function drawRoom(ctx: CanvasRenderingContext2D, fancy: boolean, items: string[]): void {
+  const px: Px = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+  const has = (id: string): boolean => items.includes(id);
+  ctx.clearRect(0, 0, 64, 40);
+  px(0, 0, 64, 28, fancy ? '#efe6d2' : '#cbbf8f');
+  px(0, 28, 64, 12, fancy ? '#6d4c41' : '#8d6e63');
+  for (let x = 0; x < 64; x += 8) px(x, 28, 1, 12, fancy ? '#5d4037' : '#795548');
+  px(0, 27, 64, 1, INK);
+  if (!fancy) { px(44, 4, 5, 3, '#b0a170'); px(46, 7, 2, 4, '#b0a170'); } // a water stain
+  if (fancy) {
+    box(px, 4, 3, 26, 20, '#ffd59e');
+    for (const [x, hh] of [[6, 10], [10, 14], [15, 8], [19, 16], [24, 11]] as const) px(x, 22 - hh, 4, hh, '#5c6bc0');
+    px(16, 3, 1, 20, INK);
+  } else {
+    box(px, 6, 5, 12, 10, '#9fd3e8');
+    for (let y = 6; y < 13; y += 2) px(7, y, 10, 1, '#efefef');
+    px(12, 9, 5, 1, '#9fd3e8'); // a bent slat
+  }
+  if (has('rug')) { px(14, 31, 32, 6, INK); px(15, 32, 30, 4, '#c0392b'); px(17, 33, 26, 2, '#f1c40f'); }
+  if (fancy) {
+    box(px, 20, 18, 28, 12, '#26a69a'); px(21, 19, 26, 4, '#4db6ac'); px(20, 29, 2, 2, INK); px(46, 29, 2, 2, INK);
+  } else {
+    box(px, 20, 19, 26, 11, '#8d6e63'); px(21, 20, 24, 3, '#a1887f'); px(30, 24, 5, 3, '#6d4c41'); // a patch
+  }
+  if (has('neon')) { px(36, 4, 22, 7, INK); px(37, 5, 20, 5, '#2a1b3d'); px(38, 6, 6, 1, '#ff4fd8'); px(45, 6, 4, 1, '#ff4fd8'); px(50, 6, 6, 1, '#ff4fd8'); px(39, 8, 16, 1, '#5ff4ff'); }
+  if (has('cat_clock')) { px(31, 6, 5, 7, INK); px(32, 7, 3, 4, '#fafafa'); px(31, 5, 1, 1, INK); px(35, 5, 1, 1, INK); px(32, 8, 1, 1, INK); px(34, 8, 1, 1, INK); }
+  if (has('ring_light')) { px(23, 7, 7, 7, INK); px(24, 8, 5, 5, '#fffde7'); px(25, 9, 3, 3, INK); px(26, 14, 1, 5, INK); }
+  if (has('fridge')) { box(px, 57, 8, 7, 22, '#eceff1'); px(58, 16, 5, 1, INK); px(62, 11, 1, 3, '#90a4ae'); px(59, 12, 2, 1, '#4fc3f7'); }
+  if (has('air_fryer')) { box(px, 57, 3, 6, 5, '#263238'); px(58, 4, 4, 1, '#ff7043'); }
+  if (has('standing_desk') || has('gaming_pc')) { px(0, 21, 11, 2, INK); px(1, 22, 9, 1, '#a1887f'); px(2, 23, 1, 7, INK); px(8, 23, 1, 7, INK); }
+  if (has('gaming_pc')) { box(px, 1, 13, 8, 7, '#1a237e'); px(2, 14, 6, 1, '#00e5ff'); px(2, 16, 4, 1, '#ff4081'); px(4, 20, 2, 1, INK); px(10, 15, 1, 6, INK); }
+  if (has('speaker')) { box(px, 47, 14, 3, 5, '#37474f'); px(48, 14, 1, 1, '#00e5ff'); }
+  if (has('headphones')) { px(34, 17, 5, 1, INK); px(33, 18, 2, 3, '#e53935'); px(38, 18, 2, 3, '#e53935'); }
+  if (has('vacuum')) { px(38, 35, 7, 3, INK); px(39, 35, 5, 2, '#90a4ae'); px(41, 35, 1, 1, '#76ff03'); }
+  if (has('watch')) { px(15, 24, 3, 2, INK); px(16, 24, 1, 1, '#76ff03'); }
+  if (has('fold_phone')) { px(42, 26, 3, 2, INK); px(43, 26, 1, 1, '#00e5ff'); }
+  if (has('lava')) { px(10, 18, 4, 8, INK); px(11, 19, 2, 6, '#ff7043'); px(11, 21, 1, 2, '#ffd54f'); px(10, 26, 4, 3, '#78909c'); }
+  if (has('plant')) { px(50, 25, 6, 6, '#a1522d'); px(49, 24, 8, 1, INK); for (const [x, y] of [[49, 18], [52, 15], [55, 18], [51, 20], [54, 21]] as const) px(x, y, 3, 4, '#43a047'); }
+  if (has('beanbag')) { px(2, 30, 12, 8, INK); px(3, 31, 10, 6, '#7e57c2'); px(4, 31, 6, 2, '#9575cd'); }
+}
+
+/** Draws a 24x28 person holding a sign over their head; in the box outfit when `boxed`. */
+export function drawSignHolder(ctx: CanvasRenderingContext2D, boxed: boolean): void {
+  const px: Px = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+  ctx.clearRect(0, 0, 24, 28);
+  const skin = '#e0a878';
+  px(3, 0, 2, 7, skin); px(19, 0, 2, 7, skin);            // arms up, holding the sign above
+  px(8, 3, 8, 8, INK); px(9, 4, 6, 6, skin);               // head
+  px(9, 4, 6, 2, '#4e342e');                               // hair
+  px(10, 7, 1, 1, INK); px(13, 7, 1, 1, INK); px(11, 9, 2, 1, '#8d4a3a');
+  px(4, 7, 4, 2, skin); px(16, 7, 4, 2, skin);
+  if (boxed) {
+    px(5, 11, 14, 12, INK); px(6, 12, 12, 10, '#c49a6c'); px(6, 15, 12, 1, '#a1784e'); px(11, 12, 2, 3, '#e8d1a7');
+    px(8, 23, 2, 2, skin); px(14, 23, 2, 2, skin);
+    px(6, 25, 5, 3, '#43d17a'); px(13, 25, 5, 3, '#43d17a'); px(7, 25, 1, 1, '#1b8a4a'); px(15, 25, 1, 1, '#1b8a4a');
+  } else {
+    px(6, 11, 12, 9, INK); px(7, 12, 10, 7, '#7e57c2'); px(9, 14, 1, 1, '#b39ddb'); px(14, 16, 2, 1, '#b39ddb'); // a tired hoodie
+    px(7, 20, 4, 6, '#37474f'); px(13, 20, 4, 6, '#37474f'); px(12, 22, 1, 2, skin); // a hole in the knee
+    px(6, 26, 5, 2, INK); px(13, 26, 5, 2, INK);
   }
 }

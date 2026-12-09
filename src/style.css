@@ -211,3 +211,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .road { left: calc(var(--cell) * 0.98); top: calc(var(--cell) * 0.98); width: calc(var(--cell) * 3.04); height: calc(var(--cell) * 3.04);
   border-width: calc(var(--cell) * 0.24); z-index: 2; border-radius: 0; }
 .road::after { inset: calc(var(--cell) * -0.13); }
+
+/* Inside your apartment. */
+.sheet canvas.room { display: block; width: 100%; height: auto; aspect-ratio: 64 / 40; image-rendering: pixelated; border: 3px solid var(--ink); border-radius: 4px; margin: 0 0 10px; }
+
+/* The held-up sign about your clothes. */
+.sign-card { text-align: center; }
+.held-sign { display: inline-block; background: #e8d1a7; border: 3px solid var(--ink); padding: 8px 12px; font-size: 18px; transform: rotate(-3deg); box-shadow: 3px 3px 0 var(--ink); }
+canvas.sign-holder { display: block; margin: -4px auto 0; width: 96px; height: 112px; image-rendering: pixelated; }

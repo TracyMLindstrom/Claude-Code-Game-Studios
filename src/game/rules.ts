@@ -38,6 +38,10 @@ export interface Action {
   feeds?: boolean | number;
   /** Buy the paper: it reveals next week's market headline. */
   paper?: boolean;
+  /** Sign a lease at this apartment. */
+  lease?: boolean;
+  /** Buy this knickknack id for your apartment. */
+  item?: string;
   /** Buy or sell shares of this ticker. */
   trade?: { ticker: string; side: 'buy' | 'sell' };
   /** Work a shift of this job id. */
@@ -65,6 +69,24 @@ export interface Stop {
   colors: [string, string];
   flavor: string;
   actions: Action[];
+  /** For apartments: base weekly rent before inflation, and the rest bonus for ending the week here. */
+  rent?: number;
+  home_bonus?: number;
+}
+
+/** A knickknack you can buy; it shows up in your apartment. */
+export interface Item {
+  name: string;
+  price: number;
+  /** One-time Happiness when bought. */
+  happiness: number;
+  /** The stop that sells it. */
+  store: string;
+  /** Extra turns every week (all items together are capped by max_bonus_turns). */
+  turns?: number;
+  /** Stat changes every week you own it. */
+  weekly?: Partial<Record<StatKey, number>>;
+  result: string;
 }
 
 /** A degree at Totally Real University: attend `classes` classes to earn its diploma. */
@@ -132,6 +154,9 @@ export interface MarketReport {
 /** Everything the rules read from data/board_stops.json. */
 export interface Content {
   stocks?: Record<string, Stock>;
+  items?: Record<string, Item>;
+  /** The cap on extra weekly turns from gadgets. */
+  max_bonus_turns?: number;
   market_events?: MarketEvent[];
   /** Shares bought per tap. */
   shares_per_trade?: number;
@@ -212,6 +237,15 @@ export interface State {
   eventWeeks: Record<number, string>;
   /** Every price, rent included, is multiplied by this (inflation). */
   priceLevel: number;
+  /** The apartment you rent, the weekly rent locked in when you signed, and its rest bonus. */
+  home: string;
+  rent: number;
+  homeBonus: number;
+  /** Knickknacks and gadgets owned, in the order bought. */
+  items: string[];
+  /** Extra turns each week from gadgets, and stat changes every week from them. */
+  bonusTurns: number;
+  weeklyFx: Partial<Record<StatKey, number>>;
   over: boolean;
   won: boolean;
 }
@@ -233,6 +267,8 @@ export interface WeekReport {
   week: number;
   /** The weekend before the next week, when there is a next week. */
   weekend?: { text: string; money: number; effects: Partial<Record<StatKey, number>> };
+  /** 'warning': your clothes give out after next week. 'worn': they gave out; you're in the box. */
+  wardrobe?: 'warning' | 'worn';
   lines: { label: string; money?: number; effects?: Partial<Record<StatKey, number>> }[];
   over: boolean;
   won: boolean;
@@ -282,7 +318,7 @@ export function newState(tuning: Tuning, goal: GoalId = 'rich'): State {
   return {
     week: 1, turnsLeft: tuning.turnsPerWeek, money: tuning.startMoney, debt: 0,
     stats: { career: 0, education: 0, health: tuning.startHealth, happiness: tuning.startHappiness, relationships: 40, influence: 5 },
-    goal, at: HOME, ateThisWeek: false, pantry: 0, job: null, outfit: 'comfy', outfitWeeksLeft: 0, classes: {}, diplomas: [], loan: 0, prices: {}, shares: {}, event: null, nextEvent: null, paperWeek: 0, eventWeeks: {}, priceLevel: 1, over: false, won: false,
+    goal, at: HOME, ateThisWeek: false, pantry: 0, job: null, outfit: 'comfy', outfitWeeksLeft: tuning.outfitWeeks, classes: {}, diplomas: [], loan: 0, prices: {}, shares: {}, event: null, nextEvent: null, paperWeek: 0, eventWeeks: {}, priceLevel: 1, home: HOME, rent: tuning.rent, homeBonus: tuning.homeBonus, items: [], bonusTurns: 0, weeklyFx: {}, over: false, won: false,
   };
 }
 
@@ -323,9 +359,28 @@ export function stockActions(state: State, content: Content): Action[] {
   return out;
 }
 
-/** Every action at a stop right now: its own, plus degree classes or trades. */
+/** Weekly rent for a new lease at an apartment today, after inflation. */
+export function marketRent(state: State, stop: Stop): number {
+  return Math.round((stop.rent ?? 0) * state.priceLevel);
+}
+
+/** Things for sale at a store that you don't own yet. */
+export function itemActions(state: State, content: Content, stopId: string): Action[] {
+  return Object.entries(content.items ?? {}).filter(([id, it]) => it.store === stopId && !state.items.includes(id)).map(([id, it]) => ({
+    id: `item:${id}`, label: `Buy ${it.name}`, turns: 0, money: -it.price, effects: { happiness: it.happiness }, item: id, result: it.result,
+  }));
+}
+
+/** Every action at a stop right now: its own, plus degree classes, trades, leases or knickknacks. */
 export function actionsAt(state: State, content: Content, stopId: string): Action[] {
-  const own = stopById(content, stopId).actions;
+  const stop = stopById(content, stopId);
+  const own = stop.actions;
+  if (stop.rent !== undefined && state.home !== stopId) {
+    return [{ id: 'lease', label: `Sign a lease here: $${marketRent(state, stop)}/week, locked in`, turns: 1, money: -marketRent(state, stop),
+      effects: {}, lease: true, result: 'Lease signed! The deposit is gone forever, as is tradition. Home is wherever your rent is locked.' }];
+  }
+  const items = itemActions(state, content, stopId);
+  if (items.length) return [...own, ...items];
   if (stopId === 'university') return [...degreeActions(state, content), ...own];
   if (stopId === 'bank') return [...own, ...stockActions(state, content)];
   return own;
@@ -371,9 +426,9 @@ export function advanceMarket(state: State, content: Content, rng: () => number)
   return { event: ev, moves };
 }
 
-/** Rent this week, after inflation. */
-export function rentNow(state: State, tuning: Tuning): number {
-  return Math.round(tuning.rent * state.priceLevel);
+/** Your weekly rent: locked at what you signed for, whatever inflation does. */
+export function rentNow(state: State, _tuning?: Tuning): number {
+  return state.rent;
 }
 
 /** The value of all shares owned at today's prices. */
@@ -411,7 +466,7 @@ export function preview(state: State, content: Content, tuning: Tuning, action: 
   const effects = { ...action.effects };
   let money = action.money ?? 0;
   const ev = currentEvent(state, content);
-  if (money < 0 && !action.trade) money = Math.round(money * state.priceLevel);
+  if (money < 0 && !action.trade && !action.lease) money = Math.round(money * state.priceLevel);
   if (action.feeds && ev?.food_price && money < 0) money = Math.round(money * ev.food_price);
   if (action.shift && state.job?.id === action.shift) {
     money = shiftPay(state, content, tuning);
@@ -423,8 +478,10 @@ export function preview(state: State, content: Content, tuning: Tuning, action: 
 
 /** Why the current outfit fails a dress code, or null when it passes. */
 export function dressBlocker(state: State, content: Content, dress?: string): string | null {
+  const have = content.outfits[state.outfit];
+  if (have.rank < 0) return 'You are wearing a shipping box. Buy clothes at Thrifty Mart';
   if (!dress) return null;
-  const need = content.outfits[dress], have = content.outfits[state.outfit];
+  const need = content.outfits[dress];
   return have.rank >= need.rank ? null : `Dress code: needs ${need.name} (Thrifty Mart)`;
 }
 
@@ -438,13 +495,14 @@ export function blocker(state: State, content: Content, tuning: Tuning, action: 
     if (dress) return dress;
   }
   if (action.apply && state.job?.id === action.apply) return 'You already work here';
+  if (action.item && state.items.includes(action.item)) return 'You already own one';
   if (action.paper && state.paperWeek === state.week) return 'You already read this week\'s paper';
   if (action.paper && state.week >= tuning.weeksPerGame) return 'Final week: no next week to read about';
   if (action.apply) {
     const dress = dressBlocker(state, content, content.jobs[action.apply].rungs[0].dress);
     if (dress) return dress;
   }
-  if (action.outfit && content.outfits[state.outfit].rank >= content.outfits[action.outfit].rank && state.outfitWeeksLeft > 0) {
+  if (action.outfit && content.outfits[state.outfit].rank >= content.outfits[action.outfit].rank && state.outfitWeeksLeft > 1) {
     return 'You already own something this nice';
   }
   if (action.promote) {
@@ -489,6 +547,18 @@ export function act(state: State, content: Content, tuning: Tuning, actionId: st
     message = next
       ? `Front page: "${next.paper}" Might be worth thinking about before next week.`
       : `Front page: "${filler}" Nothing big on the horizon. Probably.`;
+  }
+  if (action.lease) {
+    const stop = stopById(content, state.at);
+    state.home = stop.id;
+    state.rent = marketRent(state, stop);
+    state.homeBonus = stop.home_bonus ?? tuning.homeBonus;
+  }
+  if (action.item) {
+    state.items.push(action.item);
+    const it = content.items![action.item];
+    if (it.turns) state.bonusTurns = Math.min(content.max_bonus_turns ?? 2, state.bonusTurns + it.turns);
+    for (const [k, v] of Object.entries(it.weekly ?? {}) as [StatKey, number][]) state.weeklyFx[k] = (state.weeklyFx[k] ?? 0) + v;
   }
   if (action.trade) {
     const { ticker, side } = action.trade;
@@ -585,20 +655,29 @@ export function endWeek(state: State, tuning: Tuning, weekend?: WeekendRecap): W
   }
 
   // Ending the week at home.
-  if (state.at === HOME) {
-    const fx = { health: tuning.homeBonus, happiness: tuning.homeBonus };
+  if (state.at === state.home) {
+    const fx = { health: state.homeBonus, happiness: state.homeBonus };
     applyEffects(state, fx);
     report.lines.push({ label: 'Rested at home', effects: fx });
   }
 
-  // Fast fashion: a bought outfit goes out of style after a few weeks.
-  if (state.outfit !== 'comfy') {
+  // Clothes wear out. A warning comes the week before; after that it's the shipping box.
+  if (state.outfit !== 'box') {
     state.outfitWeeksLeft -= 1;
     if (state.outfitWeeksLeft <= 0) {
-      report.lines.push({ label: 'Your outfit went out of style. Back to your Athleisure.' });
-      state.outfit = 'comfy';
+      report.lines.push({ label: 'Your clothes gave out. You are now wearing a shipping box and foam clogs.' });
+      report.wardrobe = 'worn';
+      state.outfit = 'box';
       state.outfitWeeksLeft = 0;
+    } else if (state.outfitWeeksLeft === 1) {
+      report.wardrobe = 'warning';
     }
+  }
+
+  // Gadgets at home do their thing.
+  if (Object.keys(state.weeklyFx).length) {
+    applyEffects(state, state.weeklyFx);
+    report.lines.push({ label: 'Your gadgets did their thing', effects: { ...state.weeklyFx } });
   }
 
   // Adulting fatigue.
@@ -619,10 +698,10 @@ export function endWeek(state: State, tuning: Tuning, weekend?: WeekendRecap): W
       report.weekend = { text: weekend.text, money: cost, effects: weekend.effects };
     }
     state.week += 1;
-    state.turnsLeft = tuning.turnsPerWeek;
+    state.turnsLeft = tuning.turnsPerWeek + state.bonusTurns;
     state.ateThisWeek = state.pantry > 0;
     if (state.pantry > 0) state.pantry -= 1;
-    state.at = HOME; // the car drives home overnight, free
+    state.at = state.home; // the car drives home overnight, free
   }
   return report;
 }

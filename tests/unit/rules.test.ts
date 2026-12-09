@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import config from '../../data/config.json';
 import stops from '../../data/board_stops.json';
 import {
-  HOME, act, actionsAt, advanceMarket, blocker, netWorth, pickWeekend, startMarket, crisisStats, endWeek, goalProgress, makeRng, newState, preview, stopById, travel, tuningFrom,
+  HOME, act, actionsAt, rentNow, advanceMarket, blocker, netWorth, pickWeekend, startMarket, crisisStats, endWeek, goalProgress, makeRng, newState, preview, stopById, travel, tuningFrom,
   type Content, type State,
 } from '../../src/game/rules';
 
@@ -235,14 +235,25 @@ describe('dress code', () => {
     expect(act(s, content, tuning, 'apply', rng()).ok).toBe(true);
   });
 
-  it('blocks shifts when the outfit goes out of style', () => {
-    const s = at('thrifty_mart', { ateThisWeek: true, money: 1000 });
-    act(s, content, tuning, 'buy_biz', rng());
-    s.job = { id: 'thrifty', rung: 0, shifts: 0 };
-    for (let w = 0; w < tuning.outfitWeeks; w++) { s.ateThisWeek = true; endWeek(s, tuning); }
-    expect(s.outfit).toBe('comfy');
+  it('warns the week before clothes wear out, then blocks all work until you buy more', () => {
+    const s = at('grease_bucket', { money: 1000, job: { id: 'grease', rung: 0, shifts: 0 } });
+    const reports = [];
+    for (let w = 0; w < tuning.outfitWeeks; w++) { s.ateThisWeek = true; reports.push(endWeek(s, tuning)); }
+    expect(reports[tuning.outfitWeeks - 2].wardrobe).toBe('warning');
+    expect(reports[tuning.outfitWeeks - 1].wardrobe).toBe('worn');
+    expect(s.outfit).toBe('box');
+    s.at = 'grease_bucket';
+    expect(act(s, content, tuning, 'shift', rng()).reason).toMatch(/shipping box/);
     s.at = 'thrifty_mart';
-    expect(act(s, content, tuning, 'shift', rng()).reason).toMatch(/Dress code/);
+    expect(act(s, content, tuning, 'buy_comfy', rng()).ok).toBe(true);
+    s.at = 'grease_bucket';
+    expect(act(s, content, tuning, 'shift', rng()).ok).toBe(true);
+  });
+
+  it('lets you refresh clothes in their warning week', () => {
+    const s = at('thrifty_mart', { money: 100, outfitWeeksLeft: 1 });
+    expect(act(s, content, tuning, 'buy_comfy', rng()).ok).toBe(true);
+    expect(s.outfitWeeksLeft).toBe(tuning.outfitWeeks);
   });
 
   it('gates the dress-coded promotion rungs', () => {
@@ -365,13 +376,73 @@ describe('groceries, the paper and the market', () => {
     expect(advanceMarket(s, content, rng()).event).toBeUndefined();
   });
 
-  it('inflation raises rent and prices for the rest of the game', () => {
+  it('inflation raises prices and new-lease rents for the rest of the game', () => {
     const s = at('kwick_buy', { money: 500, ateThisWeek: true, eventWeeks: { 1: 'inflation' } });
     advanceMarket(s, content, rng());
     expect(s.priceLevel).toBeCloseTo(1.2);
     expect(preview(s, content, tuning, actionsAt(s, content, 'kwick_buy')[0]).money).toBe(-30);
+    expect(actionsAt(s, content, 'luxe')[0].money).toBe(-Math.round(stopById(content, 'luxe').rent! * 1.2));
+  });
+});
+
+describe('apartments and knickknacks', () => {
+  it('signing a lease moves you in and locks the rent at today\'s price', () => {
+    const s = at('luxe', { money: 500, priceLevel: 1.2 });
+    expect(actionsAt(s, content, 'luxe').map(a => a.id)).toEqual(['lease']);
+    expect(act(s, content, tuning, 'lease', rng()).ok).toBe(true);
+    expect(s.home).toBe('luxe');
+    expect(rentNow(s)).toBe(Math.round(stopById(content, 'luxe').rent! * 1.2));
+    s.priceLevel = 2;
+    expect(rentNow(s)).toBe(Math.round(stopById(content, 'luxe').rent! * 1.2));
+  });
+
+  it('your rent stays locked when inflation hits', () => {
+    const s = at(HOME, { money: 500, ateThisWeek: true, eventWeeks: { 1: 'inflation' } });
+    advanceMarket(s, content, rng());
     const before = s.money;
     endWeek(s, tuning);
-    expect(before - s.money).toBe(Math.round(tuning.rent * 1.2));
+    expect(before - s.money).toBe(tuning.rent);
+  });
+
+  it('the week ends at your new home with its bigger rest bonus', () => {
+    const s = at('luxe', { money: 500, ateThisWeek: true });
+    act(s, content, tuning, 'lease', rng());
+    const health = s.stats.health;
+    endWeek(s, tuning);
+    expect(s.at).toBe('luxe');
+    expect(s.stats.health).toBe(health + stopById(content, 'luxe').home_bonus! - tuning.weeklyHealthDrain);
+  });
+
+  it('a knickknack goes home with you and can only be bought once', () => {
+    const s = at('thrifty_mart', { money: 100 });
+    expect(act(s, content, tuning, 'item:plant', rng()).ok).toBe(true);
+    expect(s.items).toEqual(['plant']);
+    expect(actionsAt(s, content, 'thrifty_mart').some(a => a.id === 'item:plant')).toBe(false);
+  });
+});
+
+describe('Upsell Emporium gadgets', () => {
+  it('a time-saving gadget adds turns every week, capped', () => {
+    const s = at('upsell', { money: 5000, ateThisWeek: true });
+    act(s, content, tuning, 'item:vacuum', rng());
+    act(s, content, tuning, 'item:speaker', rng());
+    expect(s.bonusTurns).toBe(content.max_bonus_turns);
+    endWeek(s, tuning);
+    expect(s.turnsLeft).toBe(tuning.turnsPerWeek + content.max_bonus_turns!);
+  });
+
+  it('a gadget with weekly effects applies them at the end of each week', () => {
+    const s = at('upsell', { money: 500, ateThisWeek: true });
+    act(s, content, tuning, 'item:headphones', rng());
+    const before = s.stats.happiness;
+    const r = endWeek(s, tuning);
+    expect(r.lines.some(l => l.label.includes('gadgets'))).toBe(true);
+    expect(s.stats.happiness).toBe(before + content.items!.headphones.weekly!.happiness! - tuning.weeklyHappinessDrain);
+  });
+
+  it('each store sells only its own things', () => {
+    const s = at('upsell', { money: 100 });
+    expect(actionsAt(s, content, 'upsell').every(a => content.items![a.item!].store === 'upsell')).toBe(true);
+    expect(actionsAt(s, content, 'thrifty_mart').some(a => a.id === 'item:vacuum')).toBe(false);
   });
 });

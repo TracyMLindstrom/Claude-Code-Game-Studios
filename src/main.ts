@@ -6,11 +6,11 @@ import './style.css';
 import config from '../data/config.json';
 import data from '../data/board_stops.json';
 import {
-  ACTIVE_STATS, act, actionsAt, advanceMarket, currentEvent, portfolioValue, startMarket, rentNow, type MarketEvent, type MarketReport, type Rung, blocker, degreeUnlocked, pickWeekend, crisisStats, endWeek, goalProgress, makeRng, netWorth, newState, preview, shiftPay,
+  ACTIVE_STATS, act, actionsAt, advanceMarket, currentEvent, portfolioValue, startMarket, rentNow, marketRent, type MarketEvent, type MarketReport, type Rung, blocker, degreeUnlocked, pickWeekend, crisisStats, endWeek, goalProgress, makeRng, netWorth, newState, preview, shiftPay,
   stopById, travel, tuningFrom, verdict, type Action, type Content, type GoalId, type StatKey, type State, type WeekReport,
 } from './game/rules';
 import { audioContext, install, params, seedFrom } from './hook';
-import { drawBuilding, drawCar, drawClock, drawTile } from './sprites';
+import { drawBuilding, drawCar, drawClock, drawRoom, drawSignHolder, drawTile } from './sprites';
 
 // ---- Data -------------------------------------------------------------------------------
 const tuning = tuningFrom(config);
@@ -208,7 +208,7 @@ function renderHud(): void {
       h('div', { class: 'goal-value', 'data-testid': 'money' }, money(state.money)),
       h('div', { class: 'goal-target' }, 'cash on hand')),
     h('div', { class: 'clock-row' },
-      sprite(32, 32, ctx => drawClock(ctx, tuning.turnsPerWeek, state.turnsLeft), 'clock'),
+      sprite(32, 32, ctx => drawClock(ctx, tuning.turnsPerWeek + state.bonusTurns, state.turnsLeft), 'clock'),
       h('div', { class: 'turns', 'data-testid': 'turns' }, String(state.turnsLeft), h('small', {}, 'turns left'))),
     h('div', { class: 'week retro' }, `WEEK ${state.week} OF ${tuning.weeksPerGame}`),
   );
@@ -256,7 +256,7 @@ function openStats(): void {
   }
   chips.push(h('div', { class: 'chip' }, 'Job', h('b', { style: 'font-size:11px' }, state.job ? content.jobs[state.job.id].rungs[state.job.rung].title : 'None')));
   const fit = content.outfits[state.outfit];
-  chips.push(h('div', { class: 'chip', title: fit.detail }, 'Outfit', h('b', { style: 'font-size:11px' }, state.outfit === 'comfy' ? fit.name : `${fit.name} (${state.outfitWeeksLeft} wk)`)));
+  chips.push(h('div', { class: 'chip', title: fit.detail }, 'Outfit', h('b', { style: 'font-size:11px' }, state.outfit === 'box' ? fit.name : `${fit.name} (${state.outfitWeeksLeft} wk)`)));
   chips.push(h('div', { class: 'chip' }, 'Diplomas', h('b', { style: 'font-size:11px' }, state.diplomas.length ? state.diplomas.map(d => content.degrees[d].short).join(', ') : 'None')));
   chips.push(h('div', { class: 'chip' }, 'Shares', h('b', {}, money(portfolioValue(state)))));
   const close = h('button', { class: 'close', 'aria-label': 'Close' }, '✕');
@@ -302,13 +302,16 @@ function renderPanel(): void {
   }
   if (stop.id === 'kwick_buy') meta.push(h('span', {}, state.pantry ? `🥫 Food stocked for ${state.pantry} more week${state.pantry === 1 ? '' : 's'}` : state.ateThisWeek ? '🥫 Fed this week' : '🥫 No food yet this week'));
   if (stop.id === 'bank') meta.push(h('span', {}, `📈 Your shares are worth ${money(portfolioValue(state))}`));
-  if (stop.id === 'econonest') meta.push(h('span', {}, `Rent: $${rentNow(state, tuning)}/week, charged at week's end`));
+  if (stop.rent !== undefined && state.home === stop.id) meta.push(h('span', {}, `🏠 Your rent: $${rentNow(state, tuning)}/week, locked in`));
+  if (stop.rent !== undefined && state.home !== stop.id) meta.push(h('span', {}, `🔑 Rent here today: $${marketRent(state, stop)}/week`));
   const actions = actionsAt(state, content, stop.id).map(a => actionButton(a));
   const body: (Node | string)[] = [
     h('div', { class: 'sheet-head' },
       sprite(20, 20, ctx => drawBuilding(ctx, stop.sprite, stop.colors[0], stop.colors[1])),
       h('div', {}, h('h2', {}, stop.name), h('p', {}, `"${stop.flavor}"`)), close),
     h('div', { class: 'sheet-meta' }, ...meta),
+    stop.rent !== undefined && state.home === stop.id
+      ? sprite(64, 40, ctx => drawRoom(ctx, (stop.home_bonus ?? 0) > tuning.homeBonus, state.items), 'room') : '',
     ...careerLadder(stop.id),
     h('div', { class: 'actions' }, ...actions, ...lockedDegrees(stop.id)),
     ...jobBoard(stop.id),
@@ -423,10 +426,30 @@ function centerOnBoard(card: HTMLElement): void {
   card.style.top = `${Math.max(8, b.top - a.top + b.height / 2 - card.offsetHeight / 2)}px`;
 }
 
-/** The weekend card, then the front page if big news hits this week. */
+/** The held-up sign: a warning the week before clothes give out, or the box once they have. */
+function showWardrobe(then: () => void): void {
+  const w = report?.wardrobe;
+  if (!w) { then(); return; }
+  const boxed = w === 'worn';
+  const done = h('button', { class: 'big', id: 'wardrobe-done' }, boxed ? 'Ugh. Fine.' : 'Noted');
+  done.addEventListener('click', () => { weekendVeil.classList.remove('on'); then(); });
+  const card = h('div', { class: 'weekend-card sign-card', role: 'dialog', 'aria-label': 'Your clothes' },
+    h('div', { class: 'held-sign retro' }, boxed ? 'NO SHIRT, NO SHOES, NO SHIFTS' : 'THESE CLOTHES ARE DONE'),
+    sprite(24, 28, ctx => drawSignHolder(ctx, boxed), 'sign-holder'),
+    h('p', {}, boxed
+      ? 'Your clothes gave out. You are wearing a shipping box and foam clogs. No job will let you in until you buy something at Thrifty Mart.'
+      : 'Your clothes are falling apart. Buy new ones at Thrifty Mart this week, or next week you are going to work in a shipping box. (You are not going to work.)'),
+    h('div', { class: 'row', style: 'margin-top:6px' }, done));
+  weekendVeil.replaceChildren(card);
+  weekendVeil.classList.add('on');
+  centerOnBoard(card);
+  tone(220, 0.12); setTimeout(() => tone(196, 0.16), 120);
+}
+
+/** The weekend card, then the clothes sign and the front page when they apply. */
 function afterWeekend(): void {
   const wk = report?.weekend;
-  const next = (): void => { weekendVeil.classList.remove('on'); if (market?.event) showNews(market.event); };
+  const next = (): void => { weekendVeil.classList.remove('on'); showWardrobe(() => { if (market?.event) showNews(market.event); }); };
   if (!wk) { next(); return; }
   const done = h('button', { class: 'big', id: 'weekend-done' }, `On to week ${state.week}`);
   done.addEventListener('click', next);

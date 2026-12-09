@@ -150,7 +150,9 @@
           },
           "result": "You learned 40 facts and retained none of them."
         }
-      ]
+      ],
+      "rent": 75,
+      "home_bonus": 5
     },
     {
       "id": "kwick_buy",
@@ -295,6 +297,17 @@
           "apply": "thrifty",
           "effects": {},
           "result": "You're hired! Please bring your own name tag."
+        },
+        {
+          "id": "buy_comfy",
+          "label": "Buy fresh Athleisure",
+          "turns": 1,
+          "money": -30,
+          "outfit": "comfy",
+          "effects": {
+            "happiness": 1
+          },
+          "result": "New joggers. You will tell people you are going to the gym. You are not."
         },
         {
           "id": "treat",
@@ -473,6 +486,56 @@
       ],
       "flavor": "Past performance is not a guarantee of anything. Neither are we.",
       "actions": []
+    },
+    {
+      "id": "luxe",
+      "name": "The Ivory Tower Lofts",
+      "short": "Ivory Lofts",
+      "kind": "home",
+      "sprite": "loft",
+      "colors": [
+        "#c9a227",
+        "#fff3c4"
+      ],
+      "flavor": "Floor-to-ceiling windows, so the neighbors can see you're doing well.",
+      "rent": 150,
+      "home_bonus": 10,
+      "actions": [
+        {
+          "id": "rest",
+          "label": "Rest and recharge",
+          "turns": 2,
+          "money": 0,
+          "effects": {
+            "health": 10,
+            "happiness": 10
+          },
+          "result": "You napped in a sunbeam on a couch that costs more than your car."
+        },
+        {
+          "id": "scroll",
+          "label": "Doomscroll in a designer chair",
+          "turns": 1,
+          "money": 0,
+          "effects": {
+            "happiness": 2,
+            "health": -1
+          },
+          "result": "The chair is ergonomic. The content is not."
+        }
+      ]
+    },
+    {
+      "id": "upsell",
+      "name": "Upsell Emporium",
+      "short": "Upsell Emporium",
+      "sprite": "tv",
+      "colors": [
+        "#7b1fa2",
+        "#ffd54f"
+      ],
+      "flavor": "Would you like the extended warranty? That wasn't a question.",
+      "actions": []
     }
   ],
   "headlines": [
@@ -499,8 +562,8 @@
     "drop_zone",
     "bank",
     "lot:Gig Economy Depot",
-    "lot:The One Percent-ish",
-    "lot:Upsell Emporium",
+    "luxe",
+    "upsell",
     "lot:Haul Hall",
     "lot:Influence Factory",
     "lot:Love.exe",
@@ -714,6 +777,11 @@
       "name": "Quiet Luxury",
       "detail": "a plain beige sweater that costs more than your rent",
       "rank": 2
+    },
+    "box": {
+      "name": "Shipping Box and Foam Clogs",
+      "detail": "a cardboard box with armholes and a pair of foam clogs. No employer will let you in.",
+      "rank": -1
     }
   },
   "degrees": {
@@ -963,5 +1031,142 @@
   "events_per_game": {
     "min": 1,
     "max": 3
-  }
+  },
+  "_items_doc": "Knickknacks from Thrifty Mart. Each shows up in your apartment and quietly lifts Happiness once.",
+  "items": {
+    "plant": {
+      "name": "A houseplant named Gerald",
+      "price": 15,
+      "happiness": 3,
+      "result": "Gerald is thriving. One of you is.",
+      "store": "thrifty_mart"
+    },
+    "lava": {
+      "name": "A lava lamp",
+      "price": 25,
+      "happiness": 3,
+      "result": "It's mesmerizing. You've lost 20 minutes already.",
+      "store": "thrifty_mart"
+    },
+    "neon": {
+      "name": "A neon sign that says 'Live Laugh Leverage'",
+      "price": 40,
+      "happiness": 4,
+      "result": "It hums. You hum back.",
+      "store": "thrifty_mart"
+    },
+    "beanbag": {
+      "name": "A beanbag chair",
+      "price": 55,
+      "happiness": 4,
+      "result": "You'll never get out of it again. Worth it.",
+      "store": "thrifty_mart"
+    },
+    "cat_clock": {
+      "name": "A cat clock with moving eyes",
+      "price": 20,
+      "happiness": 2,
+      "result": "It watches you. Approvingly, you hope.",
+      "store": "thrifty_mart"
+    },
+    "rug": {
+      "name": "A rug that really ties the room together",
+      "price": 35,
+      "happiness": 3,
+      "result": "The room is now tied together.",
+      "store": "thrifty_mart"
+    },
+    "vacuum": {
+      "name": "Sir Sweeps-a-Lot robot vacuum",
+      "price": 320,
+      "happiness": 2,
+      "turns": 1,
+      "result": "It cleans while you work. It also eats one sock a week as payment.",
+      "store": "upsell"
+    },
+    "speaker": {
+      "name": "A smart speaker that \"helps\"",
+      "price": 140,
+      "happiness": 1,
+      "turns": 1,
+      "result": "It sets your timers and listens to everything. Mostly the timers part.",
+      "store": "upsell"
+    },
+    "air_fryer": {
+      "name": "Crisp-o-Matic air fryer",
+      "price": 90,
+      "happiness": 2,
+      "weekly": {
+        "health": 2
+      },
+      "result": "You air-fried a vegetable. It was basically a chip. Progress.",
+      "store": "upsell"
+    },
+    "watch": {
+      "name": "Wrist Nag fitness watch",
+      "price": 160,
+      "happiness": 0,
+      "weekly": {
+        "health": 2,
+        "happiness": -1
+      },
+      "result": "It buzzes to remind you to stand. You are standing. It buzzes anyway.",
+      "store": "upsell"
+    },
+    "headphones": {
+      "name": "Noise-cancelling headphones",
+      "price": 180,
+      "happiness": 2,
+      "weekly": {
+        "happiness": 2
+      },
+      "result": "Sweet silence. You can no longer hear your problems.",
+      "store": "upsell"
+    },
+    "standing_desk": {
+      "name": "A standing desk",
+      "price": 250,
+      "happiness": 1,
+      "weekly": {
+        "health": 1
+      },
+      "result": "You stood for eleven whole minutes. Then you sat on it.",
+      "store": "upsell"
+    },
+    "fridge": {
+      "name": "A smart fridge that judges you",
+      "price": 650,
+      "happiness": 3,
+      "weekly": {
+        "health": 1
+      },
+      "result": "It notices when you eat cheese at midnight. It says nothing. It doesn't have to.",
+      "store": "upsell"
+    },
+    "gaming_pc": {
+      "name": "A gaming PC with too many lights",
+      "price": 900,
+      "happiness": 10,
+      "weekly": {
+        "happiness": 1
+      },
+      "result": "It glows in 16 million colors. Your electric bill glows too.",
+      "store": "upsell"
+    },
+    "ring_light": {
+      "name": "A ring light",
+      "price": 60,
+      "happiness": 2,
+      "result": "Your face is now evenly lit for every video call you dread.",
+      "store": "upsell"
+    },
+    "fold_phone": {
+      "name": "A phone that folds in half",
+      "price": 700,
+      "happiness": 8,
+      "result": "It folds! So did your savings.",
+      "store": "upsell"
+    }
+  },
+  "max_bonus_turns": 2
 }

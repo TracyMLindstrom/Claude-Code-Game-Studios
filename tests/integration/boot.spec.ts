@@ -67,7 +67,8 @@ test('ending every week reaches the life review, and the same play repeats exact
       await page.click('#end-week');
       await page.click('#next-week');
       // The weekend card, then big news (1 to 3 times a game), before the week starts.
-      if (await page.locator('#weekend.on').isVisible()) await page.click('#weekend-done');
+      if (await page.locator('#weekend-done').isVisible()) await page.click('#weekend-done');
+      if (await page.locator('#wardrobe-done').isVisible()) await page.click('#wardrobe-done');
       if (await page.locator('#news.on').isVisible()) { news += 1; await page.click('#news-done'); }
     }
     expect(news).toBeGreaterThanOrEqual(1);
