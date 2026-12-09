@@ -38,6 +38,8 @@ export interface Action {
   feeds?: boolean | number;
   /** Buy the paper: it reveals next week's market headline. */
   paper?: boolean;
+  /** Rent at home: pay back rent now, or ask the landlord for more time. */
+  rentDesk?: 'payback' | 'extension';
   /** Sign a lease at this apartment. */
   lease?: boolean;
   /** Buy this knickknack id for your apartment. */
@@ -258,6 +260,9 @@ export interface State {
   homeBonus: number;
   /** Knickknacks and gadgets owned, in the order bought. */
   items: string[];
+  /** This week's rent is deferred a week, and whether the one extension a game is used up. */
+  extension: boolean;
+  extensionUsed: boolean;
   /** Money in savings, and the bank loan owed. */
   savings: number;
   bankLoan: number;
@@ -340,7 +345,7 @@ export function newState(tuning: Tuning, goal: GoalId = 'rich'): State {
   return {
     week: 1, turnsLeft: tuning.turnsPerWeek, money: tuning.startMoney, debt: 0,
     stats: { career: 0, education: 0, health: tuning.startHealth, happiness: tuning.startHappiness, relationships: 40, influence: 5 },
-    goal, at: HOME, ateThisWeek: false, pantry: 0, job: null, outfit: 'comfy', outfitWeeksLeft: tuning.outfitWeeks, classes: {}, diplomas: [], loan: 0, prices: {}, shares: {}, event: null, nextEvent: null, paperWeek: 0, eventWeeks: {}, priceLevel: 1, home: HOME, rent: tuning.rent, homeBonus: tuning.homeBonus, items: [], savings: 0, bankLoan: 0, bonusTurns: 0, weeklyFx: {}, over: false, won: false,
+    goal, at: HOME, ateThisWeek: false, pantry: 0, job: null, outfit: 'comfy', outfitWeeksLeft: tuning.outfitWeeks, classes: {}, diplomas: [], loan: 0, prices: {}, shares: {}, event: null, nextEvent: null, paperWeek: 0, eventWeeks: {}, priceLevel: 1, home: HOME, rent: tuning.rent, homeBonus: tuning.homeBonus, items: [], extension: false, extensionUsed: false, savings: 0, bankLoan: 0, bonusTurns: 0, weeklyFx: {}, over: false, won: false,
   };
 }
 
@@ -405,6 +410,14 @@ export function actionsAt(state: State, content: Content, stopId: string): Actio
   const items = itemActions(state, content, stopId);
   if (items.length) return [...own, ...items];
   if (stopId === 'university') return [...degreeActions(state, content), ...own];
+  if (stop.rent !== undefined) {
+    const desk: Action[] = [];
+    if (state.debt > 0) desk.push({ id: 'payback', label: `Pay your back rent ($${state.debt})`, turns: 0, money: -state.debt, effects: {}, rentDesk: 'payback',
+      result: 'Paid in full. Your landlord replied with a thumbs-up, the most emotion they have ever shown.' });
+    desk.push({ id: 'extension', label: 'Ask the landlord for more time', turns: 1, money: 0, effects: { happiness: -3 }, rentDesk: 'extension',
+      result: 'The landlord sighed, said "just this once," and pushed this week\'s rent to next week. No late fee. Lots of eye contact.' });
+    return [...own, ...desk];
+  }
   if (stopId === 'bank') return [...own, ...stockActions(state, content)];
   return own;
 }
@@ -523,6 +536,8 @@ export function blocker(state: State, content: Content, tuning: Tuning, action: 
   if (action.bank === 'withdraw' && state.savings < (action.money ?? 0)) return `You have $${state.savings} in savings`;
   if (action.bank === 'repay' && state.bankLoan <= 0) return 'You have no bank loan';
   if (action.bank === 'borrow' && content.bank && state.bankLoan + (action.money ?? 0) > content.bank.loan_max) return `The bank's limit is $${content.bank.loan_max}`;
+  if (action.rentDesk === 'extension' && state.extensionUsed) return 'You already used your one extension this game';
+  if (action.rentDesk === 'extension' && state.week >= tuning.weeksPerGame) return 'No next week to push it to';
   if (action.paper && state.paperWeek === state.week) return 'You already read this week\'s paper';
   if (action.paper && state.week >= tuning.weeksPerGame) return 'Final week: no next week to read about';
   if (action.apply) {
@@ -581,6 +596,8 @@ export function act(state: State, content: Content, tuning: Tuning, actionId: st
     state.rent = marketRent(state, stop);
     state.homeBonus = stop.home_bonus ?? tuning.homeBonus;
   }
+  if (action.rentDesk === 'payback') state.debt = 0;
+  if (action.rentDesk === 'extension') { state.extension = true; state.extensionUsed = true; }
   if (action.bank === 'deposit') state.savings += -money;
   if (action.bank === 'withdraw') state.savings -= money;
   if (action.bank === 'borrow') state.bankLoan += money;
@@ -665,14 +682,17 @@ export function endWeek(state: State, tuning: Tuning, weekend?: WeekendRecap, ba
   if (state.over) { report.over = true; report.won = state.won; return report; }
 
   // Rent, after any debt from last week.
-  const owed = rentNow(state, tuning) + state.debt;
+  const deferred = state.extension ? rentNow(state, tuning) : 0;
+  state.extension = false;
+  if (deferred) report.lines.push({ label: 'Rent pushed to next week (thanks, landlord)' });
+  const owed = rentNow(state, tuning) - deferred + state.debt;
   if (state.money >= owed) {
     state.money -= owed;
-    report.lines.push({ label: state.debt ? 'Rent and last week\'s back rent' : 'Rent', money: -owed });
-    state.debt = 0;
+    if (owed) report.lines.push({ label: state.debt ? 'Rent and last week\'s back rent' : 'Rent', money: -owed });
+    state.debt = deferred;
   } else {
     const paid = state.money;
-    state.debt = owed - paid + tuning.lateFee;
+    state.debt = owed - paid + tuning.lateFee + deferred;
     state.money = 0;
     const fx = { happiness: -tuning.shortRentHappiness };
     applyEffects(state, fx);

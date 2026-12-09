@@ -10,7 +10,7 @@ import {
   stopById, travel, tuningFrom, verdict, type Action, type Content, type GoalId, type StatKey, type State, type WeekReport,
 } from './game/rules';
 import { audioContext, install, params, seedFrom } from './hook';
-import { drawAmbulance, drawBuilding, drawCar, drawClock, drawRoom, drawSignHolder, drawTile } from './sprites';
+import { drawAmbulance, drawBuilding, drawCar, drawPerson, drawClock, drawRoom, drawSignHolder, drawTile } from './sprites';
 
 // ---- Data -------------------------------------------------------------------------------
 const tuning = tuningFrom(config);
@@ -615,10 +615,25 @@ function renderSummary(): void {
     h('div', { class: 'row' }, next)));
 }
 
+/** The podium: the winner stands on it under stars; the other one has a sore-loser moment. */
+function podium(): HTMLElement {
+  const rival = (data as unknown as { rival: { name: string; sore_loser: string; smug_winner: string } }).rival;
+  const youWin = state.won;
+  const stand = (who: 'you' | 'rival', top: boolean): HTMLElement => h('div', { class: `pod-spot${top ? ' top' : ''}` },
+    sprite(16, 24, ctx => drawPerson(ctx, who === 'rival', top), `pod-person${top ? '' : ' sulk'}`),
+    top ? h('div', { class: 'pod-block retro' }, 'WINNER') : h('div', { class: 'pod-floor' }),
+    h('div', { class: 'pod-name' }, who === 'you' ? 'You' : rival.name));
+  return h('div', { class: 'podium-scene' },
+    h('div', { class: 'stars' }, ...Array.from({ length: 7 }, (_, i) => h('i', { style: `left:${8 + i * 13}%;animation-delay:${i * 0.17}s` }, '★'))),
+    h('div', { class: 'pod-row' }, youWin ? stand('you', true) : stand('rival', true), youWin ? stand('rival', false) : stand('you', false)),
+    h('p', { class: 'pod-quote' }, youWin ? `${rival.name}: ${rival.sore_loser}` : `${rival.name}: ${rival.smug_winner}`));
+}
+
 function renderEnd(): void {
   const again = h('button', { class: 'big', id: 'again', style: 'flex:none;width:min(360px,100%)' }, 'Live another life');
   again.addEventListener('click', () => { renderSetup(); show('setup'); });
   endEl.replaceChildren(
+    podium(),
     h('h1', { class: 'retro' }, state.won ? 'YOU MADE IT' : 'LIFE REVIEW'),
     h('div', { style: 'font-weight:700' }, state.won ? `Goal reached: ${GOALS[state.goal].name}` : `Goal not reached: ${GOALS[state.goal].name}`),
     h('div', { class: 'verdict' }, ...verdict(state, tuning).map(t => h('p', {}, t))),

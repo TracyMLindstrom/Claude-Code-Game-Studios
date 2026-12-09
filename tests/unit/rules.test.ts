@@ -508,3 +508,26 @@ describe('surprise bills', () => {
     expect(n).toBeLessThan(80);
   });
 });
+
+describe('rent at home', () => {
+  it('asking for more time skips this week\'s rent with no late fee, once a game', () => {
+    const s = at(HOME, { money: 500, ateThisWeek: true });
+    expect(act(s, content, tuning, 'extension', rng()).ok).toBe(true);
+    const before = s.money;
+    endWeek(s, tuning);
+    expect(s.money).toBe(before);
+    expect(s.debt).toBe(tuning.rent);
+    s.at = HOME;
+    expect(act(s, content, tuning, 'extension', rng()).reason).toMatch(/one extension/);
+    s.ateThisWeek = true;
+    const mid = s.money;
+    endWeek(s, tuning);
+    expect(mid - s.money).toBe(tuning.rent * 2);
+  });
+
+  it('back rent can be paid off early at home', () => {
+    const s = at(HOME, { money: 200, debt: 90 });
+    expect(act(s, content, tuning, 'payback', rng()).ok).toBe(true);
+    expect([s.money, s.debt]).toEqual([110, 0]);
+  });
+});

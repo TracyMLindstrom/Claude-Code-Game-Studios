@@ -1267,5 +1267,12 @@
       "amount": 60,
       "medical": false
     }
-  ]
+  ],
+  "rival": {
+    "_doc": "The rival on the end screen. Placeholder until Tracy picks (Chase recommended); swap name and lines here.",
+    "name": "Chase Kingsley-Park",
+    "tagline": "Finance bro. Has a podcast. Will tell you about it.",
+    "sore_loser": "\"Honestly? The algorithm was rigged. I'm taking this to my 400 podcast listeners.\"",
+    "smug_winner": "\"GG. Not to brag, but I did it with a 4-hour workweek and a cold plunge.\""
+  }
 }

@@ -300,3 +300,23 @@ export function drawAmbulance(ctx: CanvasRenderingContext2D): void {
   ctx.clearRect(0, 0, 20, 10);
   rows.forEach((row, y) => [...row].forEach((c, x) => { if (pal[c]) { ctx.fillStyle = pal[c]; ctx.fillRect(x, y, 1, 1); } }));
 }
+
+/** Draws a 16x24 person. `rival` dresses them as the finance-bro rival; `cheer` raises their arms. */
+export function drawPerson(ctx: CanvasRenderingContext2D, rival: boolean, cheer: boolean): void {
+  const px: Px = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+  ctx.clearRect(0, 0, 16, 24);
+  const skin = rival ? '#f1c27d' : '#e0a878';
+  const hair = rival ? '#f2d16b' : '#4e342e';
+  const top = rival ? '#1e3a8a' : '#7e57c2';
+  const legs = rival ? '#c8b28a' : '#37474f';
+  px(4, 1, 8, 8, INK); px(5, 2, 6, 6, skin); px(5, 2, 6, 2, hair);
+  if (rival) px(10, 2, 2, 1, hair); // the swoop
+  if (cheer) { px(6, 4, 1, 1, INK); px(9, 4, 1, 1, INK); px(6, 6, 4, 1, '#8d4a3a'); }
+  else { px(6, 5, 1, 1, INK); px(9, 5, 1, 1, INK); px(7, 7, 2, 1, '#8d4a3a'); px(5, 4, 2, 1, INK); px(9, 4, 2, 1, INK); } // a scowl
+  px(3, 9, 10, 8, INK); px(4, 10, 8, 6, top);
+  if (rival) { px(4, 10, 2, 6, '#e3f2fd'); px(10, 10, 2, 6, '#e3f2fd'); } // a vest over a dress shirt
+  if (cheer) { px(1, 2, 2, 8, skin); px(13, 2, 2, 8, skin); }
+  else { px(1, 10, 2, 6, skin); px(13, 10, 2, 6, skin); }
+  px(4, 17, 3, 6, legs); px(9, 17, 3, 6, legs);
+  px(3, 23, 4, 1, INK); px(9, 23, 4, 1, INK);
+}
