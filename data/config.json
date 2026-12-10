@@ -1,0 +1,169 @@
+{
+  "seed": 1,
+  "volume": {
+    "value": 0.5,
+    "min": 0,
+    "max": 1,
+    "step": 0.05
+  },
+  "turns_per_week": {
+    "value": 15,
+    "min": 6,
+    "max": 20,
+    "step": 1
+  },
+  "weeks_per_game": {
+    "value": 12,
+    "min": 4,
+    "max": 20,
+    "step": 1
+  },
+  "start_money": {
+    "value": 200,
+    "min": 0,
+    "max": 1000,
+    "step": 10
+  },
+  "rent": {
+    "value": 300,
+    "min": 0,
+    "max": 1500,
+    "step": 25
+  },
+  "rent_period_weeks": {
+    "value": 4,
+    "min": 1,
+    "max": 8,
+    "step": 1
+  },
+  "short_rent_happiness": {
+    "value": 10,
+    "min": 0,
+    "max": 40,
+    "step": 1
+  },
+  "late_fee": {
+    "value": 15,
+    "min": 0,
+    "max": 100,
+    "step": 5
+  },
+  "start_health": {
+    "value": 70,
+    "min": 0,
+    "max": 100,
+    "step": 5
+  },
+  "start_happiness": {
+    "value": 60,
+    "min": 0,
+    "max": 100,
+    "step": 5
+  },
+  "weekly_health_drain": {
+    "value": 3,
+    "min": 0,
+    "max": 20,
+    "step": 1
+  },
+  "weekly_happiness_drain": {
+    "value": 2,
+    "min": 0,
+    "max": 20,
+    "step": 1
+  },
+  "hunger_health": {
+    "value": 10,
+    "min": 0,
+    "max": 40,
+    "step": 1
+  },
+  "hunger_happiness": {
+    "value": 8,
+    "min": 0,
+    "max": 40,
+    "step": 1
+  },
+  "home_bonus": {
+    "value": 5,
+    "min": 0,
+    "max": 20,
+    "step": 1
+  },
+  "outfit_weeks": {
+    "value": 6,
+    "min": 1,
+    "max": 12,
+    "step": 1
+  },
+  "crisis_threshold": {
+    "value": 15,
+    "min": 0,
+    "max": 50,
+    "step": 1
+  },
+  "low_health_threshold": {
+    "value": 30,
+    "min": 0,
+    "max": 60,
+    "step": 5
+  },
+  "low_health_pay_cut": {
+    "value": 0.25,
+    "min": 0,
+    "max": 1,
+    "step": 0.05
+  },
+  "promotion_career_bonus": {
+    "value": 10,
+    "min": 0,
+    "max": 30,
+    "step": 1
+  },
+  "goal_default": {
+    "value": 40,
+    "min": 10,
+    "max": 100,
+    "step": 10
+  },
+  "wealth_per_point": {
+    "value": 20,
+    "min": 5,
+    "max": 200,
+    "step": 5
+  },
+  "hunger_turns": {
+    "value": 2,
+    "min": 0,
+    "max": 6,
+    "step": 1
+  },
+  "travel_slots_per_turn": {
+    "value": 6,
+    "min": 1,
+    "max": 16,
+    "step": 1,
+    "_doc": "How many board spaces the car covers per turn, the short way round. 6 on a 16-space board: most trips cost 1 turn, the far side costs 2. Retuned 2026-12-09 (economy pass: travel was eating 40% of a week)."
+  },
+  "work_hours_per_turn": {
+    "value": 4,
+    "min": 1,
+    "max": 12,
+    "step": 1,
+    "_doc": "Hours in one turn of work. Pay per Work = hourly wage x these hours; the day's pay lands when you leave work. Tracy 2026-12-09."
+  },
+  "goal_default_love": {
+    "value": 60,
+    "min": 10,
+    "max": 100,
+    "step": 10,
+    "_doc": "Starting Love goal slider. Love starts near 40."
+  },
+  "goal_default_clout": {
+    "value": 30,
+    "min": 10,
+    "max": 100,
+    "step": 10,
+    "_doc": "Starting Clout goal slider. Clout starts near 5."
+  }
+}

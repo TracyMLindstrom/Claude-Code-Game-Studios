@@ -1,0 +1,2780 @@
+{
+  "jobs": {
+    "grease": {
+      "title": "Grease Bucket Crew Member",
+      "employer": "grease_bucket",
+      "rungs": [
+        {
+          "title": "Crew Member",
+          "pay": 7.25
+        },
+        {
+          "title": "Fry Commander",
+          "pay": 8.5,
+          "needs": {
+            "shifts": 6
+          }
+        },
+        {
+          "title": "Shift Lead of Grease",
+          "pay": 10.75,
+          "needs": {
+            "shifts": 12,
+            "degree": [
+              "cert",
+              "bootcamp",
+              "assoc"
+            ]
+          }
+        }
+      ],
+      "hired": "Hired on the spot. That should have been your first clue."
+    },
+    "thrifty": {
+      "title": "Thrifty Mart Sales Associate",
+      "employer": "thrifty_mart",
+      "rungs": [
+        {
+          "title": "Sales Associate",
+          "pay": 7.75,
+          "dress": "biz"
+        },
+        {
+          "title": "Senior Sweater Folder",
+          "pay": 9.5,
+          "dress": "biz",
+          "needs": {
+            "shifts": 6
+          }
+        },
+        {
+          "title": "Assistant Manager of Vibes",
+          "pay": 12.25,
+          "dress": "biz",
+          "needs": {
+            "shifts": 10,
+            "degree": [
+              "cert",
+              "bootcamp",
+              "assoc"
+            ]
+          }
+        }
+      ],
+      "hired": "You're hired! Please bring your own name tag."
+    },
+    "dropzone": {
+      "title": "Drop Zone Package Picker",
+      "employer": "drop_zone",
+      "rungs": [
+        {
+          "title": "Package Picker",
+          "pay": 8.5,
+          "health": -1
+        },
+        {
+          "title": "Drone Wrangler",
+          "pay": 10.75,
+          "health": -1,
+          "needs": {
+            "shifts": 8
+          }
+        },
+        {
+          "title": "Airspace Coordinator",
+          "pay": 13.75,
+          "needs": {
+            "degree": [
+              "cert",
+              "bootcamp",
+              "assoc"
+            ]
+          },
+          "dress": "biz"
+        },
+        {
+          "title": "Senior Manager of Throughput",
+          "pay": 18.5,
+          "needs": {
+            "degree": [
+              "bach_biz",
+              "bach_tech"
+            ]
+          },
+          "dress": "biz"
+        },
+        {
+          "title": "Regional VP of Synergy",
+          "pay": 24.5,
+          "needs": {
+            "degree": [
+              "mba"
+            ],
+            "career": 80
+          },
+          "dress": "power"
+        }
+      ],
+      "hired": "Welcome aboard! The drones voted, and it was close."
+    },
+    "gig": {
+      "title": "Gig Driver",
+      "employer": "gig_depot",
+      "hired": "Welcome to the platform. You are your own boss. Your boss is an app.",
+      "rungs": [
+        {
+          "title": "Delivery Driver",
+          "pay": 7.25,
+          "health": -1
+        },
+        {
+          "title": "Five-Star Courier",
+          "pay": 9.0,
+          "health": -1,
+          "needs": {
+            "shifts": 8
+          }
+        },
+        {
+          "title": "Fleet Captain",
+          "pay": 12.0,
+          "needs": {
+            "shifts": 16,
+            "career": 20
+          }
+        }
+      ]
+    },
+    "haul": {
+      "title": "Haul Hall Stylist",
+      "employer": "haul_hall",
+      "hired": "You're hired! Wear our clothes. Buy our clothes. Love our clothes.",
+      "rungs": [
+        {
+          "title": "Fitting Room Attendant",
+          "pay": 7.5,
+          "dress": "biz"
+        },
+        {
+          "title": "Personal Stylist",
+          "pay": 10.25,
+          "dress": "biz",
+          "needs": {
+            "shifts": 8
+          }
+        },
+        {
+          "title": "Head of Trend Forecasting",
+          "pay": 14.0,
+          "dress": "power",
+          "needs": {
+            "shifts": 14,
+            "degree": [
+              "cert",
+              "bootcamp",
+              "assoc",
+              "bach_biz",
+              "bach_tech"
+            ]
+          }
+        }
+      ]
+    },
+    "creator": {
+      "title": "Content Crew",
+      "employer": "influence_factory",
+      "hired": "You're in! Please sign this 40-page release form. Smile while you sign it.",
+      "rungs": [
+        {
+          "title": "Content Intern",
+          "pay": 7.25,
+          "clout_pay": 0.05
+        },
+        {
+          "title": "Brand Ambassador",
+          "pay": 9.0,
+          "needs": {
+            "shifts": 8
+          },
+          "clout_pay": 0.06
+        },
+        {
+          "title": "Lead Creator",
+          "pay": 14.5,
+          "dress": "biz",
+          "needs": {
+            "shifts": 16,
+            "career": 25
+          },
+          "clout_pay": 0.08
+        }
+      ]
+    }
+  },
+  "stops": [
+    {
+      "id": "econonest",
+      "name": "EconoNest Apartments",
+      "short": "EconoNest",
+      "kind": "home",
+      "sprite": "home",
+      "colors": [
+        "#b86f50",
+        "#e4a672"
+      ],
+      "flavor": "Cozy. The listing said cozy. Legally, that's all it had to say.",
+      "actions": [
+        {
+          "id": "rest",
+          "label": "Rest and recharge",
+          "turns": 2,
+          "money": 0,
+          "effects": {
+            "health": 8,
+            "happiness": 8
+          },
+          "result": "You took a nap so restorative you briefly forgot about rent."
+        },
+        {
+          "id": "scroll",
+          "label": "Doomscroll in bed",
+          "turns": 1,
+          "money": 0,
+          "effects": {
+            "happiness": 2,
+            "health": -1
+          },
+          "result": "You learned 40 facts and retained none of them."
+        }
+      ],
+      "rent": 300,
+      "home_bonus": 5
+    },
+    {
+      "id": "kwick_buy",
+      "name": "Kwick-Buy",
+      "short": "Kwick-Buy",
+      "sprite": "cart",
+      "colors": [
+        "#3e8948",
+        "#9fd36b"
+      ],
+      "flavor": "Open 24/7. The hot dogs have been rotating since 2019.",
+      "actions": [
+        {
+          "id": "groceries",
+          "label": "Buy a week of groceries",
+          "turns": 0,
+          "money": -25,
+          "effects": {
+            "health": 3
+          },
+          "feeds": true,
+          "result": "You bought vegetables. They will be fine for exactly three days.",
+          "short": "Groceries 1 wk",
+          "icon": "bag"
+        },
+        {
+          "id": "groceries_2",
+          "label": "Buy 2 weeks of groceries",
+          "turns": 0,
+          "money": -45,
+          "effects": {
+            "health": 3
+          },
+          "feeds": 2,
+          "result": "Two weeks of food. You will eat the snacks first. Everyone does.",
+          "short": "Groceries 2 wks",
+          "icon": "bag"
+        },
+        {
+          "id": "groceries_4",
+          "label": "Buy 4 weeks of groceries (bulk)",
+          "turns": 0,
+          "money": -85,
+          "effects": {
+            "health": 3
+          },
+          "feeds": 4,
+          "result": "A month of food, mostly in tubs. You are now a person who owns a tub of mayonnaise.",
+          "short": "Groceries 4 wks",
+          "icon": "bag"
+        },
+        {
+          "id": "paper",
+          "label": "Buy a newspaper",
+          "turns": 0,
+          "money": -2,
+          "effects": {},
+          "paper": true,
+          "result": "You read a real paper newspaper. The cashier looked at you like you were a time traveler.",
+          "short": "Newspaper",
+          "icon": "paper"
+        },
+        {
+          "id": "scratch",
+          "label": "Scratch-off ticket",
+          "turns": 0,
+          "money": -5,
+          "effects": {
+            "happiness": 1
+          },
+          "lottery": {
+            "chance": 0.07,
+            "prize": 60
+          },
+          "result": "Scratched. The results are being \"verified.\" Check back next week.",
+          "win_result": "Your scratch-off paid $60. You are now insufferable about it.",
+          "short": "Scratch-off",
+          "icon": "ticket"
+        }
+      ]
+    },
+    {
+      "id": "grease_bucket",
+      "name": "Grease Bucket",
+      "short": "Grease Bucket",
+      "sprite": "burger",
+      "colors": [
+        "#e43b44",
+        "#feae34"
+      ],
+      "flavor": "Now hiring. Always hiring. Please.",
+      "actions": [
+        {
+          "id": "eat",
+          "label": "Eat a Bucket Meal",
+          "turns": 0,
+          "money": -8,
+          "effects": {
+            "happiness": 3,
+            "health": -2
+          },
+          "feeds": true,
+          "result": "Delicious. Your arteries file a complaint.",
+          "short": "Bucket Meal",
+          "icon": "bucket"
+        },
+        {
+          "id": "shift",
+          "label": "Work",
+          "turns": 1,
+          "shift": "grease",
+          "effects": {
+            "career": 1,
+            "happiness": -1
+          },
+          "result": "Your manager calls you 'family.' Your pay does not."
+        },
+        {
+          "id": "promote",
+          "label": "Ask for a promotion",
+          "turns": 1,
+          "money": 0,
+          "promote": "grease",
+          "effects": {},
+          "result": "Promoted! You get a paper hat with a second stripe."
+        }
+      ]
+    },
+    {
+      "id": "thrifty_mart",
+      "name": "Thrifty Mart",
+      "short": "Thrifty Mart",
+      "sprite": "tag",
+      "colors": [
+        "#3978a8",
+        "#8fd3ff"
+      ],
+      "flavor": "Everything you need, and six things you'll find in a drawer next year.",
+      "actions": [
+        {
+          "id": "buy_comfy",
+          "label": "Buy fresh Athleisure",
+          "turns": 0,
+          "money": -30,
+          "outfit": "comfy",
+          "effects": {
+            "happiness": 1
+          },
+          "result": "New joggers. You will tell people you are going to the gym. You are not.",
+          "short": "Athleisure",
+          "icon": "hoodie"
+        },
+        {
+          "id": "treat",
+          "label": "Buy yourself a little treat",
+          "turns": 0,
+          "money": -20,
+          "effects": {
+            "happiness": 6
+          },
+          "result": "A scented candle called 'Financial Stability.' It smells like vanilla.",
+          "short": "Little treat",
+          "icon": "cupcake"
+        },
+        {
+          "id": "buy_biz",
+          "label": "Buy a Tech Bro outfit",
+          "turns": 0,
+          "money": -60,
+          "outfit": "biz",
+          "effects": {
+            "happiness": 2
+          },
+          "result": "Fleece vest acquired. You now feel an urge to say 'disrupt.'",
+          "short": "Tech Bro",
+          "icon": "vest"
+        },
+        {
+          "id": "shift",
+          "label": "Work",
+          "turns": 1,
+          "shift": "thrifty",
+          "effects": {
+            "career": 1,
+            "happiness": -1
+          },
+          "result": "You folded the same sweater 31 times. It is perfect now."
+        },
+        {
+          "id": "promote",
+          "label": "Ask for a promotion",
+          "turns": 1,
+          "money": 0,
+          "promote": "thrifty",
+          "effects": {},
+          "result": "Promoted! You now have a lanyard. With keys on it."
+        }
+      ]
+    },
+    {
+      "id": "rent_office",
+      "name": "Grimwell Property Management",
+      "short": "Rent Office",
+      "sprite": "key",
+      "colors": [
+        "#6a8f5a",
+        "#e8d9a8"
+      ],
+      "flavor": "Maintenance requests answered within 6 to 8 business years.",
+      "actions": []
+    },
+    {
+      "id": "employment",
+      "name": "Unemployment-to-Employment Center",
+      "short": "Job Center",
+      "sprite": "briefcase",
+      "colors": [
+        "#5a6988",
+        "#c0cbdc"
+      ],
+      "flavor": "Entry-level positions. Five years of experience preferred.",
+      "actions": [],
+      "sign": "Job Center"
+    },
+    {
+      "id": "university",
+      "name": "Totally Real University",
+      "short": "Totally Real U",
+      "sprite": "cap",
+      "colors": [
+        "#68386c",
+        "#b55088"
+      ],
+      "flavor": "Accredited by the Board of Accreditation Accreditors.",
+      "actions": [
+        {
+          "id": "library",
+          "label": "Study free at the library (no credit)",
+          "turns": 2,
+          "money": 0,
+          "effects": {
+            "education": 3
+          },
+          "result": "Quiet, free and warm. The library remains undefeated."
+        }
+      ],
+      "sign": "Totally Real U"
+    },
+    {
+      "id": "drop_zone",
+      "name": "Drop Zone Fulfillment",
+      "short": "Drop Zone",
+      "sprite": "box",
+      "colors": [
+        "#f77622",
+        "#fee761"
+      ],
+      "flavor": "Now hiring humans. The drones still get the window offices.",
+      "actions": [
+        {
+          "id": "shift",
+          "label": "Work",
+          "turns": 1,
+          "shift": "dropzone",
+          "effects": {
+            "career": 2,
+            "happiness": -1
+          },
+          "result": "You sorted 600 packages. One of them was your own order, still delayed."
+        },
+        {
+          "id": "promote",
+          "label": "Ask for a promotion",
+          "turns": 1,
+          "money": 0,
+          "promote": "dropzone",
+          "effects": {},
+          "result": "Congratulations! You now supervise the drones that will replace you."
+        },
+        {
+          "id": "return_pkg",
+          "label": "Return a package",
+          "turns": 1,
+          "money": 0,
+          "effects": {
+            "happiness": 2
+          },
+          "result": "You returned a lamp you never opened. You feel lighter. So does your apartment."
+        },
+        {
+          "id": "same_day",
+          "label": "Order same-day delivery",
+          "turns": 0,
+          "money": -25,
+          "effects": {
+            "happiness": 3
+          },
+          "result": "It arrived in 41 minutes. You forgot what you ordered by minute 12.",
+          "short": "Same-day",
+          "icon": "bag"
+        },
+        {
+          "id": "tour",
+          "label": "Take the warehouse tour",
+          "turns": 1,
+          "money": 0,
+          "effects": {
+            "education": 1,
+            "happiness": -1
+          },
+          "result": "You learned the robots have names. The workers do not."
+        }
+      ]
+    },
+    {
+      "id": "gym",
+      "name": "Buff Dude! Gym",
+      "short": "Buff Dude! Gym",
+      "sprite": "dumbbell",
+      "colors": [
+        "#262b44",
+        "#2ce8f5"
+      ],
+      "flavor": "No judgment. Except from the guy who grunts. He judges.",
+      "actions": [
+        {
+          "id": "workout",
+          "label": "Work out (day pass)",
+          "turns": 2,
+          "money": -10,
+          "effects": {
+            "health": 8,
+            "happiness": 2
+          },
+          "result": "You lifted things and put them back down. Society calls this growth.",
+          "short": "Day pass",
+          "icon": "dumbbell"
+        },
+        {
+          "id": "smoothie",
+          "label": "Protein smoothie",
+          "turns": 0,
+          "money": -12,
+          "effects": {
+            "health": 3,
+            "happiness": 1
+          },
+          "result": "It tastes like a vanilla-scented decision.",
+          "short": "Smoothie",
+          "icon": "smoothie"
+        }
+      ],
+      "sign": "Buff Dude"
+    },
+    {
+      "id": "bank",
+      "name": "Bank of Regrets",
+      "short": "Bank of Regrets",
+      "sprite": "bank",
+      "colors": [
+        "#3b5dc9",
+        "#a6c8ff"
+      ],
+      "flavor": "Past performance is not a guarantee of anything. Neither are we.",
+      "actions": [
+        {
+          "id": "deposit",
+          "label": "Deposit $100",
+          "turns": 0,
+          "money": -100,
+          "bank": "deposit",
+          "effects": {},
+          "result": "Deposited. It will earn 1% a week. The bank calls it 'growth.'"
+        },
+        {
+          "id": "withdraw",
+          "label": "Withdraw $100",
+          "turns": 0,
+          "money": 100,
+          "bank": "withdraw",
+          "effects": {},
+          "result": "Withdrawn. The teller looked personally hurt."
+        },
+        {
+          "id": "repay",
+          "label": "Make a loan payment",
+          "turns": 0,
+          "money": -50,
+          "bank": "repay",
+          "effects": {},
+          "result": "Payment made. The loan shrank. Slightly. Emotionally, a lot."
+        },
+        {
+          "id": "borrow",
+          "label": "Apply for a $200 loan",
+          "turns": 1,
+          "money": 200,
+          "bank": "borrow",
+          "effects": {},
+          "result": "Approved instantly. That should worry you."
+        }
+      ],
+      "sign": "Bank of Regrets"
+    },
+    {
+      "id": "luxe",
+      "name": "The Ivory Tower Lofts",
+      "short": "Ivory Lofts",
+      "kind": "home",
+      "sprite": "loft",
+      "colors": [
+        "#c9a227",
+        "#fff3c4"
+      ],
+      "flavor": "Floor-to-ceiling windows, so the neighbors can see you're doing well.",
+      "rent": 450,
+      "home_bonus": 10,
+      "actions": [
+        {
+          "id": "rest",
+          "label": "Rest and recharge",
+          "turns": 2,
+          "money": 0,
+          "effects": {
+            "health": 10,
+            "happiness": 10
+          },
+          "result": "You napped in a sunbeam on a couch that costs more than your car."
+        },
+        {
+          "id": "scroll",
+          "label": "Doomscroll in a designer chair",
+          "turns": 1,
+          "money": 0,
+          "effects": {
+            "happiness": 2,
+            "health": -1
+          },
+          "result": "The chair is ergonomic. The content is not."
+        }
+      ]
+    },
+    {
+      "id": "upsell",
+      "name": "Upsell Emporium",
+      "short": "Upsell Emporium",
+      "sprite": "tv",
+      "colors": [
+        "#7b1fa2",
+        "#ffd54f"
+      ],
+      "flavor": "Would you like the extended warranty? That wasn't a question.",
+      "actions": [],
+      "sign": "Upsell Emporium"
+    },
+    {
+      "id": "gig_depot",
+      "name": "Gig Economy Depot",
+      "short": "Gig Depot",
+      "sign": "Gig Depot",
+      "sprite": "gig",
+      "colors": [
+        "#2e7d6b",
+        "#9be8c8"
+      ],
+      "flavor": "Earn up to $40 an hour.* (*You will not.)",
+      "actions": [
+        {
+          "id": "shift",
+          "label": "Work",
+          "turns": 1,
+          "shift": "gig",
+          "effects": {
+            "career": 1,
+            "happiness": -1,
+            "health": -1
+          },
+          "result": "Six deliveries, four stairs, one dog. The app says you are a Hero."
+        },
+        {
+          "id": "promote",
+          "label": "Ask for a promotion",
+          "turns": 1,
+          "money": 0,
+          "promote": "gig",
+          "effects": {},
+          "result": "Promoted! The app gave you a badge. The badge has no salary."
+        },
+        {
+          "id": "gig_rate",
+          "label": "Read the drivers’ complaint board",
+          "turns": 1,
+          "money": 0,
+          "effects": {
+            "happiness": 1,
+            "influence": 1
+          },
+          "result": "One note just says \"the app knows.\" Chilling. Also, free donuts."
+        },
+        {
+          "id": "delivery",
+          "label": "Order food delivery",
+          "turns": 0,
+          "money": -18,
+          "effects": {
+            "happiness": 2,
+            "health": -1
+          },
+          "feeds": true,
+          "result": "$9 of food, $9 of fees. It arrived cold and apologetic.",
+          "short": "Delivery",
+          "icon": "bucket"
+        }
+      ]
+    },
+    {
+      "id": "haul_hall",
+      "name": "Haul Hall",
+      "short": "Haul Hall",
+      "sign": "Haul Hall",
+      "sprite": "haul",
+      "colors": [
+        "#c2185b",
+        "#ffd1e8"
+      ],
+      "flavor": "New drops every Tuesday. Old drops are dead to us.",
+      "actions": [
+        {
+          "id": "buy_power",
+          "label": "Buy a Quiet Luxury outfit",
+          "turns": 0,
+          "money": -150,
+          "outfit": "power",
+          "effects": {
+            "happiness": 3,
+            "influence": 2
+          },
+          "result": "It's beige. It has no logo. Somehow everyone can tell it was expensive.",
+          "short": "Quiet Luxury",
+          "icon": "sweater"
+        },
+        {
+          "id": "sneakers",
+          "label": "Buy statement sneakers",
+          "turns": 0,
+          "money": -45,
+          "effects": {
+            "influence": 3,
+            "happiness": 2
+          },
+          "result": "They are too clean to walk in. You will carry them.",
+          "short": "Sneakers",
+          "icon": "sneaker"
+        },
+        {
+          "id": "vintage",
+          "label": "Buy a vintage jacket",
+          "turns": 0,
+          "money": -25,
+          "effects": {
+            "influence": 2,
+            "happiness": 2
+          },
+          "result": "It smells like someone else's 1997. People ask where you got it.",
+          "short": "Vintage",
+          "icon": "jacket"
+        },
+        {
+          "id": "shift",
+          "label": "Work",
+          "turns": 1,
+          "shift": "haul",
+          "effects": {
+            "career": 1,
+            "influence": 1
+          },
+          "result": "You told 14 people 'it runs small.' It does not run small."
+        },
+        {
+          "id": "promote",
+          "label": "Ask for a promotion",
+          "turns": 1,
+          "money": 0,
+          "promote": "haul",
+          "effects": {},
+          "result": "Promoted! You may now say 'this season' without irony."
+        }
+      ]
+    },
+    {
+      "id": "influence_factory",
+      "name": "Influence Factory",
+      "short": "Influence Factory",
+      "sign": "Influence Factory",
+      "sprite": "studio",
+      "colors": [
+        "#6a1b9a",
+        "#ff8ad8"
+      ],
+      "flavor": "Ring lights, rented couches, and hope.",
+      "actions": [
+        {
+          "id": "post",
+          "label": "Post some content",
+          "turns": 1,
+          "money": 0,
+          "effects": {
+            "influence": 3,
+            "happiness": -1
+          },
+          "result": "Posted. You refreshed it 40 times. Your mom liked it."
+        },
+        {
+          "id": "go_live",
+          "label": "Go live",
+          "turns": 3,
+          "money": 0,
+          "effects": {
+            "influence": 6,
+            "happiness": 1,
+            "health": -1
+          },
+          "result": "Three hours live. Peak viewers: 11. One was a bot that said 'nice.'"
+        },
+        {
+          "id": "collab",
+          "label": "Collab with a creator",
+          "turns": 2,
+          "money": -20,
+          "effects": {
+            "influence": 5,
+            "relationships": 2
+          },
+          "result": "You split a smoothie and a ring light. Now you are 'besties' on camera."
+        },
+        {
+          "id": "shift",
+          "label": "Work",
+          "turns": 1,
+          "shift": "creator",
+          "effects": {
+            "influence": 1,
+            "career": 1
+          },
+          "result": "You filmed someone else's unboxing. Then you boxed it back up."
+        },
+        {
+          "id": "promote",
+          "label": "Ask for a promotion",
+          "turns": 1,
+          "money": 0,
+          "promote": "creator",
+          "effects": {},
+          "result": "Promoted! Your title now has 'Lead' in it, and still no benefits."
+        }
+      ]
+    },
+    {
+      "id": "love_exe",
+      "name": "Love.exe",
+      "short": "Love.exe",
+      "sign": "Love.exe",
+      "sprite": "heart",
+      "colors": [
+        "#d81b60",
+        "#ffc1d9"
+      ],
+      "flavor": "A cafe, a dating app, and a support group. Same booth.",
+      "actions": [
+        {
+          "id": "swipe",
+          "label": "Swipe for a while",
+          "turns": 1,
+          "money": 0,
+          "swipe": true,
+          "effects": {
+            "happiness": -1
+          },
+          "result": "You swiped until your thumb filed a complaint. No matches. Yet."
+        },
+        {
+          "id": "coffee_date",
+          "label": "Coffee date",
+          "turns": 2,
+          "money": -15,
+          "date": "cheap",
+          "effects": {
+            "relationships": 4,
+            "happiness": 3
+          },
+          "result": "They ordered a latte with five modifications."
+        },
+        {
+          "id": "walk_date",
+          "label": "Sunset walk",
+          "turns": 2,
+          "money": 0,
+          "date": "active",
+          "effects": {
+            "relationships": 4,
+            "happiness": 3
+          },
+          "result": "You both pretended to know the names of birds."
+        },
+        {
+          "id": "trivia_date",
+          "label": "Bar trivia night",
+          "turns": 2,
+          "money": -12,
+          "date": "brainy",
+          "effects": {
+            "relationships": 4,
+            "happiness": 3
+          },
+          "result": "You knew the capital of Australia. They noticed."
+        },
+        {
+          "id": "movie_night",
+          "label": "Movie night in",
+          "turns": 2,
+          "money": -8,
+          "date": "homebody",
+          "effects": {
+            "relationships": 4,
+            "happiness": 3
+          },
+          "result": "You watched the first six minutes of four movies."
+        },
+        {
+          "id": "dinner_date",
+          "label": "Fancy dinner",
+          "turns": 3,
+          "money": -60,
+          "date": "fancy",
+          "effects": {
+            "relationships": 6,
+            "happiness": 4
+          },
+          "result": "Small plates. Big bill. Real conversation, somehow."
+        },
+        {
+          "id": "dtr",
+          "label": "Ask to make it official",
+          "turns": 1,
+          "money": 0,
+          "dtr": true,
+          "effects": {
+            "relationships": 6,
+            "happiness": 6
+          },
+          "result": "You asked. They said yes."
+        },
+        {
+          "id": "breakup",
+          "label": "End things",
+          "turns": 1,
+          "money": 0,
+          "breakup": true,
+          "effects": {
+            "happiness": -6
+          },
+          "result": "It is over."
+        },
+        {
+          "id": "friends",
+          "label": "Hang out with friends",
+          "turns": 2,
+          "money": -10,
+          "effects": {
+            "relationships": 4,
+            "happiness": 4
+          },
+          "result": "Board game night. Someone flipped the board. Friendship survived."
+        }
+      ]
+    }
+  ],
+  "headlines": [
+    "Local Adult Discovers Budget; Immediately Buys $9 Coffee",
+    "Study Finds 100% of Rent Is Too Much",
+    "Drone Promoted Over Three Humans, Calls It 'Earned'",
+    "University Adds Course on Paying Off University",
+    "Gym Reports Record January, Mysterious February",
+    "Grease Bucket Unveils Salad; Salad Fried",
+    "Experts Agree: Weekends Are a Social Construct",
+    "Area Scratch-Off Winner Already Has Opinions on Yachts",
+    "Man Checks Stocks 40 Times a Day, Calls It 'Being Informed'",
+    "Bank of Regrets Unveils New Account With 0% Interest and 100% Vibes",
+    "Newspaper Sales Up 3%; Industry Calls It 'Historic Comeback'"
+  ],
+  "board": [
+    "econonest",
+    "rent_office",
+    "luxe",
+    "kwick_buy",
+    "thrifty_mart",
+    "employment",
+    "university",
+    "drop_zone",
+    "bank",
+    "gig_depot",
+    "grease_bucket",
+    "upsell",
+    "haul_hall",
+    "influence_factory",
+    "love_exe",
+    "gym"
+  ],
+  "_doc": "Prototype stops and actions. Schema: src/game/rules.ts (Content, Stop, Action, Job). turns = turns spent; money = dollars (+ earned, - spent); effects = 0-100 stat changes; board = 16 slots clockwise from top-left, 'lot:' = coming soon. Values tuned in production/prototype-scope.md playtests.",
+  "weekend_recaps": [
+    {
+      "text": "You spent Saturday \"fixing your sleep schedule\" by staying up until 4 a.m. watching tours of apartments you can't afford. Late-night tacos were involved.",
+      "money": -18,
+      "effects": {
+        "happiness": 2
+      }
+    },
+    {
+      "text": "A friend invited you to a \"casual brunch.\" It was bottomless. So, now, is the hole in your budget.",
+      "money": -42,
+      "effects": {
+        "happiness": 4
+      }
+    },
+    {
+      "text": "You went to the farmers market, bought one artisanal pickle, and posted about it twice.",
+      "money": -9,
+      "effects": {
+        "happiness": 2
+      }
+    },
+    {
+      "text": "You stayed in, which was free, right up until you added a 1 a.m. \"self-care\" haul to your cart.",
+      "money": -35,
+      "effects": {
+        "happiness": 3
+      }
+    },
+    {
+      "text": "The group chat planned a weekend trip. The trip didn't happen. The payment requests did.",
+      "money": -25,
+      "effects": {}
+    },
+    {
+      "text": "You did absolutely nothing all weekend, and honestly? Iconic.",
+      "money": 0,
+      "effects": {
+        "happiness": 3
+      }
+    },
+    {
+      "text": "Your phone screen cracked during a very ambitious selfie. The repair kiosk had a \"weekend rate.\"",
+      "money": -40,
+      "effects": {
+        "happiness": -2
+      }
+    },
+    {
+      "text": "You helped a friend move. You were paid in pizza and a vague sense of obligation.",
+      "money": 0,
+      "effects": {
+        "health": -2,
+        "happiness": 2
+      }
+    },
+    {
+      "text": "The concert ticket was $22. The \"convenience fee\" was $23. The concert was great, though.",
+      "money": -45,
+      "effects": {
+        "happiness": 5
+      }
+    },
+    {
+      "text": "You found $10 in an old jacket. Best weekend of your life.",
+      "money": 10,
+      "effects": {
+        "happiness": 3
+      }
+    },
+    {
+      "text": "You signed up for a free trial and forgot to cancel. It is no longer free.",
+      "money": -15,
+      "effects": {
+        "happiness": -1
+      }
+    },
+    {
+      "text": "You thrifted a vintage jacket that \"has a story.\" The story is mildew.",
+      "money": -12,
+      "effects": {
+        "happiness": 1
+      }
+    },
+    {
+      "text": "Rainy weekend. You sorted your apps into color-coded folders and called it productivity.",
+      "money": 0,
+      "effects": {
+        "happiness": 1
+      }
+    },
+    {
+      "text": "You went on a hike to \"touch grass.\" You touched grass. It was fine.",
+      "money": -6,
+      "effects": {
+        "health": 3,
+        "happiness": 2
+      }
+    },
+    {
+      "text": "You tried a viral dance trend in your kitchen and pulled something in your back. The video got 11 views. Four were you.",
+      "money": 0,
+      "effects": {
+        "health": -5
+      }
+    },
+    {
+      "text": "You joined a pickleball league \"for fun.\" It became your whole personality by Sunday. Your wrist hurts.",
+      "money": -20,
+      "effects": {
+        "health": -3,
+        "happiness": 5
+      }
+    },
+    {
+      "text": "A goose at the park chased you for a full block. You are fine. You are not fine.",
+      "money": 0,
+      "effects": {
+        "health": -2,
+        "happiness": -3
+      }
+    },
+    {
+      "text": "You meal-prepped for the week. Five identical containers of beige. Your body thanks you. Your soul files a complaint.",
+      "money": -22,
+      "effects": {
+        "health": 4,
+        "happiness": -1
+      }
+    },
+    {
+      "text": "You went to a cold plunge pop-up because a stranger online said it fixes everything. It fixed nothing, but you can't feel your toes.",
+      "money": -30,
+      "effects": {
+        "health": 2,
+        "happiness": -2
+      }
+    },
+    {
+      "text": "Your landlord texted \"quick question\" on Saturday and never followed up. You did not sleep.",
+      "money": 0,
+      "effects": {
+        "health": -3,
+        "happiness": -4
+      }
+    },
+    {
+      "text": "You adopted a houseplant named Gerald. Gerald is thriving. This is the most stable relationship in your life.",
+      "money": -15,
+      "effects": {
+        "happiness": 4
+      }
+    },
+    {
+      "text": "You went to a silent disco and danced so hard you sprained an ankle in complete silence.",
+      "money": -25,
+      "effects": {
+        "health": -6,
+        "happiness": 4
+      }
+    },
+    {
+      "text": "Your friend's \"small get-together\" was a multi-level marketing pitch for essential oils. You bought one to escape.",
+      "money": -28,
+      "effects": {
+        "happiness": -3
+      }
+    },
+    {
+      "text": "You slept 14 hours straight. Doctors call it \"rest.\" Your group chat calls it \"being dead.\"",
+      "money": 0,
+      "effects": {
+        "health": 6,
+        "happiness": 2
+      }
+    },
+    {
+      "text": "You tried to fix your own sink using a video tutorial. The sink is now a fountain. The plumber charged extra for \"emotional damage.\"",
+      "money": -50,
+      "effects": {
+        "happiness": -3
+      }
+    },
+    {
+      "text": "A food truck festival happened. You happened to it. Repeatedly.",
+      "money": -32,
+      "effects": {
+        "health": -3,
+        "happiness": 6
+      }
+    }
+  ],
+  "outfits": {
+    "comfy": {
+      "name": "Athleisure",
+      "detail": "leggings or joggers that have never seen a gym",
+      "rank": 0
+    },
+    "biz": {
+      "name": "Tech Bro",
+      "detail": "fleece vest, quarter-zip, a lanyard as an accessory",
+      "rank": 1
+    },
+    "power": {
+      "name": "Quiet Luxury",
+      "detail": "a plain beige sweater that costs more than your rent",
+      "rank": 2
+    },
+    "box": {
+      "name": "Shipping Box and Foam Clogs",
+      "detail": "a cardboard box with armholes and a pair of foam clogs. No employer will let you in.",
+      "rank": -1
+    }
+  },
+  "degrees": {
+    "cert": {
+      "name": "Certificate in Vibes Management",
+      "short": "Vibes Certificate",
+      "track": "Certificate Mill",
+      "classes": 3,
+      "cost": 25,
+      "turns": 2,
+      "education_per_class": 4,
+      "diploma_bonus": 6,
+      "requires": [],
+      "blurb": "Quick and cheap. Employers will nod politely at it."
+    },
+    "bootcamp": {
+      "name": "Online Bootcamp in Prompt Whispering",
+      "short": "Bootcamp",
+      "track": "Online Bootcamp",
+      "classes": 4,
+      "cost": 40,
+      "turns": 2,
+      "education_per_class": 5,
+      "diploma_bonus": 8,
+      "requires": [],
+      "distraction": 0.25,
+      "blurb": "Learn from home, where your phone also lives."
+    },
+    "assoc": {
+      "name": "Associate's in General Studies",
+      "short": "Associate's",
+      "track": "Community College",
+      "classes": 5,
+      "cost": 50,
+      "turns": 2,
+      "education_per_class": 4,
+      "diploma_bonus": 8,
+      "requires": [],
+      "blurb": "Solid, sensible and two years of parking passes."
+    },
+    "bach_biz": {
+      "name": "Bachelor's in Business Synergy",
+      "short": "Bachelor's (Business)",
+      "track": "Bachelor's",
+      "classes": 6,
+      "cost": 75,
+      "turns": 2,
+      "education_per_class": 5,
+      "diploma_bonus": 12,
+      "requires": [
+        "assoc"
+      ],
+      "blurb": "Learn to say 'circle back' with total confidence."
+    },
+    "bach_tech": {
+      "name": "Bachelor's in Applied Algorithms",
+      "short": "Bachelor's (Tech)",
+      "track": "Bachelor's",
+      "classes": 6,
+      "cost": 75,
+      "turns": 2,
+      "education_per_class": 5,
+      "diploma_bonus": 12,
+      "requires": [
+        "assoc",
+        "bootcamp"
+      ],
+      "blurb": "Teach computers to do things, then worry about it."
+    },
+    "mba": {
+      "name": "Master of Buzzword Administration",
+      "short": "MBA",
+      "track": "Master's",
+      "classes": 6,
+      "cost": 125,
+      "turns": 2,
+      "education_per_class": 6,
+      "diploma_bonus": 15,
+      "requires": [
+        "bach_biz",
+        "bach_tech"
+      ],
+      "loan": true,
+      "blurb": "Paid with a student loan, because of course it is."
+    }
+  },
+  "stocks": {
+    "DROP": {
+      "name": "Drop Zone Fulfillment",
+      "price": 12,
+      "volatility": 0.12,
+      "trend": 0.01,
+      "blurb": "Your employer, maybe. Moves with drone news."
+    },
+    "VIBE": {
+      "name": "Vibes Holdings Inc.",
+      "price": 8,
+      "volatility": 0.3,
+      "trend": 0,
+      "blurb": "Follows internet trends. Very swingy."
+    },
+    "DOOM": {
+      "name": "Doomscroll Media Corp",
+      "price": 6,
+      "volatility": 0.15,
+      "trend": 0,
+      "blurb": "Goes up when the news is bad."
+    },
+    "TOAST": {
+      "name": "Avocado Toast Index",
+      "price": 10,
+      "volatility": 0.1,
+      "trend": 0.01,
+      "blurb": "Up when food prices rise."
+    },
+    "SNORE": {
+      "name": "Sleepy Giant Blue-Chip Fund",
+      "price": 20,
+      "volatility": 0.02,
+      "trend": 0.02,
+      "blurb": "Slow and steady. The beige sweater of investing."
+    },
+    "HYPE": {
+      "name": "HypeCoin (a meme coin)",
+      "price": 4,
+      "volatility": 0.6,
+      "trend": 0,
+      "blurb": "Can double or crash in a week. Number go up. Usually."
+    }
+  },
+  "shares_per_trade": 5,
+  "market_events": [
+    {
+      "id": "crash",
+      "paper": "Economists Laugh Nervously When Asked About Next Week",
+      "news": "Brokers Seen Staring Out of Windows Downtown",
+      "moves": {
+        "DROP": -0.3,
+        "VIBE": -0.4,
+        "TOAST": -0.25,
+        "SNORE": -0.1,
+        "DOOM": 0.5
+      }
+    },
+    {
+      "id": "rally",
+      "paper": "Billionaire Posts Rocket Emoji, Refuses to Explain",
+      "news": "Rocket Emoji Posted. Financial District Goes Quiet, Then Loud",
+      "moves": {
+        "DROP": 0.25,
+        "VIBE": 0.35,
+        "TOAST": 0.2,
+        "SNORE": 0.05,
+        "DOOM": -0.25
+      }
+    },
+    {
+      "id": "drone_boom",
+      "paper": "Drop Zone Orders 10,000 More Propellers",
+      "news": "Drop Zone Calls Surprise Press Conference, Brings Snacks",
+      "moves": {
+        "DROP": 0.5
+      }
+    },
+    {
+      "id": "drone_recall",
+      "paper": "Residents Say Drones Keep Delivering Packages to the Wrong Neighbor's Roof",
+      "news": "Residents Report Packages 'Raining' Over Elm Street",
+      "moves": {
+        "DROP": -0.45,
+        "DOOM": 0.2
+      }
+    },
+    {
+      "id": "avocado",
+      "paper": "Avocado Farmers Report a 'Weird Feeling' About the Harvest",
+      "news": "Avocado Farmers Decline to Comment",
+      "moves": {
+        "TOAST": 0.6
+      },
+      "food_price": 1.5
+    },
+    {
+      "id": "food_sale",
+      "paper": "Kwick-Buy Manager Spotted Practicing Writing 'SALE' Signs",
+      "news": "Kwick-Buy Stockroom Door Will Not Close",
+      "moves": {
+        "TOAST": -0.2
+      },
+      "food_price": 0.6
+    },
+    {
+      "id": "viral",
+      "paper": "Influencer Teases 'Life-Changing Announcement' for Next Week",
+      "news": "Influencer Posts a Single Dot. Millions Respond",
+      "moves": {
+        "VIBE": 0.8
+      }
+    },
+    {
+      "id": "trend_dies",
+      "paper": "Teens Report Current Trend Is 'So Last Week'",
+      "news": "Teens Declare Something 'Cringe.' Details Unclear",
+      "moves": {
+        "VIBE": -0.6,
+        "DOOM": 0.1
+      }
+    },
+    {
+      "id": "bad_news",
+      "paper": "Doomsday Bunker Store Hiring Extra Staff",
+      "news": "'Everything Is Fine,' Says Official, Twice",
+      "moves": {
+        "DOOM": 0.5,
+        "VIBE": -0.1
+      }
+    },
+    {
+      "id": "inflation",
+      "paper": "Kwick-Buy Price Gun Spotted Working Overtime",
+      "news": "Local Man Pays for Coffee, Asks for a Moment",
+      "moves": {
+        "TOAST": 0.3,
+        "SNORE": -0.05
+      },
+      "price_level": 1.2
+    },
+    {
+      "id": "recession",
+      "paper": "Area Billionaire Quietly Sells His Third Yacht",
+      "news": "Economists Cancel Holiday Party, Cite 'Reasons'",
+      "moves": {
+        "DROP": -0.25,
+        "VIBE": -0.35,
+        "TOAST": -0.2,
+        "SNORE": -0.08,
+        "DOOM": 0.4
+      },
+      "price_level": 0.9,
+      "rent_dip": 0.7,
+      "rent_dip_weeks": 3
+    }
+  ],
+  "_events_doc": "Big news happens 1 to 3 times a game (events_per_game), on random weeks. The paper hints a week ahead. price_level changes every price for the rest of the game; food_price only for that week.",
+  "events_per_game": {
+    "min": 1,
+    "max": 3
+  },
+  "_items_doc": "Knickknacks from Thrifty Mart. Each shows up in your apartment and quietly lifts Happiness once.",
+  "items": {
+    "plant": {
+      "name": "A houseplant named Gerald",
+      "price": 15,
+      "happiness": 3,
+      "result": "Gerald is thriving. One of you is.",
+      "store": "thrifty_mart",
+      "short": "Gerald (plant)"
+    },
+    "lava": {
+      "name": "A lava lamp",
+      "price": 25,
+      "happiness": 3,
+      "result": "It's mesmerizing. You've lost 20 minutes already.",
+      "store": "thrifty_mart",
+      "short": "Lava lamp"
+    },
+    "neon": {
+      "name": "A neon sign that says 'Live Laugh Leverage'",
+      "price": 40,
+      "happiness": 4,
+      "result": "It hums. You hum back.",
+      "store": "thrifty_mart",
+      "short": "Neon sign"
+    },
+    "beanbag": {
+      "name": "A beanbag chair",
+      "price": 55,
+      "happiness": 4,
+      "result": "You'll never get out of it again. Worth it.",
+      "store": "thrifty_mart",
+      "short": "Beanbag"
+    },
+    "cat_clock": {
+      "name": "A cat clock with moving eyes",
+      "price": 20,
+      "happiness": 2,
+      "result": "It watches you. Approvingly, you hope.",
+      "store": "thrifty_mart",
+      "short": "Cat clock"
+    },
+    "rug": {
+      "name": "A rug that really ties the room together",
+      "price": 35,
+      "happiness": 3,
+      "result": "The room is now tied together.",
+      "store": "thrifty_mart",
+      "short": "Rug"
+    },
+    "vacuum": {
+      "name": "Sir Sweeps-a-Lot robot vacuum",
+      "price": 320,
+      "happiness": 2,
+      "turns": 2,
+      "result": "It cleans while you work. It also eats one sock a week as payment.",
+      "store": "upsell",
+      "short": "Robot vacuum"
+    },
+    "speaker": {
+      "name": "A smart speaker that \"helps\"",
+      "price": 140,
+      "happiness": 1,
+      "turns": 1,
+      "result": "It sets your timers and listens to everything. Mostly the timers part.",
+      "store": "upsell",
+      "short": "Smart speaker"
+    },
+    "air_fryer": {
+      "name": "Crisp-o-Matic air fryer",
+      "price": 90,
+      "happiness": 2,
+      "weekly": {
+        "health": 2
+      },
+      "result": "You air-fried a vegetable. It was basically a chip. Progress.",
+      "store": "upsell",
+      "short": "Air fryer"
+    },
+    "watch": {
+      "name": "Wrist Nag fitness watch",
+      "price": 160,
+      "happiness": 0,
+      "weekly": {
+        "health": 3,
+        "happiness": -1
+      },
+      "result": "It buzzes to remind you to stand. You are standing. It buzzes anyway.",
+      "store": "upsell",
+      "short": "Fitness watch"
+    },
+    "headphones": {
+      "name": "Noise-cancelling headphones",
+      "price": 180,
+      "happiness": 2,
+      "weekly": {
+        "happiness": 2
+      },
+      "result": "Sweet silence. You can no longer hear your problems.",
+      "store": "upsell",
+      "short": "Headphones"
+    },
+    "standing_desk": {
+      "name": "A standing desk",
+      "price": 250,
+      "happiness": 1,
+      "weekly": {
+        "health": 1,
+        "career": 1
+      },
+      "result": "You stood for eleven whole minutes. Then you sat on it.",
+      "store": "upsell",
+      "short": "Standing desk"
+    },
+    "fridge": {
+      "name": "A smart fridge that judges you",
+      "price": 650,
+      "happiness": 3,
+      "weekly": {
+        "health": 2,
+        "happiness": 1
+      },
+      "result": "It notices when you eat cheese at midnight. It says nothing. It doesn't have to.",
+      "store": "upsell",
+      "short": "Smart fridge"
+    },
+    "gaming_pc": {
+      "name": "A gaming PC with too many lights",
+      "price": 900,
+      "happiness": 10,
+      "weekly": {
+        "happiness": 3
+      },
+      "result": "It glows in 16 million colors. Your electric bill glows too.",
+      "store": "upsell",
+      "short": "Gaming PC"
+    },
+    "ring_light": {
+      "name": "A ring light",
+      "price": 60,
+      "happiness": 2,
+      "result": "Your face is now evenly lit for every video call you dread.",
+      "store": "upsell",
+      "short": "Ring light",
+      "weekly": {
+        "influence": 1
+      }
+    },
+    "fold_phone": {
+      "name": "A phone that folds in half",
+      "price": 700,
+      "happiness": 8,
+      "result": "It folds! So did your savings.",
+      "store": "upsell",
+      "short": "Folding phone",
+      "weekly": {
+        "influence": 2
+      }
+    }
+  },
+  "max_bonus_turns": 2,
+  "bank": {
+    "_doc": "Bank of Regrets. Savings earn a little each week; the loan grows a lot. Both count in net worth.",
+    "step": 100,
+    "loan_step": 200,
+    "loan_max": 600,
+    "repay_step": 50,
+    "savings_rate": 0.01,
+    "loan_rate": 0.05
+  },
+  "_surprise_doc": "A surprise bill can land at the start of a week (surprise_chance). Health under low_health_threshold makes a medical one more likely.",
+  "surprise_chance": 0.12,
+  "surprise_bills": [
+    {
+      "title": "TELEHEALTH BILL",
+      "from": "Dr. Dollar's Video Visits",
+      "text": "You had a 4-minute video call about a weird cough. The doctor's camera was off the whole time.",
+      "amount": 95,
+      "medical": true
+    },
+    {
+      "title": "URGENT CARE BILL",
+      "from": "Kind-Of-Urgent Care",
+      "text": "You walked in with a sprained wrist. You walked out with a sprained wrist and a bill.",
+      "amount": 140,
+      "medical": true
+    },
+    {
+      "title": "AMBULANCE BILL",
+      "from": "Speedy Wellness Transport",
+      "text": "You fainted at the gym. The ambulance ride was three blocks. It was billed by the vibe.",
+      "amount": 210,
+      "medical": true
+    },
+    {
+      "title": "REPAIR BILL",
+      "from": "Cracked Screen Clinic",
+      "text": "Your phone fell face-down on the sidewalk. It knew what it did.",
+      "amount": 80,
+      "medical": false
+    },
+    {
+      "title": "CHARGING FINE",
+      "from": "City Parking Authority",
+      "text": "You left your car at the charger 6 minutes after it was full. The fine was faster than the charge.",
+      "amount": 45,
+      "medical": false
+    },
+    {
+      "title": "SUBSCRIPTION RENEWAL",
+      "from": "An app you forgot you had",
+      "text": "You subscribed to a meditation app in March. You have meditated zero times. It renewed annually.",
+      "amount": 60,
+      "medical": false
+    }
+  ],
+  "rival": {
+    "_doc": "Tracy's AI rival (picked 2026-12-09). Races you toward your own slider goals.",
+    "name": "Ryder Di",
+    "tagline": "Hustle-podcast guy. Will ride or die for the grind, mostly ride.",
+    "sore_loser": "\"Honestly? The algorithm was rigged. I'm taking this to my 400 podcast listeners.\"",
+    "smug_winner": "\"GG. Not to brag, but I did it on a 4-hour workweek and a cold plunge.\"",
+    "week_lines": [
+      "Ryder Di woke up at 4 AM, journaled about waking up at 4 AM, then took a nap.",
+      "Ryder Di sold a course about selling courses.",
+      "Ryder Di networked at a networking event about networking.",
+      "Ryder Di bought a standing desk and now stands near it.",
+      "Ryder Di called his landlord 'bro' and got a week's grace. Somehow.",
+      "Ryder Di finished an audiobook at 3x speed and understood about a third of it.",
+      "Ryder Di posted a sunrise photo with the caption 'While you were sleeping.'",
+      "Ryder Di tried a cold plunge. Ryder Di did not like the cold plunge.",
+      "Ryder Di got promoted to Senior Vibes Associate. There is no raise.",
+      "Ryder Di invested in a friend's startup. It pivoted to the metaverse."
+    ]
+  },
+  "theft_chance": 0.07,
+  "thefts": [
+    {
+      "title": "PORCH PIRATE",
+      "text": "Someone took a package off your step. It was the envelope with your cash in it. Why was cash in a package? Great question.",
+      "pct": 0.25
+    },
+    {
+      "title": "PHONE SCAM",
+      "text": "A very polite voice said your car's extended warranty was expiring. You don't even own the car outright.",
+      "pct": 0.3
+    },
+    {
+      "title": "GIFT CARD SCAM",
+      "text": "Your 'boss' texted asking for gift cards, urgently. Your boss has never texted you.",
+      "pct": 0.2
+    },
+    {
+      "title": "PICKPOCKET",
+      "text": "Somewhere between Kwick-Buy and home, your wallet got lighter. Your pocket now has a lot of space.",
+      "pct": 0.2
+    }
+  ],
+  "hiring": {
+    "entry_chance": 0.8,
+    "other_chance": 0.55
+  },
+  "_clerks_doc": "One little character behind each counter. lines: said when you walk in (one at random). hire: said on the full-screen hire card at that employer. Looks are walker palette overrides.",
+  "clerks": {
+    "econonest": {
+      "name": "Gus, the super",
+      "look": {
+        "skin": "#c68642",
+        "hair": "#9e9e9e",
+        "top": "#5d7b8a",
+        "topDark": "#455f6b",
+        "legs": "#4e4e4e",
+        "legsDark": "#333333"
+      },
+      "lines": [
+        "The radiator knocks twice for yes.",
+        "Hot water is a state of mind.",
+        "Rent is due when I say \"rent.\" I just said it.",
+        "That stain was there before you. Probably."
+      ],
+      "portrait": {
+        "id": "clerk_econonest",
+        "name": "Gus, the super",
+        "tagline": "",
+        "accent": "#ffffff",
+        "hair": "bald",
+        "glasses": "none",
+        "outfit": "top",
+        "skin": "#c68642",
+        "hairColor": "#9e9e9e",
+        "top": "#5d7b8a"
+      }
+    },
+    "kwick_buy": {
+      "name": "Dee at the register",
+      "look": {
+        "skin": "#8d5524",
+        "hair": "#1b1b1b",
+        "top": "#e53935",
+        "topDark": "#b71c1c"
+      },
+      "lines": [
+        "Roller dogs are fresh. Fresh-ish. Fresh this week.",
+        "You want a bag for that? Bags are a dollar now.",
+        "Feeling lucky? The scratchers aren't.",
+        "Paper's right there. News is free if you read fast."
+      ],
+      "portrait": {
+        "id": "clerk_kwick_buy",
+        "name": "Dee at the register",
+        "tagline": "",
+        "accent": "#ffffff",
+        "hair": "bun",
+        "glasses": "none",
+        "outfit": "top",
+        "skin": "#8d5524",
+        "hairColor": "#1b1b1b",
+        "top": "#e53935"
+      }
+    },
+    "grease_bucket": {
+      "name": "Manager Brent",
+      "look": {
+        "skin": "#f1c27d",
+        "hair": "#6d4c41",
+        "top": "#fdd835",
+        "topDark": "#c6a700",
+        "legs": "#212121",
+        "legsDark": "#000000"
+      },
+      "lines": [
+        "Smile! It's in the handbook.",
+        "We're a family here. A tired, greasy family.",
+        "Fryer's been on since 1998. Respect it.",
+        "Combo number three. It's always combo number three."
+      ],
+      "hire": [
+        "Welcome to the family. Your hairnet is in the mail.",
+        "You start Monday. Wear shoes you hate."
+      ],
+      "portrait": {
+        "id": "clerk_grease_bucket",
+        "name": "Manager Brent",
+        "tagline": "",
+        "accent": "#ffffff",
+        "hair": "short",
+        "glasses": "none",
+        "outfit": "top",
+        "skin": "#f1c27d",
+        "hairColor": "#6d4c41",
+        "top": "#fdd835"
+      }
+    },
+    "thrifty_mart": {
+      "name": "Pam in Returns",
+      "look": {
+        "skin": "#e0ac69",
+        "hair": "#b5651d",
+        "top": "#1e88e5",
+        "topDark": "#1565c0"
+      },
+      "lines": [
+        "Everything is on sale. Nothing is cheaper.",
+        "Receipt? No receipt? Then it never happened.",
+        "Aisle nine has a mystery smell. Avoid aisle nine.",
+        "Rewards card? It rewards us, mostly."
+      ],
+      "hire": [
+        "Here's your vest. Its previous owner is fine. Probably.",
+        "Congrats! Folding starts now and never ends."
+      ],
+      "portrait": {
+        "id": "clerk_thrifty_mart",
+        "name": "Pam in Returns",
+        "tagline": "",
+        "accent": "#ffffff",
+        "hair": "long",
+        "glasses": "thin",
+        "outfit": "top",
+        "skin": "#e0ac69",
+        "hairColor": "#b5651d",
+        "top": "#1e88e5"
+      }
+    },
+    "rent_office": {
+      "name": "Mr. Grimwell",
+      "look": {
+        "skin": "#ffe0bd",
+        "hair": "#eeeeee",
+        "top": "#37474f",
+        "topDark": "#263238",
+        "legs": "#263238",
+        "legsDark": "#1c262b"
+      },
+      "lines": [
+        "I don't raise rent. The market does. I just help.",
+        "Your lease is very clear. Clear to me.",
+        "Late fees build character.",
+        "Have you considered earning more?"
+      ],
+      "portrait": {
+        "id": "clerk_rent_office",
+        "name": "Mr. Grimwell",
+        "tagline": "",
+        "accent": "#ffffff",
+        "hair": "bald",
+        "glasses": "thin",
+        "outfit": "blazer",
+        "skin": "#ffe0bd",
+        "hairColor": "#eeeeee",
+        "top": "#37474f"
+      }
+    },
+    "employment": {
+      "name": "Counselor Joy",
+      "look": {
+        "skin": "#c68642",
+        "hair": "#3e2723",
+        "top": "#8e24aa",
+        "topDark": "#6a1b9a"
+      },
+      "lines": [
+        "Have you tried having more experience?",
+        "Entry level: three years required. Totally normal.",
+        "Your resume is very... a resume.",
+        "Every job is a stepping stone. Some stones are wet."
+      ],
+      "portrait": {
+        "id": "clerk_employment",
+        "name": "Counselor Joy",
+        "tagline": "",
+        "accent": "#ffffff",
+        "hair": "bun",
+        "glasses": "thin",
+        "outfit": "top",
+        "skin": "#c68642",
+        "hairColor": "#3e2723",
+        "top": "#8e24aa"
+      }
+    },
+    "university": {
+      "name": "Professor Ashby",
+      "look": {
+        "skin": "#f1c27d",
+        "hair": "#bdbdbd",
+        "top": "#6d4c41",
+        "topDark": "#4e342e",
+        "legs": "#5d4037",
+        "legsDark": "#3e2723"
+      },
+      "lines": [
+        "Knowledge is priceless. Tuition is not.",
+        "Fully accredited by us.",
+        "Office hours are whenever I'm not here.",
+        "The syllabus answers that. Nobody reads the syllabus."
+      ],
+      "portrait": {
+        "id": "clerk_university",
+        "name": "Professor Ashby",
+        "tagline": "",
+        "accent": "#ffffff",
+        "hair": "short",
+        "glasses": "thin",
+        "outfit": "blazer",
+        "skin": "#f1c27d",
+        "hairColor": "#bdbdbd",
+        "top": "#6d4c41"
+      }
+    },
+    "drop_zone": {
+      "name": "Shift Bot 9000",
+      "look": {
+        "skin": "#b0bec5",
+        "hair": "#607d8b",
+        "top": "#fb8c00",
+        "topDark": "#ef6c00",
+        "legs": "#455a64",
+        "legsDark": "#37474f"
+      },
+      "lines": [
+        "Bathroom break approved. Timer started.",
+        "You are 94% as fast as yesterday. Noted.",
+        "Smile for the camera. All the cameras.",
+        "Productivity is fun. That is not a question."
+      ],
+      "hire": [
+        "Badge issued. Wellness scan scheduled. Welcome, unit.",
+        "Hired. Your locker is a cubby. Your cubby is a dream."
+      ],
+      "portrait": {
+        "id": "clerk_drop_zone",
+        "name": "Shift Bot 9000",
+        "tagline": "",
+        "accent": "#ffffff",
+        "hair": "bald",
+        "glasses": "tint",
+        "outfit": "top",
+        "skin": "#b0bec5",
+        "hairColor": "#607d8b",
+        "top": "#fb8c00"
+      }
+    },
+    "gym": {
+      "name": "Coach Tank",
+      "look": {
+        "skin": "#a1665e",
+        "hair": "#212121",
+        "top": "#e53935",
+        "topDark": "#c62828",
+        "legs": "#212121",
+        "legsDark": "#111111"
+      },
+      "lines": [
+        "Pain is just weakness asking for a refund.",
+        "Do you even lift? Groceries count.",
+        "Hydrate. Then hydrate about hydrating.",
+        "Membership cancels in person, by fax, at midnight."
+      ],
+      "portrait": {
+        "id": "clerk_gym",
+        "name": "Coach Tank",
+        "tagline": "",
+        "accent": "#ffffff",
+        "hair": "spiky",
+        "glasses": "none",
+        "outfit": "tank",
+        "skin": "#a1665e",
+        "hairColor": "#212121",
+        "top": "#e53935"
+      }
+    },
+    "bank": {
+      "name": "Teller Lynn",
+      "look": {
+        "skin": "#ffdbac",
+        "hair": "#212121",
+        "top": "#2e7d32",
+        "topDark": "#1b5e20"
+      },
+      "lines": [
+        "Your money is safe. Your feelings, less so.",
+        "Interest rates are interesting. To us.",
+        "Overdraft? That's a premium feature.",
+        "Would you like a lollipop? They're $2."
+      ],
+      "portrait": {
+        "id": "clerk_bank",
+        "name": "Teller Lynn",
+        "tagline": "",
+        "accent": "#ffffff",
+        "hair": "ponytail",
+        "glasses": "none",
+        "outfit": "blazer",
+        "skin": "#ffdbac",
+        "hairColor": "#212121",
+        "top": "#2e7d32"
+      }
+    },
+    "luxe": {
+      "name": "Concierge Pierre",
+      "look": {
+        "skin": "#f1c27d",
+        "hair": "#3e2723",
+        "top": "#212121",
+        "topDark": "#000000",
+        "legs": "#212121",
+        "legsDark": "#000000"
+      },
+      "lines": [
+        "The lobby has a waterfall. Inside. For reasons.",
+        "Our elevator plays jazz. Ironically.",
+        "Residents only. Are you... a resident?",
+        "The rooftop is for vibes, not sitting."
+      ],
+      "portrait": {
+        "id": "clerk_luxe",
+        "name": "Concierge Pierre",
+        "tagline": "",
+        "accent": "#ffffff",
+        "hair": "pomp",
+        "glasses": "none",
+        "outfit": "blazer",
+        "skin": "#f1c27d",
+        "hairColor": "#3e2723",
+        "top": "#212121"
+      }
+    },
+    "upsell": {
+      "name": "Kyle, Product Genius",
+      "look": {
+        "skin": "#ffe0bd",
+        "hair": "#ff7043",
+        "top": "#00acc1",
+        "topDark": "#00838f"
+      },
+      "lines": [
+        "That one's fine, but this one has a light on it.",
+        "Extended warranty? It extends my commission.",
+        "This model is basically last year's, but newer.",
+        "Financing available. Regret also available."
+      ],
+      "portrait": {
+        "id": "clerk_upsell",
+        "name": "Kyle, Product Genius",
+        "tagline": "",
+        "accent": "#ffffff",
+        "hair": "spiky",
+        "glasses": "tint",
+        "outfit": "top",
+        "skin": "#ffe0bd",
+        "hairColor": "#ff7043",
+        "top": "#00acc1"
+      }
+    },
+    "gig_depot": {
+      "name": "Dispatch Dana",
+      "lines": [
+        "Your next order is 0.2 miles away. Uphill. Both ways.",
+        "Tips are optional. So is hope.",
+        "You are a valued partner. Partners don't get dental.",
+        "Surge pricing! For them, not you."
+      ],
+      "hire": [
+        "You're on the platform. Please accept every order forever.",
+        "Welcome, partner. Your car is now a business expense."
+      ],
+      "portrait": {
+        "id": "clerk_gig",
+        "name": "Dispatch Dana",
+        "tagline": "",
+        "accent": "#ffffff",
+        "hair": "ponytail",
+        "glasses": "none",
+        "outfit": "top",
+        "skin": "#c68642",
+        "hairColor": "#2b1b17",
+        "top": "#2e7d6b"
+      }
+    },
+    "haul_hall": {
+      "name": "Jade, Style Lead",
+      "lines": [
+        "That's so last week. Literally last Tuesday.",
+        "Beige is a personality now.",
+        "We don't do sizes. We do vibes.",
+        "Tag us. Tag us. Please tag us."
+      ],
+      "hire": [
+        "Welcome to the team! Your employee discount is 5%. Use it on everything.",
+        "You're hired. Your first task: look effortless."
+      ],
+      "portrait": {
+        "id": "clerk_haul",
+        "name": "Jade, Style Lead",
+        "tagline": "",
+        "accent": "#ffffff",
+        "hair": "long",
+        "glasses": "none",
+        "outfit": "top",
+        "skin": "#f1c27d",
+        "hairColor": "#1b1b1b",
+        "top": "#c2185b"
+      }
+    },
+    "influence_factory": {
+      "name": "Brayden, Creator-in-Chief",
+      "lines": [
+        "Content is king. Engagement is the king's weird cousin.",
+        "Smash that like button. Gently. It's a rental.",
+        "We're not a cult. We're a collective.",
+        "Your face has potential. The lighting does not."
+      ],
+      "hire": [
+        "Welcome to the Factory. You're content now.",
+        "You're in! Say 'let's go' at the start of every video."
+      ],
+      "portrait": {
+        "id": "clerk_factory",
+        "name": "Brayden, Creator-in-Chief",
+        "tagline": "",
+        "accent": "#ffffff",
+        "hair": "pomp",
+        "glasses": "neon",
+        "outfit": "top",
+        "skin": "#ffe0bd",
+        "hairColor": "#f2dc7a",
+        "top": "#6a1b9a"
+      }
+    },
+    "love_exe": {
+      "name": "Rosa, Matchmaker",
+      "lines": [
+        "Your profile says 'loves travel.' So does everyone's, sweetie.",
+        "Read their bio. Then read it again. It tells you what they like.",
+        "Love is free. Dinner is not.",
+        "Have you tried being slightly less online?",
+        "Skip a week and they cool off. Skip two and you are a story they tell."
+      ],
+      "portrait": {
+        "id": "clerk_love",
+        "name": "Rosa, Matchmaker",
+        "tagline": "",
+        "accent": "#ffffff",
+        "hair": "curly",
+        "glasses": "none",
+        "hoops": true,
+        "outfit": "top",
+        "skin": "#a0663f",
+        "hairColor": "#2a1410",
+        "top": "#d81b60"
+      }
+    }
+  },
+  "_shop_doc": "Buying something (food, clothes, tickets, smoothies, gadgets) takes no time. Driving, work, school and activities like a workout still spend turns.",
+  "_characters_doc": "Playable characters picked on the setup screen. Each has a perk: a starting trade-off (money, savings, loans, experience, diplomas, stat shifts).",
+  "characters": [
+    {
+      "id": "nomad",
+      "name": "Skye",
+      "tagline": "Works from anywhere. Mostly cafes with outlets.",
+      "hair": "ponytail",
+      "glasses": "thin",
+      "outfit": "tank",
+      "skin": "#f1c6a0",
+      "hairColor": "#8a5a3b",
+      "top": "#f7a239",
+      "accent": "#2ce8f5",
+      "walker": {
+        "skin": "#f1c6a0",
+        "hair": "#8a5a3b",
+        "top": "#f7a239",
+        "topDark": "#c97d1e",
+        "legs": "#2f5fa8",
+        "legsDark": "#23477e",
+        "shoe": "#ffffff"
+      },
+      "perk": {
+        "text": "+$150 from freelance gigs. Always somewhere else, so friends drifted (Love down).",
+        "money": 150,
+        "stats": {
+          "relationships": -15,
+          "happiness": 5
+        }
+      }
+    },
+    {
+      "id": "nurse",
+      "name": "Dex",
+      "tagline": "Has seen things. Drinks coffee at 4 AM like it is noon.",
+      "hair": "spiky",
+      "glasses": "none",
+      "outfit": "scrubs",
+      "skin": "#f0c8a0",
+      "hairColor": "#f2dc7a",
+      "top": "#21bfae",
+      "accent": "#ffffff",
+      "walker": {
+        "skin": "#f0c8a0",
+        "hair": "#f2dc7a",
+        "top": "#21bfae",
+        "topDark": "#168f82",
+        "legs": "#21bfae",
+        "legsDark": "#168f82",
+        "shoe": "#ffffff"
+      },
+      "perk": {
+        "text": "Starts with a Certificate and 6 shifts of experience. Running on fumes (Happiness down).",
+        "diplomas": [
+          "cert"
+        ],
+        "experience": 6,
+        "stats": {
+          "education": 10,
+          "health": 5,
+          "happiness": -12
+        }
+      }
+    },
+    {
+      "id": "influencer",
+      "name": "Bianca",
+      "tagline": "Living for the content. The content is rent.",
+      "hair": "long",
+      "glasses": "neon",
+      "outfit": "top",
+      "skin": "#f6d0b5",
+      "hairColor": "#c8955a",
+      "top": "#d81b8a",
+      "accent": "#ff3db8",
+      "walker": {
+        "skin": "#f6d0b5",
+        "hair": "#c8955a",
+        "top": "#d81b8a",
+        "topDark": "#9c1263",
+        "legs": "#f2f2f2",
+        "legsDark": "#c9c9d6",
+        "shoe": "#ff3db8"
+      },
+      "perk": {
+        "text": "Starts with a real following (Clout up). Spent the rent money on a ring light ($100 less).",
+        "money": -100,
+        "stats": {
+          "influence": 25,
+          "happiness": 5
+        }
+      }
+    },
+    {
+      "id": "pilot",
+      "name": "Dave",
+      "tagline": "Flies 500 miles an hour. Still late on rent.",
+      "hair": "short",
+      "glasses": "none",
+      "outfit": "pilot",
+      "skin": "#e8b896",
+      "hairColor": "#20202e",
+      "top": "#1d2a5c",
+      "accent": "#ffd166",
+      "walker": {
+        "skin": "#e8b896",
+        "hair": "#20202e",
+        "top": "#1d2a5c",
+        "topDark": "#141d42",
+        "legs": "#1d2a5c",
+        "legsDark": "#141d42",
+        "shoe": "#111111"
+      },
+      "mustache": true,
+      "hat": "pilot",
+      "perk": {
+        "text": "$300 in savings and 8 shifts of experience. Still owes $600 on flight school.",
+        "savings": 300,
+        "experience": 8,
+        "bankLoan": 600
+      }
+    },
+    {
+      "id": "barista",
+      "name": "Marisol",
+      "tagline": "Makes a perfect oat latte. Writes poems about it.",
+      "hair": "bun",
+      "glasses": "none",
+      "outfit": "top",
+      "skin": "#c68642",
+      "hairColor": "#2b1b17",
+      "top": "#8d5a3b",
+      "accent": "#ffd166",
+      "walker": {
+        "skin": "#c68642",
+        "hair": "#2b1b17",
+        "top": "#8d5a3b",
+        "topDark": "#6b4229",
+        "legs": "#33334d",
+        "legsDark": "#22223a",
+        "shoe": "#ffffff"
+      },
+      "perk": {
+        "text": "Everybody loves her (Love and Happiness up). Broke: starts with $75 less.",
+        "money": -75,
+        "stats": {
+          "relationships": 15,
+          "happiness": 10
+        }
+      }
+    },
+    {
+      "id": "grad",
+      "name": "Theo",
+      "tagline": "Fresh Associate's degree. Fresh student loan.",
+      "hair": "short",
+      "glasses": "thin",
+      "outfit": "top",
+      "skin": "#f1c6a0",
+      "hairColor": "#6d4c41",
+      "top": "#2e7d32",
+      "accent": "#ffffff",
+      "walker": {
+        "skin": "#f1c6a0",
+        "hair": "#6d4c41",
+        "top": "#2e7d32",
+        "topDark": "#1b5e20",
+        "legs": "#3f5a7a",
+        "legsDark": "#2c3f57",
+        "shoe": "#ffffff"
+      },
+      "perk": {
+        "text": "Starts with an Associate's degree. Owes $800 in student loans.",
+        "diplomas": [
+          "assoc"
+        ],
+        "bankLoan": 800,
+        "stats": {
+          "education": 20
+        }
+      }
+    }
+  ],
+  "_dating_doc": "Love.exe dating: swipe to match (match_chance). Each date adds date_spark, plus like_bonus when the match likes that kind (their bio hints, never says). Spark at dating_at makes it \"a thing\"; at committed_at you can ask to make it official. A week with no date loses weekly_fade spark (half when committed); at 0 they ghost you. Swiping while taken costs swipe_while_taken spark. Dating and committed lift Happiness and Relationships weekly.",
+  "dating": {
+    "match_chance": 0.6,
+    "start_spark": 10,
+    "date_spark": 8,
+    "like_bonus": 8,
+    "dating_at": 30,
+    "committed_at": 60,
+    "weekly_fade": 10,
+    "swipe_while_taken": 10,
+    "weekly_happiness": {
+      "dating": 2,
+      "committed": 4
+    }
+  },
+  "matches": [
+    {
+      "id": "jordan",
+      "name": "Jordan",
+      "age": 31,
+      "likes": [
+        "fancy",
+        "brainy"
+      ],
+      "bio": "Looking for someone to split appetizers and a 401(k) with.",
+      "yes": "Jordan said yes, then sent a shared calendar invite titled \"Us.\"",
+      "ghost": "Jordan \"got really busy with Q3.\"",
+      "portrait": {
+        "id": "jordan",
+        "name": "Jordan",
+        "tagline": "",
+        "hair": "short",
+        "glasses": "thin",
+        "outfit": "blazer",
+        "skin": "#c68642",
+        "hairColor": "#1b1b1b",
+        "top": "#2b3a67",
+        "accent": "#ffd166"
+      }
+    },
+    {
+      "id": "kai",
+      "name": "Kai",
+      "age": 27,
+      "likes": [
+        "active",
+        "cheap"
+      ],
+      "bio": "Sunrise hikes, cold plunges, and I will tell you about both.",
+      "yes": "Kai said yes mid-plank. It counted.",
+      "ghost": "Kai moved to a van. The van has no signal.",
+      "portrait": {
+        "id": "kai",
+        "name": "Kai",
+        "tagline": "",
+        "hair": "spiky",
+        "glasses": "none",
+        "outfit": "tank",
+        "skin": "#f1c6a0",
+        "hairColor": "#e0a96d",
+        "top": "#2ce8f5",
+        "accent": "#ff5fa2"
+      }
+    },
+    {
+      "id": "noor",
+      "name": "Noor",
+      "age": 29,
+      "likes": [
+        "homebody",
+        "cheap"
+      ],
+      "bio": "My ideal Friday is a blanket, a snack, and nowhere to be.",
+      "yes": "Noor said yes and gave you a drawer. A whole drawer.",
+      "ghost": "Noor muted the chat. Then the app. Then the concept of you.",
+      "portrait": {
+        "id": "noor",
+        "name": "Noor",
+        "tagline": "",
+        "hair": "long",
+        "glasses": "none",
+        "outfit": "top",
+        "skin": "#8d5524",
+        "hairColor": "#2a1a12",
+        "top": "#9b5de5",
+        "accent": "#f15bb5"
+      }
+    },
+    {
+      "id": "remy",
+      "name": "Remy",
+      "age": 33,
+      "likes": [
+        "brainy",
+        "homebody"
+      ],
+      "bio": "Fluent in three languages and one very niche podcast.",
+      "yes": "Remy said yes and immediately recommended a podcast about it.",
+      "ghost": "Remy left you on read in three languages.",
+      "portrait": {
+        "id": "remy",
+        "name": "Remy",
+        "tagline": "",
+        "hair": "pomp",
+        "glasses": "neon",
+        "outfit": "top",
+        "skin": "#e0ac69",
+        "hairColor": "#5a3825",
+        "top": "#00bbf9",
+        "accent": "#fee440"
+      }
+    },
+    {
+      "id": "lola",
+      "name": "Lola",
+      "age": 26,
+      "likes": [
+        "fancy",
+        "active"
+      ],
+      "bio": "If you don't like brunch, swipe left and also explain yourself.",
+      "yes": "Lola said yes and posted it before you finished the sentence.",
+      "ghost": "Lola unfollowed you. You found out from a mutual.",
+      "portrait": {
+        "id": "lola",
+        "name": "Lola",
+        "tagline": "",
+        "hair": "ponytail",
+        "glasses": "tint",
+        "outfit": "top",
+        "skin": "#f1c6a0",
+        "hairColor": "#d81b60",
+        "top": "#ff8c42",
+        "accent": "#2ce8f5"
+      }
+    },
+    {
+      "id": "marcus",
+      "name": "Marcus",
+      "age": 30,
+      "likes": [
+        "homebody",
+        "fancy"
+      ],
+      "bio": "Will cook for you. Will also critique your knife skills.",
+      "yes": "Marcus said yes and made a celebratory risotto. It needed salt. He knew.",
+      "ghost": "Marcus went quiet. Rumor says he opened a supper club.",
+      "portrait": {
+        "id": "marcus",
+        "name": "Marcus",
+        "tagline": "",
+        "hair": "bald",
+        "glasses": "none",
+        "outfit": "blazer",
+        "skin": "#6b4226",
+        "hairColor": "#1b1b1b",
+        "top": "#06d6a0",
+        "accent": "#ffd166",
+        "mustache": true
+      }
+    }
+  ],
+  "_social_doc": "Love and Clout each week. Clout at sponsor_at or more pays (Clout - sponsor_at + 1) x sponsor_per_point in brand deals. Love at close_at or more adds close_happiness; under lonely_at takes lonely_happiness. Committed partners split groceries (partner_split dollars). Creator rungs add clout_pay dollars per shift for each point of Clout.",
+  "social": {
+    "sponsor_at": 25,
+    "sponsor_per_point": 1.5,
+    "close_at": 60,
+    "close_happiness": 3,
+    "lonely_at": 25,
+    "lonely_happiness": 3,
+    "partner_split": 15
+  },
+  "_pay_doc": "Job pay is an hourly wage. One Work is one turn of work_hours_per_turn hours (data/config.json). The day's pay lands when you leave work. needs.shifts counts turns worked.",
+  "_review_doc": "Quarterly Life Review (end of each 12-week chapter). Tiers are checked high to low; awards and traits are picked in rules.ts lifeReview() from what you did.",
+  "review": {
+    "grades": {
+      "wealth": [
+        {
+          "min": 3000,
+          "text": "Accidentally rich"
+        },
+        {
+          "min": 1000,
+          "text": "Comfortably anxious"
+        },
+        {
+          "min": 200,
+          "text": "Financially adjacent"
+        },
+        {
+          "min": 0,
+          "text": "One flat tire from chaos"
+        },
+        {
+          "min": -100000,
+          "text": "In the red, emotionally and literally"
+        }
+      ],
+      "career": [
+        {
+          "min": 50,
+          "text": "Corner office energy"
+        },
+        {
+          "min": 25,
+          "text": "Middle management material"
+        },
+        {
+          "min": 8,
+          "text": "Employed, technically"
+        },
+        {
+          "min": 0,
+          "text": "Open to opportunities"
+        }
+      ],
+      "education": [
+        {
+          "min": 50,
+          "text": "Insufferable at trivia"
+        },
+        {
+          "min": 20,
+          "text": "Student loan enthusiast"
+        },
+        {
+          "min": 5,
+          "text": "Watched a documentary once"
+        },
+        {
+          "min": 0,
+          "text": "Street smart, allegedly"
+        }
+      ],
+      "happiness": [
+        {
+          "min": 75,
+          "text": "Suspiciously content"
+        },
+        {
+          "min": 50,
+          "text": "Mostly vibing"
+        },
+        {
+          "min": 30,
+          "text": "Intermittently available"
+        },
+        {
+          "min": 0,
+          "text": "Running on iced coffee"
+        }
+      ],
+      "health": [
+        {
+          "min": 75,
+          "text": "Annoyingly well-rested"
+        },
+        {
+          "min": 50,
+          "text": "Functional"
+        },
+        {
+          "min": 30,
+          "text": "Subscription pending"
+        },
+        {
+          "min": 0,
+          "text": "Held together by snacks"
+        }
+      ],
+      "love": [
+        {
+          "min": 75,
+          "text": "Group chat MVP"
+        },
+        {
+          "min": 50,
+          "text": "Has a +1"
+        },
+        {
+          "min": 25,
+          "text": "Read receipts enabled"
+        },
+        {
+          "min": 0,
+          "text": "In a long-term relationship with your phone"
+        }
+      ],
+      "clout": [
+        {
+          "min": 60,
+          "text": "Brands know your name"
+        },
+        {
+          "min": 30,
+          "text": "Mid-tier micro-influencer"
+        },
+        {
+          "min": 10,
+          "text": "14 people and a bot"
+        },
+        {
+          "min": 0,
+          "text": "Lurker"
+        }
+      ]
+    },
+    "awards": {
+      "wellness": {
+        "title": "The Suspiciously Well-Adjusted Award",
+        "why": "For staying healthy and happy in this economy. Nobody trusts you."
+      },
+      "soft_launch": {
+        "title": "The Hard Launch Award",
+        "why": "For making it official. Your shared calendar is color-coded."
+      },
+      "situationship": {
+        "title": "The Serial Situationship Award",
+        "why": "For a dating history that reads like a group chat recap."
+      },
+      "blue_check": {
+        "title": "The Blue Check Energy Award",
+        "why": "For becoming someone strangers screenshot."
+      },
+      "diploma": {
+        "title": "The Framed Debt Award",
+        "why": "For earning a diploma and the loan payments to match."
+      },
+      "grind": {
+        "title": "Employee of the Quarter (Unpaid Title)",
+        "why": "For working so much the time clock knows your birthday."
+      },
+      "emergency_fund": {
+        "title": "The Emergency Fund Survivor Award",
+        "why": "For saving money on purpose, like some kind of adult."
+      },
+      "illusion": {
+        "title": "The Illusion of Progress Award",
+        "why": "For buying the lifestyle before affording it."
+      },
+      "burnout": {
+        "title": "The Burnout Speedrun Award",
+        "why": "For treating your body like a rental car."
+      },
+      "participation": {
+        "title": "The Participation Trophy (Digital)",
+        "why": "For showing up. Twelve whole weeks of showing up."
+      }
+    },
+    "traits": {
+      "ambitious": "Ambitious",
+      "overextended": "Overextended",
+      "online": "Chronically online",
+      "romantic": "Hopeful romantic",
+      "scholarly": "Studious-ish",
+      "thrifty": "Coupon-curious",
+      "in_debt": "Credit-dependent",
+      "rested": "Well-rested",
+      "lonely": "Emotionally unavailable",
+      "mysterious": "Mysterious"
+    }
+  }
+}
