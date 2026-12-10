@@ -320,7 +320,7 @@
             "happiness": 1
           },
           "lottery": {
-            "chance": 0.1,
+            "chance": 0.07,
             "prize": 60
           },
           "result": "Scratched. The results are being \"verified.\" Check back next week.",
@@ -1572,7 +1572,7 @@
       "name": "Sir Sweeps-a-Lot robot vacuum",
       "price": 320,
       "happiness": 2,
-      "turns": 1,
+      "turns": 2,
       "result": "It cleans while you work. It also eats one sock a week as payment.",
       "store": "upsell",
       "short": "Robot vacuum"
@@ -1602,7 +1602,7 @@
       "price": 160,
       "happiness": 0,
       "weekly": {
-        "health": 2,
+        "health": 3,
         "happiness": -1
       },
       "result": "It buzzes to remind you to stand. You are standing. It buzzes anyway.",
@@ -1625,7 +1625,8 @@
       "price": 250,
       "happiness": 1,
       "weekly": {
-        "health": 1
+        "health": 1,
+        "career": 1
       },
       "result": "You stood for eleven whole minutes. Then you sat on it.",
       "store": "upsell",
@@ -1636,7 +1637,8 @@
       "price": 650,
       "happiness": 3,
       "weekly": {
-        "health": 1
+        "health": 2,
+        "happiness": 1
       },
       "result": "It notices when you eat cheese at midnight. It says nothing. It doesn't have to.",
       "store": "upsell",
@@ -1647,7 +1649,7 @@
       "price": 900,
       "happiness": 10,
       "weekly": {
-        "happiness": 1
+        "happiness": 3
       },
       "result": "It glows in 16 million colors. Your electric bill glows too.",
       "store": "upsell",
@@ -1659,7 +1661,10 @@
       "happiness": 2,
       "result": "Your face is now evenly lit for every video call you dread.",
       "store": "upsell",
-      "short": "Ring light"
+      "short": "Ring light",
+      "weekly": {
+        "influence": 1
+      }
     },
     "fold_phone": {
       "name": "A phone that folds in half",
@@ -1667,7 +1672,10 @@
       "happiness": 8,
       "result": "It folds! So did your savings.",
       "store": "upsell",
-      "short": "Folding phone"
+      "short": "Folding phone",
+      "weekly": {
+        "influence": 2
+      }
     }
   },
   "max_bonus_turns": 2,

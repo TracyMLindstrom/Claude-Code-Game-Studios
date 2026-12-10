@@ -90,6 +90,27 @@ export function median(xs: number[]): number {
 
 const SEEDS = Array.from({ length: 60 }, (_, i) => 1000 + i);
 
+describe('no free money and no dead buys', () => {
+  it('the scratch-off loses money on average (it costs no time, so a winning one would be infinite money)', () => {
+    for (const st of CONTENT.stops) for (const a of st.actions) {
+      if (a.lottery) expect(a.lottery.chance * a.lottery.prize).toBeLessThan(-(a.money ?? 0));
+    }
+  });
+
+  it('no gadget is beaten on every count by a cheaper one', () => {
+    const items = Object.entries(CONTENT.items ?? {});
+    const value = (it: (typeof items)[number][1]): Record<string, number> => ({ turns: it.turns ?? 0, happiness: it.happiness, ...Object.fromEntries(Object.entries(it.weekly ?? {}).map(([k, v]) => [`w_${k}`, v])) });
+    for (const [id, a] of items) for (const [other, b] of items) {
+      // Decor (no turns, no weekly effect) is bought for how the apartment looks; only gadgets are judged.
+      if (id === other || b.price >= a.price || (!a.turns && !a.weekly)) continue;
+      const va = value(a), vb = value(b);
+      const keys = new Set([...Object.keys(va), ...Object.keys(vb)]);
+      const dominated = [...keys].every(k => (vb[k] ?? 0) >= (va[k] ?? 0));
+      expect(dominated, `${id} (${a.price}) is beaten on every count by ${other} (${b.price})`).toBe(false);
+    }
+  });
+});
+
 describe('economy balance', () => {
   const balanced = SEEDS.map(seed => playGame(seed, BALANCED));
   const grinder = SEEDS.map(seed => playGame(seed, GRINDER));
