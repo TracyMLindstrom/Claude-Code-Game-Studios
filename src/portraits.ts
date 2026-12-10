@@ -15,12 +15,14 @@ export interface CharacterDef {
   id: string;
   name: string;
   tagline: string;
-  hair: 'ponytail' | 'spiky' | 'long' | 'pomp' | 'short' | 'bald' | 'bun';
+  hair: 'ponytail' | 'spiky' | 'long' | 'pomp' | 'short' | 'bald' | 'bun' | 'curly';
   glasses: 'none' | 'thin' | 'neon' | 'tint';
   outfit: 'tank' | 'scrubs' | 'top' | 'blazer' | 'pilot';
   skin: string; hairColor: string; top: string; accent: string;
   /** A proud mustache, in the hair color. */
   mustache?: boolean;
+  /** Big gold hoop earrings. */
+  hoops?: boolean;
   /** A hat worn over the hair. */
   hat?: 'pilot';
 }
@@ -53,6 +55,11 @@ export function drawPortrait(ctx: CanvasRenderingContext2D, ch: CharacterDef, mo
   if (ch.hair === 'long') { ell(px, 24, 28, 15, 19, INK); ell(px, 24, 28, 14, 18, hair); for (let y = 16; y < 46; y += 4) { px(11, y, 2, 2, hairD); px(35, y + 2, 2, 2, hairD); } }
   if (ch.hair === 'ponytail') { ell(px, 34, 13, 5, 6, INK); ell(px, 34, 13, 4, 5, hair); ell(px, 37, 24, 4, 10, INK); ell(px, 37, 24, 3, 9, hair); px(36, 18, 2, 10, hairD); px(32, 8, 3, 2, '#ffd166'); }
 
+  if (ch.hair === 'curly') {
+    ell(px, 24, 22, 18, 17, INK); ell(px, 24, 22, 17, 16, hair);
+    for (const [cx, cy] of [[9, 20], [10, 30], [13, 12], [38, 20], [37, 30], [34, 12], [18, 7], [24, 5], [30, 7]] as const) { ell(px, cx, cy, 4, 4, INK); ell(px, cx, cy, 3, 3, hair); px(cx - 1, cy - 1, 2, 1, hairL); }
+    for (let y = 10; y < 36; y += 3) { px(8 + (y % 2), y, 2, 1, hairD); px(38 - (y % 2), y + 1, 2, 1, hairD); }
+  }
   // Shoulders and outfit.
   ell(px, 24, 51, 21, 15, INK);
   const body = ch.outfit === 'tank' ? skin : ch.top;
@@ -110,6 +117,11 @@ export function drawPortrait(ctx: CanvasRenderingContext2D, ch: CharacterDef, mo
     px(14, 13, 2, 6, hair); px(32, 13, 2, 6, hair); px(17, 10, 7, 1, hairL);
     if (ch.hair === 'bun') { ell(px, 24, 5, 5, 4, INK); ell(px, 24, 5, 4, 3, hair); px(22, 3, 3, 1, hairL); }
   }
+  if (ch.hair === 'curly') {
+    ell(px, 24, 13, 11, 6, INK, 17); ell(px, 24, 13, 10, 5, hair, 17);
+    for (const x of [16, 20, 24, 28, 32]) { ell(px, x, 13, 2.5, 2.5, hairD); px(x - 1, 12, 2, 1, hairL); }
+    px(14, 13, 2, 7, hair); px(32, 13, 2, 7, hair);
+  }
   if (ch.hair === 'bald') { px(14, 15, 2, 7, hair); px(32, 15, 2, 7, hair); px(19, 11, 5, 1, tint(skin, 1.12)); }
   if (ch.hair === 'pomp') {
     ell(px, 24, 12, 11, 6, INK, 17); ell(px, 24, 12, 10, 5, hair, 17);
@@ -141,6 +153,8 @@ export function drawPortrait(ctx: CanvasRenderingContext2D, ch: CharacterDef, mo
 
   // Mustache: a thick bar under the nose with curled ends.
   if (ch.mustache) { px(20, 25, 9, 2, INK); px(21, 25, 7, 1, hair); px(19, 27, 2, 1, INK); px(28, 27, 2, 1, INK); px(22, 26, 5, 1, hairD); }
+  // Gold hoops hanging from both ears.
+  if (ch.hoops) for (const cx of [14.5, 33.5]) { ell(px, cx, 27, 2.5, 3, '#ffd166'); ell(px, cx, 27, 1.5, 2, skin); px(Math.floor(cx), 24, 1, 1, '#ffd166'); }
   // Glasses.
   if (ch.glasses === 'thin') { for (const x of [17, 25]) { px(x, 19, 6, 1, INK); px(x, 23, 6, 1, INK); px(x, 19, 1, 5, INK); px(x + 5, 19, 1, 5, INK); } px(23, 20, 2, 1, INK); }
   if (ch.glasses === 'tint') { for (const x of [17, 25]) { px(x, 19, 7, 5, INK); px(x + 1, 20, 5, 3, '#5b3a7a'); px(x + 1, 20, 2, 1, '#a77bd0'); } px(23, 20, 2, 1, INK); }

@@ -664,7 +664,7 @@
         "#fff3c4"
       ],
       "flavor": "Floor-to-ceiling windows, so the neighbors can see you're doing well.",
-      "rent": 600,
+      "rent": 450,
       "home_bonus": 10,
       "actions": [
         {
@@ -2221,11 +2221,12 @@
         "name": "Rosa, Matchmaker",
         "tagline": "",
         "accent": "#ffffff",
-        "hair": "bun",
-        "glasses": "thin",
+        "hair": "curly",
+        "glasses": "none",
+        "hoops": true,
         "outfit": "top",
-        "skin": "#e0ac69",
-        "hairColor": "#6d2b3d",
+        "skin": "#a0663f",
+        "hairColor": "#2a1410",
         "top": "#d81b60"
       }
     }

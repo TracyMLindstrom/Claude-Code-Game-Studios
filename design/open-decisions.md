@@ -34,6 +34,9 @@ The prototype in PR #1 implements every row below; the numbers live in
 | Information | Buttons show only time and price; stat changes happen behind the scenes and live on the Stats page (Tracy's rule, kept over the outside review) | Pillar 2's "see every cost" for stats |
 | Characters | Six playable characters with a real starting trade-off each (see game-concept.md) | New |
 | Balance guard | `tests/unit/balance.test.ts` plays 60 seeded games per strategy: a balanced player rarely misses rent and ends ahead; no job track earns 2x another; a broke, sick start can climb out | New |
+| Ivory Lofts rent (2026-12-09) | 50% more than EconoNest: $450 a month (was $600) | New |
+| Clerk faces (2026-12-09) | Every clerk has their own face; Rosa got curly hair and gold hoops (she shared Joy's) | New |
+| Platform focus (2026-12-09) | Desktop first for now; phone layout comes later | New |
 
 ---
 
