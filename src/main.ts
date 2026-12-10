@@ -532,6 +532,8 @@ function renderBroker(title: string, close: HTMLElement): void {
     lastResult ? h('div', { class: 'result', 'data-testid': 'result' }, lastResult.text) : ''));
 }
 panelVeil.addEventListener('click', e => { if (e.target === panelVeil) closePanel(); });
+// Escape leaves the stop, same as Done (keyboard players).
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && panelVeil.classList.contains('on')) closePanel(); });
 
 function effectTags(m: number, effects: Partial<Record<StatKey, number>>): HTMLElement[] {
   const tags: HTMLElement[] = [];

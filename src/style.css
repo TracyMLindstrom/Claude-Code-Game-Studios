@@ -11,7 +11,7 @@
   --sky: #2ce8f5;
   --good: #2e9e5b;
   --bad: #d6394a;
-  --muted: #7a7f95;
+  --muted: #555a70;
   --cell: min(calc((100vw - 8px) / 5), calc((100dvh - 190px) / 5), 112px);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color: var(--ink);
@@ -108,8 +108,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
 .tag { font-size: 12px; font-weight: 700; border-radius: 3px; padding: 1px 6px; background: #e8e1cf; border: 1px solid #c9bfa6; }
 .tag.time { background: #ffe2c9; border-color: #f2b47f; }
-.tag.up { color: var(--good); }
-.tag.down { color: var(--bad); }
+.tag.up { color: #1d6e3d; }
+.tag.down { color: #a51f30; }
 .why { font-size: 12px; color: var(--bad); margin-top: 4px; font-weight: 600; }
 .result { margin-top: 12px; padding: 10px; background: var(--ink); color: var(--gold); border-radius: 6px; font-size: 14px; line-height: 1.35; }
 .result .tags { margin-top: 6px; }
@@ -327,7 +327,7 @@ canvas.pod-person.sulk { animation: stomp 0.5s steps(2) infinite; }
   background: #fff; box-shadow: 2px 2px 0 var(--ink); cursor: pointer; display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
 .mini.work { background: var(--gold); }
 .mini:disabled { opacity: 0.6; cursor: not-allowed; }
-.mini small { font-size: 9px; font-weight: 600; color: #b4202a; max-width: 120px; }
+.mini small { font-size: 11px; font-weight: 600; color: #b4202a; max-width: 120px; }
 /* Shop shelves: picture, short name, price. */
 .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; margin: 6px 0; }
 .product { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 3px; border: 2px solid var(--ink); border-radius: 5px;
@@ -373,7 +373,7 @@ canvas.pod-person.sulk { animation: stomp 0.5s steps(2) infinite; }
 .hired-quote { background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 8px; padding: 8px 10px; margin: 12px 0 0; font-size: 15px; }
 .hired-tip { font-size: 13px; opacity: 0.75; margin-top: 8px; }
 @keyframes card-pop-c { 0% { transform: scale(0.6); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
-.mini.close { width: auto; height: auto; align-self: center; margin-left: 0; }
+.mini.close { width: auto; height: auto; min-height: 44px; min-width: 72px; display: inline-flex; align-items: center; justify-content: center; align-self: center; margin-left: 0; }
 
 /* The paper middle is painted into the town floor itself, so it follows the road exactly. */
 .dash { background: transparent; box-shadow: none; }
@@ -427,7 +427,7 @@ html, body { background: var(--night); }
 .ticker { background: #12092a; color: var(--teal); border-color: #3d1660; }
 .mini.work { background: var(--teal); }
 .board { border-color: #12092a; box-shadow: 0 0 0 2px var(--hot), 0 0 18px #ff3d8b55; }
-.where { color: #9c2a6b; }
+.where { color: #7d1d55; }
 .dash-foot .week { white-space: nowrap; }
 .dash-foot { padding-left: 2px; padding-right: 2px; }
 
@@ -441,7 +441,7 @@ html, body { background: var(--night); }
 .hired-pair.portraits { margin-top: -20px; gap: 18px; }
 .hired-pair .hired-face { width: 96px; height: 96px; image-rendering: pixelated; background: radial-gradient(circle, #ff3d8b55, transparent 70%); border-radius: 50%; }
 .dash-foot { justify-content: space-around; }
-.where { font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.where { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---- Center: you and your life up top, a big week clock below ---- */
 .dash-top { flex: 1; min-height: 0; display: flex; align-items: center; gap: 6px; }
@@ -449,12 +449,12 @@ html, body { background: var(--night); }
 .dash-top .hero { max-height: calc(var(--cell) * 1.15); }
 .life { flex: 1; min-width: 0; text-align: left; display: flex; flex-direction: column; gap: 1px; }
 .life .goal-value { font-size: clamp(16px, calc(var(--cell) * 0.24), 24px); }
-.life-line { font-size: clamp(9px, calc(var(--cell) * 0.12), 12px); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.life-line { font-size: clamp(11px, calc(var(--cell) * 0.12), 12px); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .life-line.owe { color: var(--bad); }
 .big-clock { display: flex; align-items: center; justify-content: center; gap: 8px; border-top: 2px dashed #1b1b2f33; padding-top: 4px; }
 .big-clock .clock { width: calc(var(--cell) * 0.78); height: calc(var(--cell) * 0.78); }
 .big-clock .turns { font-size: clamp(22px, calc(var(--cell) * 0.36), 38px); font-weight: 800; line-height: 1; text-align: left; }
-.big-clock .turns small { display: block; font-size: 10px; color: var(--muted); font-weight: 700; }
+.big-clock .turns small { display: block; font-size: 11px; color: var(--ink); opacity: 1; font-weight: 700; }
 
 /* Route preview: glowing dots along the road, and the turn cost over the destination. */
 .crumb { position: absolute; z-index: 3; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--gold);
@@ -517,3 +517,7 @@ html, body { background: var(--night); }
 
 /* The car: bigger, with a soft shadow and a glow so it reads on the road. */
 .car { width: calc(var(--cell) * 0.6) !important; height: calc(var(--cell) * 0.375) !important; filter: drop-shadow(0 2px 0 rgba(0,0,0,0.35)) drop-shadow(0 0 4px #ff3d8b); }
+
+/* UX review 2026-12-10: thumb-sized hit areas and readable small text. */
+input[type=range] { min-height: 44px; }
+.prod-name { overflow-wrap: anywhere; }
