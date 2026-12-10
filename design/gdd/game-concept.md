@@ -1,7 +1,7 @@
 # Game Concept: Fast Forward (working title)
 
 *Created: 2026-12-09*
-*Status: Draft, for Tracy's review*
+*Status: Draft, updated 2026-12-10 to match the prototype and Tracy's decisions (see `design/open-decisions.md`, Decision log)*
 *Source: Tracy's design direction doc (Modern Life-Sim Board Game), translated into the studio template*
 
 > **Working title note.** "Fast Forward" is a placeholder so the docs have
@@ -121,18 +121,23 @@ game on the same board.
 ## Core Loop
 
 ### Moment-to-Moment (30 seconds)
-Look at the clock and dashboard, tap a stop, watch the car drive there (1 turn),
-open the location panel, read the costs and effects, pick an action. Get a
-stat change and a joke.
+Look at the clock and dashboard, tap a building (each shows its trip cost in
+turns), watch the car drive there, and the stop opens: its storefront, a
+clerk with an opinion, and what you can do there with its time and price.
+Pick an action. Get a joke; the stat change happens behind the scenes.
 
 ### Short-Term (2 to 3 minutes: one week)
-Spend 12 turns. Juggle earning money, raising your goal stat and not letting
-health, food or relationships slide. The week ends; rent is due; income and
-an event resolve; the newspaper headline lands.
+Spend 15 turns. Work pays by the hour (each Work is a 4-hour turn) and the
+day's pay lands when you leave. Juggle money, school, rest, dates and food.
+The week ends: a weekend recap, at most one big hit (rent, worn-out clothes,
+a surprise bill or a theft), and sometimes a newspaper.
 
-### Session-Level (25 to 35 minutes: one game)
-About 12 weeks (proposed). Build from broke and entry-level toward your goal.
-End with a satirical "life review" that grades how your life turned out.
+### Session-Level (25 to 35 minutes: one chapter)
+12 weeks is a chapter. Build from broke toward the goals you set on six
+sliders (or mark some "Don't care"). The chapter ends with a Quarterly Life
+Review: a grade for each part of your life, an award earned from what you
+actually did, three personality traits. Then continue the same life into the
+next chapter, or start a new one.
 
 ### Long-Term Progression
 Try a different character with a different goal. Unlock harder difficulty and
@@ -147,6 +152,10 @@ new events. Later: multiplayer seeds and shared-city comparisons.
 ---
 
 ## Game Pillars
+
+> **Note on Pillar 2 (Tracy, 2026-12-09):** costs of *time and money* are
+> always visible before you commit. *Stat* changes are deliberately hidden
+> on buttons and show on the Stats page; players learn the world by playing.
 
 Derived from Tracy's ten guiding principles, condensed to four.
 
@@ -205,11 +214,23 @@ local newspaper "weird news" headlines, 16-bit era game UI.
 
 ---
 
-## Playable Characters (first draft)
+## Playable Characters (as built)
 
-Six original characters, built from the archetypes in Tracy's concept sheet.
-Each gets one strength and one drawback that changes play, not just looks.
-Names and bios are placeholders to react to.
+Tracy picked first names over career labels. Each has a starting trade-off,
+in `data/board_stops.json` `characters[].perk`:
+
+| Character | Tagline | Starting trade-off |
+| ---- | ---- | ---- |
+| **Skye** | Works from anywhere. Mostly cafes with outlets. | +$150 from freelance gigs; friends drifted (Love down) |
+| **Dex** | Has seen things. Drinks coffee at 4 AM like it is noon. | Starts with a Certificate and 6 shifts of experience; running on fumes (Happiness down) |
+| **Bianca** | Living for the content. The content is rent. | Starts with a following (Clout up); $100 less |
+| **Dave** | Flies 500 miles an hour. Still late on rent. (A pilot with a mustache.) | $300 in savings and 8 shifts of experience; owes $600 on flight school |
+| **Marisol** | Makes a perfect oat latte. Writes poems about it. | Love and Happiness up; $75 less |
+| **Theo** | Fresh Associate's degree. Fresh student loan. | Starts with an Associate's degree; owes $800 in student loans |
+
+### First draft (superseded)
+
+The table below was the first proposal, kept for its ideas.
 
 | Character | Archetype | Traits | Strength | Drawback |
 | ---- | ---- | ---- | ---- | ---- |

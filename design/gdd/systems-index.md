@@ -21,29 +21,31 @@ lives in data files, not in event logic, so the 16 locations share one flow.
 
 ## Systems Enumeration
 
+*Status column updated 2026-12-10 from the prototype in PR #1. "Prototyped" means playable in the build, with unit tests; no system has its own GDD yet.*
+
 | # | System Name | Category | Priority | Status | Design Doc | Depends On |
 |---|-------------|----------|----------|--------|------------|------------|
-| 1 | Turn Clock and Week | Core | MVP | Not Started | - | - |
-| 2 | Stats and Money | Core | MVP | Not Started | - | - |
-| 3 | Game Data (locations, actions, jobs as data) (inferred) | Core | MVP | Not Started | - | - |
-| 4 | Board and Travel | Gameplay | MVP | Not Started | - | Turn Clock, Game Data |
-| 5 | Location Action Panel | Gameplay | MVP | Not Started | - | Turn Clock, Stats and Money, Game Data |
-| 6 | Jobs and Career Ladder | Progression | MVP | Not Started | - | Location Action Panel, Stats and Money |
-| 7 | Education | Progression | MVP | Not Started | - | Location Action Panel, Stats and Money |
-| 8 | Housing and Rent | Economy | MVP | Not Started | - | Stats and Money, Weekly Cycle |
-| 9 | Food and Hunger | Economy | MVP | Not Started | - | Stats and Money, Weekly Cycle |
-| 10 | Weekly Cycle (end-of-week resolution) | Core | MVP | Not Started | - | Turn Clock, Stats and Money |
-| 11 | Goals and Victory | Progression | MVP | Not Started | - | Stats and Money, Weekly Cycle |
-| 12 | Dashboard HUD (clock, goal stat, stats) | UI | MVP | Not Started | - | Turn Clock, Stats and Money, Goals |
-| 13 | Health and Conditions | Gameplay | Vertical Slice | Not Started | - | Stats and Money, Weekly Cycle |
-| 14 | Relationships and Dating | Gameplay | Vertical Slice | Not Started | - | Location Action Panel, Stats and Money |
-| 15 | Influence and Content Creation | Gameplay | Vertical Slice | Not Started | - | Location Action Panel, Jobs |
-| 16 | Shopping and Inventory | Economy | Vertical Slice | Not Started | - | Location Action Panel, Stats and Money |
-| 17 | Banking (savings, loans) | Economy | Vertical Slice | Not Started | - | Stats and Money, Weekly Cycle |
-| 18 | Random Events and Price Drift | Economy | Vertical Slice | Not Started | - | Weekly Cycle, Game Data |
-| 19 | News Ticker and Headlines | Narrative | Vertical Slice | Not Started | - | Random Events |
-| 20 | Characters and Traits | Gameplay | Vertical Slice | Not Started | - | Stats and Money, Game Data |
-| 21 | Life Review (end-of-game evaluation) | Narrative | Vertical Slice | Not Started | - | Goals and Victory |
+| 1 | Turn Clock and Week | Core | MVP | Prototyped: 15 turns, big clock | - | - |
+| 2 | Stats and Money | Core | MVP | Prototyped: six stats, Stats page | - | - |
+| 3 | Game Data (locations, actions, jobs as data) (inferred) | Core | MVP | Prototyped: data/*.json | - | - |
+| 4 | Board and Travel | Gameplay | MVP | Prototyped: 16 stops, travel by distance, trip costs shown | - | Turn Clock, Game Data |
+| 5 | Location Action Panel | Gameplay | MVP | Prototyped: storefront, clerk, For sale / Things to do | - | Turn Clock, Stats and Money, Game Data |
+| 6 | Jobs and Career Ladder | Progression | MVP | Prototyped: 6 jobs, hourly pay, Job Center hiring | - | Location Action Panel, Stats and Money |
+| 7 | Education | Progression | MVP | Prototyped: degrees, enrollment fee | - | Location Action Panel, Stats and Money |
+| 8 | Housing and Rent | Economy | MVP | Prototyped: monthly rent, Rent Office | - | Stats and Money, Weekly Cycle |
+| 9 | Food and Hunger | Economy | MVP | Prototyped | - | Stats and Money, Weekly Cycle |
+| 10 | Weekly Cycle (end-of-week resolution) | Core | MVP | Prototyped: one big hit per weekend | - | Turn Clock, Stats and Money |
+| 11 | Goals and Victory | Progression | MVP | Prototyped: six sliders, Don't care | - | Stats and Money, Weekly Cycle |
+| 12 | Dashboard HUD (clock, goal stat, stats) | UI | MVP | Prototyped | - | Turn Clock, Stats and Money, Goals |
+| 13 | Health and Conditions | Gameplay | Vertical Slice | Partial: one score, low-health pay cut | - | Stats and Money, Weekly Cycle |
+| 14 | Relationships and Dating | Gameplay | Vertical Slice | Prototyped: Love.exe dating | - | Location Action Panel, Stats and Money |
+| 15 | Influence and Content Creation | Gameplay | Vertical Slice | Prototyped: Clout, brand deals | - | Location Action Panel, Jobs |
+| 16 | Shopping and Inventory | Economy | Vertical Slice | Prototyped | - | Location Action Panel, Stats and Money |
+| 17 | Banking (savings, loans) | Economy | Vertical Slice | Prototyped: savings, loans, stocks | - | Stats and Money, Weekly Cycle |
+| 18 | Random Events and Price Drift | Economy | Vertical Slice | Prototyped | - | Weekly Cycle, Game Data |
+| 19 | News Ticker and Headlines | Narrative | Vertical Slice | Prototyped | - | Random Events |
+| 20 | Characters and Traits | Gameplay | Vertical Slice | Prototyped: 6 characters with perks | - | Stats and Money, Game Data |
+| 21 | Life Review (end-of-game evaluation) | Narrative | Vertical Slice | Prototyped: Quarterly Life Review, chapters | - | Goals and Victory |
 | 22 | Save and Resume | Persistence | Vertical Slice | Not Started | - | All state-holding systems |
 | 23 | Onboarding (guided first week) | Meta | Alpha | Not Started | - | Board, Panel, HUD |
 | 24 | Settings and Accessibility (text size, color-safe stats) | Meta | Alpha | Not Started | - | HUD |
@@ -91,9 +93,9 @@ lives in data files, not in event logic, so the 16 locations share one flow.
 
 | Order | System | Priority | Layer | Agent(s) | Est. Effort |
 |-------|--------|----------|-------|----------|-------------|
-| 1 | Turn Clock and Week | MVP | Foundation | game-designer | S |
-| 2 | Stats and Money | MVP | Foundation | systems-designer | S |
-| 3 | Game Data format | MVP | Foundation | game-designer, tools-programmer | S |
+| 1 | Turn Clock and Week | MVP | Foundation | Prototyped: 15 turns, big clock | S |
+| 2 | Stats and Money | MVP | Foundation | Prototyped: six stats, Stats page | S |
+| 3 | Game Data format | MVP | Foundation | Prototyped: data/*.json | S |
 | 4 | Location Action Panel | MVP | Core | game-designer, ux-designer | M |
 | 5 | Board and Travel | MVP | Core | game-designer, level-designer | S |
 | 6 | Weekly Cycle | MVP | Core | systems-designer | S |

@@ -1,7 +1,7 @@
 # Open Decisions: Proposed Answers
 
 *Created: 2026-12-09*
-*Status: Proposals for Tracy to react to. Nothing here is locked.*
+*Status: Updated 2026-12-10. Tracy's decisions are logged first; the original proposals follow, marked where a decision replaced them.*
 *Source: section 12 of Tracy's design direction doc, plus two decisions the studio added (0 and E).*
 
 Each decision has a **recommendation**, the **reasoning**, and **what it
@@ -11,7 +11,33 @@ change later.
 
 ---
 
-## Quick summary
+## Decision log (what Tracy decided, and what the prototype now does)
+
+The prototype in PR #1 implements every row below; the numbers live in
+`data/config.json` and `data/board_stops.json`.
+
+| Area | Decided | Replaces |
+|------|---------|----------|
+| Week | **15 turns a week** (raised from 12 after a 200-game simulation showed a balanced player could not make rent; Tracy confirmed 2026-12-09) | Decision 4's 12 turns |
+| Travel | Costs turns by distance: the car covers 6 spaces a turn, so most trips cost 1 and the far side costs 2. Every building shows its trip cost before you tap | Decision 4's flat 1 turn |
+| Buying | Buying in a store takes no time; only driving, work, school and activities spend turns | Decision 4's 1-turn shopping |
+| Work | **Each Work is 1 turn of 4 hours at an hourly wage** ($7.25/hr entry). The day's pay lands when you leave work | Decision 3's pay per shift |
+| Hiring | Only at the Job Center. Workplaces show your title, Work and Ask for a promotion; never the job ladder. Customers see only customer actions | New |
+| Rent | Every 4 weeks (a month's rent), at a separate Rent Office stop. Heads-up card the week it is due | Decision 5's weekly rent |
+| Bad weekends | **One big hit per weekend**: no surprise bill or theft on a rent week or the week clothes give out; clothes hang on a week rather than wear out on rent week | New |
+| Clothes | Last 6 weeks; when they give out you wear a shipping box and no employer lets you in | New |
+| Goals | **Six goal sliders**: Wealth, Happiness, Education, Career, Love, Clout. A slider at 0 reads "Don't care" and is left out of winning. Open: whether picking an *ambition* presets the sliders | Decision 11's single goal |
+| Love | Love.exe dating: swipe to match, dates build hidden spark shown as hearts, bios hint what each match likes, make it official, skip a week and they cool off or ghost you. Love 60+ lifts Happiness weekly; under 25 drains it; a partner splits groceries | Decision 8 |
+| Clout | Clout 25+ brings weekly brand deals; creator pay rises with Clout | Decision 9 |
+| Chapters | **Week 12 ends a chapter, not the game**: a Quarterly Life Review grades each part of life, awards a title earned from what you did, names three traits, then Continue your life or start over | Decision 11's game over |
+| Rival | Ryder Di races you **in single-player only**; in multiplayer real players take his place | New |
+| Information | Buttons show only time and price; stat changes happen behind the scenes and live on the Stats page (Tracy's rule, kept over the outside review) | Pillar 2's "see every cost" for stats |
+| Characters | Six playable characters with a real starting trade-off each (see game-concept.md) | New |
+| Balance guard | `tests/unit/balance.test.ts` plays 60 seeded games per strategy: a balanced player rarely misses rent and ends ahead; no job track earns 2x another; a broke, sick start can climb out | New |
+
+---
+
+## Quick summary (original proposals)
 
 | # | Decision | Recommendation |
 |---|----------|----------------|
@@ -19,15 +45,15 @@ change later.
 | E | Engine | **Decided (2026-12-09):** Web (TypeScript + Vite), built here by Claude |
 | 1 | Final 16 board stops | Classic kinds of stops with original names, plus modern edits to approve: see `design/board-roster.md` |
 | 2 | Return home at week's end? | Finish anywhere; ending at home gives a small "rested" bonus |
-| 3 | Job pay: per shift or weekly? | Per shift now; weekly salary for top-tier jobs later |
-| 4 | Turn cost per action | 1 to 3 turns; a work shift is 3 |
-| 5 | Rent schedule | Weekly, charged at week's end |
+| 3 | Job pay: per shift or weekly? | ~~Per shift~~ **Decided:** hourly wage, paid when you leave work (see log) |
+| 4 | Turn cost per action | ~~1 to 3 turns; a work shift is 3~~ **Decided:** 15 turns a week, Work is 1 turn, travel by distance (see log) |
+| 5 | Rent schedule | ~~Weekly~~ **Decided:** every 4 weeks at the Rent Office (see log) |
 | 6 | Food: need or modifier? | A light weekly need with soft penalties |
 | 7 | Health model | One score now; short-term conditions in the vertical slice |
-| 8 | Relationships: one stat or several? | One stat plus a relationship status |
-| 9 | Social media: stat, career or both? | Both |
+| 8 | Relationships: one stat or several? | **Built:** one Love stat plus a status (single, talking, dating, committed) |
+| 9 | Social media: stat, career or both? | **Built:** both (Clout stat, creator career, brand deals) |
 | 10 | Random events and prices | One city event per week, gentle price drift, seeded |
-| 11 | Game length and victory | **Decided (Tracy, 2026-12-09):** 12 weeks; reach your goal target with no stat in crisis to win; life review either way |
+| 11 | Game length and victory | **Decided (Tracy, 2026-12-09):** 12-week chapters; reach your goal targets with no stat in crisis to win; Quarterly Life Review, then continue |
 | 12 | Change goal mid-game? | Not in the prototype; one paid "pivot" later |
 | 13 | Multiplayer format | Asynchronous, competitive, same seeded city |
 
@@ -272,7 +298,12 @@ competitive or co-op modes can come after.
 
 ---
 
-## Starting economy (prototype values, to be tuned)
+## Starting economy (original proposal; superseded)
+
+> The live values are in `data/config.json` and `data/board_stops.json`:
+> $200 start, 15 turns a week, EconoNest $300 a month, groceries $25,
+> entry wages $7.25 to $8.50 an hour for 4-hour turns. The table below is
+> the first proposal, kept for history.
 
 | Value | Starting number |
 |-------|-----------------|
