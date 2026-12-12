@@ -70,7 +70,10 @@
         {
           "title": "Package Picker",
           "pay": 8.5,
-          "health": -1
+          "health": -1,
+          "needs": {
+            "shifts": 4
+          }
         },
         {
           "title": "Drone Wrangler",
@@ -2428,6 +2431,12 @@
     "weekly_happiness": {
       "dating": 2,
       "committed": 4
+    },
+    "feel": {
+      "dating": "Saw {name} this week. You feel lighter. Suspiciously lighter.",
+      "committed": "{name} made dinner and only mentioned it twice. You feel cared for.",
+      "fading": "{name} hasn't heard from you. Their last text was just \"k.\"",
+      "ghosted": "{name} ghosted you. Their read receipts are still on, which is a choice."
     }
   },
   "matches": [
@@ -2585,7 +2594,12 @@
     "close_happiness": 3,
     "lonely_at": 25,
     "lonely_happiness": 3,
-    "partner_split": 15
+    "partner_split": 15,
+    "feel": {
+      "close": "Your group chat met up in real life. You feel loved, and slightly overstimulated.",
+      "lonely": "Another quiet weekend. Your phone only buzzed for bills.",
+      "split": "Your partner split the groceries. Romance is alive."
+    }
   },
   "_pay_doc": "Job pay is an hourly wage. One Work is one turn of work_hours_per_turn hours (data/config.json). The day's pay lands when you leave work. needs.shifts counts turns worked.",
   "_review_doc": "Quarterly Life Review (end of each 12-week chapter). Tiers are checked high to low; awards and traits are picked in rules.ts lifeReview() from what you did.",
@@ -2776,5 +2790,52 @@
       "lonely": "Emotionally unavailable",
       "mysterious": "Mysterious"
     }
-  }
+  },
+  "mood": {
+    "_doc": "The week's mood word (Tracy 2026-12-12): one word for how the week left you, never a number. change = Health + Happiness gained or lost over the week; the first row whose 'at_least' the change meets wins. Low = both Health and Happiness under low_at.",
+    "words": [
+      {
+        "at_least": 6,
+        "word": "glowing"
+      },
+      {
+        "at_least": 2,
+        "word": "pretty good"
+      },
+      {
+        "at_least": -3,
+        "word": "steady"
+      },
+      {
+        "at_least": -9,
+        "word": "a bit frazzled"
+      },
+      {
+        "at_least": -999,
+        "word": "run down"
+      }
+    ],
+    "low_at": 30,
+    "low_word": "running on empty",
+    "line": "This week left you feeling {word}."
+  },
+  "hints": {
+    "_doc": "Gentle first-week nudges (Tracy 2026-12-12): one short line in the middle of the board during the first 'weeks' weeks. Never numbers. First matching rule wins.",
+    "weeks": 2,
+    "job": "Counselor Joy at the Job Center has openings. Probably.",
+    "food": "Your fridge is just ketchup. Kwick-Buy sells groceries.",
+    "home": "Ending the week at home is basically a spa day.",
+    "rent": "Rent's coming. Grimwell can smell an empty wallet."
+  },
+  "rival_haunts": [
+    "upsell",
+    "influence_factory",
+    "gym",
+    "bank",
+    "university",
+    "luxe",
+    "love_exe",
+    "haul_hall"
+  ],
+  "rival_watch": "RYDER WATCH: Ryder Di's car was spotted at {stop}."
 }

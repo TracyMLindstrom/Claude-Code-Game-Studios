@@ -107,6 +107,8 @@ export interface Match {
 
 /** Love.exe's knobs (data/board_stops.json "dating"). */
 export interface DatingTuning {
+  /** Weekly lines that say how your love life felt; {name} is the match. */
+  feel?: { dating?: string; committed?: string; fading?: string; ghosted?: string };
   match_chance: number;
   start_spark: number;
   date_spark: number;
@@ -129,6 +131,8 @@ export interface Romance {
 
 /** Love and Clout's weekly payoffs: brand deals, friends who show up, loneliness, a partner who splits groceries. */
 export interface SocialTuning {
+  /** Weekly lines that say how your people made you feel. */
+  feel?: { close?: string; lonely?: string; split?: string };
   sponsor_at: number;
   sponsor_per_point: number;
   close_at: number;
@@ -242,7 +246,7 @@ export interface MarketEvent {
 export interface Theft { title: string; text: string; pct: number }
 
 /** The AI rival's progress toward the same goals the player set. */
-export interface RivalState { scores: Targets; line: string }
+export interface RivalState { scores: Targets; line: string; /** The stop where Ryder's car is parked this week. */ at?: string }
 
 /** What the market did over the weekend, for the summary screen. */
 export interface MarketReport {
@@ -276,6 +280,14 @@ export interface Content {
   review?: ReviewText;
   /** What Love and Clout do for you each week (data "social"). */
   social?: SocialTuning;
+  /** The week's mood word. */
+  mood?: MoodTuning;
+  /** Ryder's usual stops: his car parks at one each week (single-player). */
+  rival_haunts?: string[];
+  /** The ticker line when Ryder's car is spotted; {stop} is the stop's name. */
+  rival_watch?: string;
+  /** Gentle first-week nudges, shown in the middle of the board. */
+  hints?: { weeks: number; job: string; food: string; home: string; rent: string };
   /** Playable characters picked at the start (portrait and walker palettes; cosmetic). */
   characters?: { id: string; name: string; tagline: string; walker: Record<string, string>; perk?: Perk; [k: string]: unknown }[];
   /** One character behind each stop's counter: snarky greetings, and lines for the hire card. */
@@ -303,6 +315,9 @@ export interface Content {
 }
 
 /** Every tuning value the rules read, from data/config.json. */
+/** The week's mood word: thresholds on the week's Health + Happiness change (data: mood). */
+export interface MoodTuning { words: { at_least: number; word: string }[]; low_at: number; low_word: string; line: string }
+
 export interface Tuning {
   turnsPerWeek: number;
   /** Hours in one turn of work. */
@@ -336,6 +351,10 @@ export interface Tuning {
   loveGoalDefault: number; cloutGoalDefault: number;
   /** Dollars of net worth per wealth point. */
   wealthPerPoint: number;
+  /** No surprise bills or thefts in the first this-many weeks (a forgiving start). */
+  graceWeeks: number;
+  /** From this week on, every price creeps up by weeklyPriceCreep each week. */
+  squeezeFromWeek: number; weeklyPriceCreep: number;
 }
 
 /** The player's job: which one and which rung. */
@@ -454,6 +473,8 @@ export interface WeekReport {
   sponsor?: number;
   /** Your match ghosted you this weekend (their id). */
   ghosted?: string;
+  /** One word for how the week left you, and the line that says it. Never a number. */
+  mood?: { word: string; line: string };
   /** 'warning': your clothes give out after next week. 'worn': they gave out; you're in the box. */
   wardrobe?: 'warning' | 'worn';
   lines: { label: string; money?: number; effects?: Partial<Record<StatKey, number>> }[];
@@ -475,7 +496,7 @@ export const HOME = 'econonest';
 
 /** Reads data/config.json's { value } entries into Tuning. */
 export function tuningFrom(config: Record<string, unknown>): Tuning {
-  const v = (k: string): number => (config[k] as { value: number }).value;
+  const v = (k: string, fallback?: number): number => (config[k] as { value: number } | undefined)?.value ?? fallback ?? NaN;
   return {
     turnsPerWeek: v('turns_per_week'), workHours: v('work_hours_per_turn'), weeksPerGame: v('weeks_per_game'), slotsPerTurn: v('travel_slots_per_turn'),
     startMoney: v('start_money'), rent: v('rent'), rentPeriod: v('rent_period_weeks'), lateFee: v('late_fee'), shortRentHappiness: v('short_rent_happiness'),
@@ -486,6 +507,7 @@ export function tuningFrom(config: Record<string, unknown>): Tuning {
     lowHealthThreshold: v('low_health_threshold'), lowHealthPayCut: v('low_health_pay_cut'),
     promotionCareerBonus: v('promotion_career_bonus'), outfitWeeks: v('outfit_weeks'),
     goalDefault: v('goal_default'), loveGoalDefault: v('goal_default_love'), cloutGoalDefault: v('goal_default_clout'), wealthPerPoint: v('wealth_per_point'),
+    graceWeeks: v('grace_weeks', 0), squeezeFromWeek: v('squeeze_from_week', 99), weeklyPriceCreep: v('weekly_price_creep', 0),
   };
 }
 
@@ -807,7 +829,7 @@ export function blocker(state: State, content: Content, tuning: Tuning, action: 
   if (action.breakup && !state.romance.match) return 'You are already single';
   if (action.paper && state.paperWeek === state.week) return 'You already read this week\'s paper';
   if (action.paper && state.week >= tuning.weeksPerGame) return 'Final week: no next week to read about';
-  if (action.apply && !isHiring(state, action.apply, action.rung ?? 0)) return 'Not hiring this week';
+  if (action.apply && !isHiring(state, action.apply, action.rung ?? 0)) return 'No openings this week';
   if (action.apply) {
     const why = rungBlocker(state, content, content.jobs[action.apply].rungs[action.rung ?? 0], state.experience, 'shifts of experience');
     if (why) return why;
@@ -976,6 +998,7 @@ export function crisisStats(state: State, tuning: Tuning): StatKey[] {
 export function endWeek(state: State, tuning: Tuning, weekend?: WeekendRecap, bank?: Content['bank'], surprise?: SurpriseBill, theft?: Theft, content?: Content): WeekReport {
   const report: WeekReport = { week: state.week, lines: [], over: false, won: false };
   if (state.over) { report.over = true; report.won = state.won; return report; }
+  const feltBefore = state.stats.health + state.stats.happiness;
   const wages = payday(state);
   if (wages) report.lines.push({ label: 'Pay for your last day of work', money: wages });
 
@@ -1073,7 +1096,7 @@ export function endWeek(state: State, tuning: Tuning, weekend?: WeekendRecap, ba
       state.tickets = 0; state.pendingWinnings = 0;
     }
     // One big hit per weekend: no surprise bill or theft on a rent week or the week your clothes give out.
-    const hit = due > 0 || report.wardrobe === 'worn';
+    const hit = due > 0 || report.wardrobe === 'worn' || state.week <= tuning.graceWeeks;
     if (hit) { surprise = undefined; theft = undefined; }
     if (surprise) {
       const amount = Math.round(surprise.amount * state.priceLevel);
@@ -1088,12 +1111,23 @@ export function endWeek(state: State, tuning: Tuning, weekend?: WeekendRecap, ba
       report.theft = { theft, amount };
     }
     state.week += 1;
+    // The gentle squeeze: a fuller life costs a little more as the chapter goes on.
+    if (state.week >= tuning.squeezeFromWeek && tuning.weeklyPriceCreep) state.priceLevel = Math.round(state.priceLevel * (1 + tuning.weeklyPriceCreep) * 1000) / 1000;
     state.turnsLeft = Math.max(1, tuning.turnsPerWeek + state.bonusTurns - (report.hungryTurns ?? 0));
     state.ateThisWeek = state.pantry > 0;
     if (state.pantry > 0) state.pantry -= 1;
     state.at = state.home; // the car drives home overnight, free
   }
+  report.mood = moodOf(state, content?.mood, state.stats.health + state.stats.happiness - feltBefore);
   return report;
+}
+
+/** One word for how the week felt: from the week's Health + Happiness change, or 'running on empty' when both are low. */
+export function moodOf(state: State, mood: MoodTuning | undefined, change: number): WeekReport['mood'] {
+  if (!mood) return undefined;
+  const low = state.stats.health < mood.low_at && state.stats.happiness < mood.low_at && change < 2;
+  const word = low ? mood.low_word : (mood.words.find(w => change >= w.at_least) ?? mood.words[mood.words.length - 1]).word;
+  return { word, line: mood.line.replace('{word}', word) };
 }
 
 /** Your current match, if any. */
@@ -1149,6 +1183,9 @@ export function dateAction(state: State, content: Content, action: Action, rng: 
 }
 
 /** The weekly love-life tick: a happiness lift while dating, and cooling off if you never met up. */
+/** A feeling line from data with the match's name filled in, or the fallback. */
+const feel = (line: string | undefined, m: Match | undefined, fallback: string): string => line ? line.replace('{name}', m?.name ?? 'Your match') : fallback;
+
 export function loveWeek(state: State, content: Content | undefined, report: WeekReport): void {
   const d = content?.dating, ro = state.romance;
   if (!d || !ro.match) return;
@@ -1157,18 +1194,19 @@ export function loveWeek(state: State, content: Content | undefined, report: Wee
     ro.spark -= ro.status === 'committed' ? Math.ceil(d.weekly_fade / 2) : d.weekly_fade;
     if (ro.spark <= 0) {
       report.ghosted = ro.match;
-      report.lines.push({ label: `${m?.name ?? 'Your match'} ghosted you`, effects: { happiness: -5 } });
+      report.lines.push({ label: feel(d.feel?.ghosted, m, `${m?.name ?? 'Your match'} ghosted you`), effects: { happiness: -5 } });
       applyEffects(state, { happiness: -5 });
       ro.exes.push(ro.match);
       Object.assign(ro, { match: null, spark: 0, status: 'single' });
       return;
     }
+    report.lines.push({ label: feel(d.feel?.fading, m, `${m?.name ?? 'Your match'} hasn't heard from you`) });
   }
   const lift = ro.status === 'committed' ? d.weekly_happiness.committed : ro.status === 'dating' ? d.weekly_happiness.dating : 0;
   if (lift) {
     const fx = { happiness: lift, relationships: lift };
     applyEffects(state, fx);
-    report.lines.push({ label: ro.status === 'committed' ? `Life with ${m?.name}` : `Seeing ${m?.name}`, effects: fx });
+    report.lines.push({ label: ro.status === 'committed' ? feel(d.feel?.committed, m, `Life with ${m?.name}`) : feel(d.feel?.dating, m, `Seeing ${m?.name}`), effects: fx });
   }
   ro.sawThisWeek = false;
 }
@@ -1191,15 +1229,15 @@ export function socialWeek(state: State, content: Content | undefined, report: W
   if (love >= t.close_at) {
     const fx = { happiness: t.close_happiness };
     applyEffects(state, fx);
-    report.lines.push({ label: 'Your people showed up for you', effects: fx });
+    report.lines.push({ label: t.feel?.close ?? 'Your people showed up for you', effects: fx });
   } else if (love < t.lonely_at) {
     const fx = { happiness: -t.lonely_happiness };
     applyEffects(state, fx);
-    report.lines.push({ label: 'Lonely week. Your phone only buzzed for bills', effects: fx });
+    report.lines.push({ label: t.feel?.lonely ?? 'Lonely week. Your phone only buzzed for bills', effects: fx });
   }
   if (state.romance.status === 'committed' && t.partner_split) {
     state.money += t.partner_split;
-    report.lines.push({ label: 'Your partner split the groceries', money: t.partner_split });
+    report.lines.push({ label: t.feel?.split ?? 'Your partner split the groceries', money: t.partner_split });
   }
 }
 
@@ -1240,7 +1278,20 @@ export function rivalWeek(state: State, content: Content, rng: () => number): st
   s.clout = clamp(s.clout + Math.floor(rng() * 5));
   const lines = content.rival?.week_lines ?? [];
   state.rival.line = lines.length ? lines[Math.floor(rng() * lines.length)] : '';
+  const haunts = (content.rival_haunts ?? []).filter(id => id !== state.rival.at);
+  if (haunts.length) state.rival.at = haunts[Math.floor(rng() * haunts.length)];
   return state.rival.line;
+}
+
+/** A gentle nudge for a new player, or null: only in the first few weeks, never a number. */
+export function hintFor(state: State, content: Content, tuning: Tuning): string | null {
+  const h = content.hints;
+  if (!h || state.week > h.weeks || state.over) return null;
+  if (!state.job) return h.job;
+  if (!state.ateThisWeek && state.pantry === 0) return h.food;
+  if (weeksToRent(state, tuning) === 1 && state.money < rentNow(state, tuning)) return h.rent;
+  if (state.turnsLeft <= 3 && state.at !== state.home) return h.home;
+  return null;
 }
 
 /** The rival's overall progress toward the player's own targets, 0 to 100. */

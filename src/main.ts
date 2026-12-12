@@ -6,13 +6,13 @@ import './style.css';
 import config from '../data/config.json';
 import data from '../data/board_stops.json';
 import {
-  ACTIVE_STATS, applyPerk, act, actionsAt, weeksToRent, pickTheft, rollHiring, isHiring, rivalWeek, rivalProgress, advanceMarket, currentEvent, portfolioValue, startMarket, rentNow, marketRent, pickSurprise, type MarketEvent, type MarketReport, type Rung, type Perk, blocker, degreeUnlocked, pickWeekend, crisisStats, endWeek, goalProgress, makeRng, netWorth, newState, preview, hourlyWage, payday,
+  ACTIVE_STATS, applyPerk, act, actionsAt, weeksToRent, pickTheft, rollHiring, isHiring, rivalWeek, rivalProgress, hintFor, advanceMarket, currentEvent, portfolioValue, startMarket, rentNow, marketRent, pickSurprise, type MarketEvent, type MarketReport, type Rung, type Perk, blocker, degreeUnlocked, pickWeekend, crisisStats, endWeek, goalProgress, makeRng, netWorth, newState, preview, hourlyWage, payday,
   stopById, travel, travelCost, tuningFrom, verdict, lifeReview, continueLife, currentMatch, sparkHearts, type Match, type Action, type Content, GOAL_KEYS, defaultTargets, type GoalKey, type Targets, type StatKey, type State, type WeekReport,
 } from './game/rules';
 import { audioContext, install, params, seedFrom } from './hook';
 import { drawStorefront } from './storefront';
 import { drawPortrait, type CharacterDef, type Mood } from './portraits';
-import { drawAmbulance, drawBuilding, drawCar, drawPerson, drawClock, drawRoom, drawSignHolder, drawTile, drawTown, drawWalker, drawIcon, RIVAL_LOOK, PLAYER_LOOK, POSE_FRAMES, type WalkerLook, type Pose, type Side } from './sprites';
+import { drawAmbulance, drawBuilding, drawCar, drawRivalCar, drawPerson, drawClock, drawRoom, drawSignHolder, drawTile, drawTown, drawWalker, drawIcon, RIVAL_LOOK, PLAYER_LOOK, POSE_FRAMES, type WalkerLook, type Pose, type Side } from './sprites';
 
 // ---- Data -------------------------------------------------------------------------------
 const tuning = tuningFrom(config);
@@ -45,6 +45,14 @@ let moving = false;
 /** The character picked on the setup screen. */
 const CHARS = (content.characters ?? []) as unknown as (CharacterDef & { walker: Record<string, string>; perk?: Perk })[];
 let charId = CHARS[0]?.id ?? '';
+/** Pass-and-play: everyone at the table, and whose turn it is. One player = solo, with Ryder as the rival. */
+let players: { charId: string; state: State }[] = [];
+let cur = 0;
+/** How many people are playing, and who has picked a character so far (setup only). */
+let playerCount = 1;
+const picks: string[] = [];
+const multi = (): boolean => players.length > 1;
+const nameOf = (id: string): string => CHARS.find(c => c.id === id)?.name ?? 'Player';
 const me = (): (CharacterDef & { walker: Record<string, string>; perk?: Perk }) | undefined => CHARS.find(c => c.id === charId);
 /** The walker palette for the picked character. */
 const myLook = (): WalkerLook => ({ ...PLAYER_LOOK, ...(me()?.walker ?? {}) });
@@ -107,10 +115,19 @@ function show(name: string): void {
   panelVeil.classList.toggle('on', name === 'board' && panelOpen);
 }
 
+/** 1 to 4 players at one screen (pass-and-play). Changing it starts the picks over. */
+function playersPick(): HTMLElement {
+  return h('div', { class: 'players-pick' }, h('span', {}, 'Players:'), ...[1, 2, 3, 4].map(n => {
+    const b = h('button', { class: n === playerCount ? 'on' : '', 'data-players': String(n), 'aria-label': `${n} player${n > 1 ? 's' : ''}` }, String(n));
+    b.addEventListener('click', () => { playerCount = n; picks.length = 0; tone(660, 0.05); renderSetup(); });
+    return b;
+  }));
+}
+
 /** Four character cards; tapping one picks it. */
 function charPicker(): HTMLElement {
   const tag = h('div', { class: 'char-tag' }, h('div', {}, me()?.tagline ?? ''), me()?.perk ? h('div', { class: 'char-perk' }, me()!.perk!.text) : '');
-  const cards = CHARS.map(c => {
+  const cards = CHARS.filter(c => !picks.includes(c.id)).map(c => {
     const b = h('button', { class: `char-card${c.id === charId ? ' on' : ''}`, 'data-char': c.id, 'aria-label': c.name },
       sprite(48, 48, ctx => drawPortrait(ctx, c, c.id === charId ? 'happy' : 'idle'), 'char-face'),
       h('span', {}, c.name));
@@ -125,6 +142,8 @@ function renderSetup(): void {
     sprite(16, 10, drawCar, 'setup-car'),
     h('h1', { class: 'retro' }, 'FAST FORWARD'),
     h('p', {}, `${tuning.weeksPerGame} weeks to get your life together. Pick who you are, then set your goals.`),
+    playersPick(),
+    playerCount > 1 ? h('div', { class: 'pick-who' }, `Player ${picks.length + 1} of ${playerCount}, pick who you are`) : '',
     charPicker(),
     ...GOAL_KEYS.map(k => {
       // All the way left is "Don't care": that goal is left out of winning.
@@ -135,7 +154,17 @@ function renderSetup(): void {
       return h('label', { class: 'slider' }, h('div', { class: 'slider-head' }, h('span', {}, GOAL_NAMES[k].name), out), input,
         h('div', { class: 'slider-ends' }, h('span', {}, GOAL_NAMES[k].low), h('span', {}, GOAL_NAMES[k].high)));
     }),
-    (() => { const b = h('button', { class: 'big', id: 'start-game', style: 'flex:none;width:min(360px,100%);margin-top:12px' }, 'Start your life'); b.addEventListener('click', () => startGame({ ...targets })); return b; })(),
+    (() => {
+      const last = picks.length >= playerCount - 1;
+      const b = h('button', { class: 'big', id: 'start-game', style: 'flex:none;width:min(360px,100%);margin-top:12px' }, last ? 'Start your life' : `${nameOf(charId)} it is. Next player`);
+      b.addEventListener('click', () => {
+        if (last) { startGame({ ...targets }); return; }
+        picks.push(charId);
+        charId = CHARS.find(c => !picks.includes(c.id))?.id ?? charId;
+        renderSetup();
+      });
+      return b;
+    })(),
     h('p', { style: 'font-size:12px;opacity:.7' }, 'Prototype.'),
   );
 }
@@ -145,9 +174,16 @@ const targets: Targets = defaultTargets(tuning);
 
 function startGame(goal: Targets): void {
   rng = makeRng(seedFrom(config.seed));
-  state = applyPerk(newState(tuning, goal), me()?.perk);
-  startMarket(state, content, tuning, rng);
-  rollHiring(state, content, rng);
+  const ids = [...picks, charId].slice(0, Math.max(1, playerCount));
+  picks.length = 0;
+  players = ids.map(id => {
+    const s = applyPerk(newState(tuning, { ...goal }), CHARS.find(c => c.id === id)?.perk);
+    startMarket(s, content, tuning, rng);
+    rollHiring(s, content, rng);
+    return { charId: id, state: s };
+  });
+  cur = 0; state = players[0].state; charId = players[0].charId;
+  if (!multi()) state.rival.at = content.rival_haunts?.[0];
   market = undefined; shownStats = null;
   panelOpen = false; lastResult = null; report = null;
   tone(523); tone(784, 0.12);
@@ -158,6 +194,7 @@ function startGame(goal: Targets): void {
 }
 
 // ---- Board ------------------------------------------------------------------------------
+let rivalCarEl: HTMLCanvasElement | null = null, rivalTagEl: HTMLElement | null = null;
 let boardGrid: HTMLDivElement, carEl: HTMLCanvasElement, walkerEl: HTMLCanvasElement, walkerX = 18, dashEl: HTMLDivElement, belowEl: HTMLDivElement;
 const stopEls: HTMLButtonElement[] = [];
 
@@ -192,9 +229,17 @@ function buildBoard(): void {
   walkerEl = sprite(16, 24, ctx => drawWalker(ctx, 'idle', 0, myLook()), 'walker');
   walkerEl.style.left = `${walkerX}%`;
   boardGrid.append(dashEl, h('div', { class: 'stage' }, walkerEl), carEl);
+  // Ryder's car parks around town in single-player; real players replace him in pass-and-play.
+  rivalCarEl = null; rivalTagEl = null;
+  if (!multi() && content.rival) {
+    rivalCarEl = sprite(16, 10, drawRivalCar, 'rival-car');
+    rivalTagEl = h('div', { class: 'rival-tag retro', 'aria-hidden': 'true' }, content.rival.name.split(' ')[0].toUpperCase());
+    boardGrid.append(rivalCarEl, rivalTagEl);
+  }
   belowEl = h('div', { class: 'below' });
   boardEl.replaceChildren(boardGrid, belowEl);
   placeCar(slotOf(state.at), false);
+  if (state.rival.at) placeRival(slotOf(state.rival.at));
   renderHud();
 }
 
@@ -229,11 +274,28 @@ function posOf(i: number): [number, number] {
   return [x * cell, y * cell];
 }
 
+/** Ryder's car beside slot i, nudged off your lane so the two cars never sit on top of each other. */
+function placeRival(i: number): void {
+  if (!rivalCarEl || !rivalTagEl || i < 0) return;
+  const [x, y] = posOf(i), cell = boardGrid.clientWidth / 5;
+  const [cx, cy] = [x + (x < cell * 2.5 ? cell * 0.28 : -cell * 0.28), y + (y < cell * 2.5 ? cell * 0.22 : -cell * 0.22)];
+  for (const el of [rivalCarEl, rivalTagEl]) { el.style.left = `${cx}px`; el.style.top = `${cy}px`; }
+}
+/** Ryder drives to his new stop, one space at a time, the short way round. */
+function driveRival(from: number, to: number): void {
+  const n = content.board.length;
+  if (from < 0 || params.get('manual') === '1') { placeRival(to); return; }
+  const fwd = (to - from + n) % n, back = (from - to + n) % n, dir = fwd <= back ? 1 : -1, steps = Math.min(fwd, back);
+  for (let k = 1; k <= steps; k++) setTimeout(() => placeRival((from + dir * k + n) % n), k * 190);
+}
+
 /** Puts the car on the road beside slot i. */
 function placeCar(i: number, animate: boolean): void {
   const [x, y] = posOf(i);
   carEl.style.transition = animate ? '' : 'none';
   carEl.style.left = `${x}px`; carEl.style.top = `${y}px`;
+  // The board may have just been laid out: keep Ryder's parked car beside his stop too.
+  if (!animate && state.rival.at) placeRival(slotOf(state.rival.at));
 }
 
 // ---- The walker's poses: a frame timer that redraws the token's canvas ----------------
@@ -357,7 +419,7 @@ function renderHud(): void {
   const jobLine = state.job ? content.jobs[state.job.id].rungs[state.job.rung].title : 'No job yet';
   const total = tuning.turnsPerWeek + state.bonusTurns;
   dashEl.replaceChildren(
-    h('div', { class: 'where retro' }, `WEEK ${state.week}/${tuning.weeksPerGame} · AT ${stopById(content, state.at).short.toUpperCase()}`),
+    h('div', { class: 'where retro' }, `WEEK ${state.week}/${tuning.weeksPerGame} · ${multi() ? `${nameOf(charId).toUpperCase()} ` : ''}AT ${stopById(content, state.at).short.toUpperCase()}`),
     h('div', { class: 'dash-top' },
       heroEl ? h('div', { class: 'hero-wrap' }, heroEl) : '',
       h('div', { class: 'life' },
@@ -385,8 +447,11 @@ function renderHud(): void {
   const muteBtn = h('button', { class: 'big alt', 'aria-label': muted ? 'Sound off' : 'Sound on' }, muted ? '🔇' : '🔊');
   muteBtn.addEventListener('click', () => { muted = !muted; renderHud(); });
   belowEl.replaceChildren(
-    h('div', { class: 'ticker retro', id: 'ticker' }, currentEvent(state, content) ? `BREAKING: ${currentEvent(state, content)!.news}` : `NEWS: ${content.headlines[(state.week - 1) % content.headlines.length]}`),
+    h('div', { class: 'ticker retro', id: 'ticker' }, currentEvent(state, content) ? `BREAKING: ${currentEvent(state, content)!.news}`
+      : !multi() && state.rival.at && content.rival_watch && state.week > 1 && state.week % 2 === 0 ? content.rival_watch.replace('{stop}', stopById(content, state.rival.at).name)
+      : `NEWS: ${content.headlines[(state.week - 1) % content.headlines.length]}`),
     h('div', { class: 'row' }, endBtn, statsBtn, muteBtn),
+    hintFor(state, content, tuning) ? h('div', { class: 'hint', 'data-testid': 'hint' }, `💡 ${hintFor(state, content, tuning)}`) : '',
     weeksToRent(state, tuning) <= 2 && !state.over
       ? h('div', { class: `chip${weeksToRent(state, tuning) === 1 && state.money < rentNow(state, tuning) + state.debt ? ' crisis' : ''}`, 'data-testid': 'rent-chip' },
         `🏠 Rent ${money(rentNow(state, tuning))} due ${weeksToRent(state, tuning) === 1 ? 'at the end of this week' : 'next week'}.`) : '',
@@ -407,7 +472,9 @@ function openProgress(): void {
   statsVeil.replaceChildren(h('div', { class: 'sheet', role: 'dialog', 'aria-label': "Who's winning" },
     h('h2', { class: 'retro', style: 'margin:0 0 4px' }, "WHO'S WINNING?"),
     h('p', { style: 'margin:0 0 10px;font-size:13px' }, `Week ${state.week} of ${tuning.weeksPerGame}.`),
-    h('div', { class: 'prog-cols' }, col('You', pct), col(content.rival?.name ?? 'Rival', rivalProgress(state))),
+    multi()
+      ? h('div', { class: 'prog-cols' }, ...players.map(p => { const pg = goalProgress(p.state, tuning); return col(nameOf(p.charId), Math.max(0, Math.min(100, Math.round((pg.value / pg.target) * 100)))); }))
+      : h('div', { class: 'prog-cols' }, col('You', pct), col(content.rival?.name ?? 'Rival', rivalProgress(state))),
     h('div', { class: 'row', style: 'margin-top:10px' }, back)));
   statsVeil.classList.add('on');
 }
@@ -954,9 +1021,9 @@ function showRival(then: () => void): void {
 }
 
 /** The weekend card, then the clothes sign and the front page when they apply. */
-function afterWeekend(): void {
+function afterWeekend(then?: () => void): void {
   const wk = report?.weekend;
-  const next = (): void => { weekendVeil.classList.remove('on'); showLottery(() => showGhosted(() => showRent(() => showWardrobe(() => showBill(() => showTheft(() => showRival(() => showRentDue(() => { if (market?.event) showNews(market.event); })))))))); };
+  const next = (): void => { weekendVeil.classList.remove('on'); showLottery(() => showGhosted(() => showRent(() => showWardrobe(() => showBill(() => showTheft(() => showRival(() => showRentDue(() => { if (market?.event) showNews(market.event, then); else then?.(); })))))))); };
   if (!wk) { next(); return; }
   const done = h('button', { class: 'big', id: 'weekend-done' }, `On to week ${state.week}`);
   done.addEventListener('click', next);
@@ -973,11 +1040,11 @@ function afterWeekend(): void {
 }
 
 /** The front page for big news, 1 to 3 times a game. */
-function showNews(ev: MarketEvent | string): void {
+function showNews(ev: MarketEvent | string, then?: () => void): void {
   const headline = typeof ev === 'string' ? ev : ev.news;
   const extra = typeof ev !== 'string';
   const done = h('button', { class: 'big', id: 'news-done' }, 'Done');
-  done.addEventListener('click', () => newsVeil.classList.remove('on'));
+  done.addEventListener('click', () => { newsVeil.classList.remove('on'); then?.(); });
   tone(330, 0.12); setTimeout(() => tone(262, 0.2), 130);
   const filler = () => h('div', { class: 'news-col' }, ...Array.from({ length: 7 }, (_, i) => h('i', { style: `width:${70 + ((i * 37) % 30)}%` })));
   const paper = h('div', { class: 'newspaper', role: 'dialog', 'aria-label': extra ? 'Breaking news' : 'Newspaper' },
@@ -992,26 +1059,61 @@ function showNews(ev: MarketEvent | string): void {
 }
 
 // ---- Week summary and end ------------------------------------------------------------
+/** Where Ryder's car was before the weekend, so it can drive to his new stop. */
+let rivalFrom = -1;
+
 function onEndWeek(): void {
   if (moving) return;
   panelOpen = false; lastResult = null;
   report = endWeek(state, tuning, pickWeekend(content, rng), content.bank, pickSurprise(state, content, tuning, rng), pickTheft(state, content, rng), content);
   market = report.over ? undefined : advanceMarket(state, content, rng);
-  if (!report.over) { rollHiring(state, content, rng); rivalWeek(state, content, rng); }
+  rivalFrom = state.rival.at ? slotOf(state.rival.at) : -1;
+  if (!report.over) { rollHiring(state, content, rng); if (!multi()) rivalWeek(state, content, rng); }
   tone(392, 0.1); tone(330, 0.14);
   renderSummary();
   show('summary');
 }
 
+/** Pass-and-play: hand the screen to the next player still living their life. */
+function passOn(): void {
+  const n = players.length;
+  let j = cur;
+  for (let k = 1; k <= n; k++) { const i = (cur + k) % n; if (!players[i].state.over) { j = i; break; } }
+  if (players[j].state.over) { renderEnd(); show('end'); return; }
+  if (j === cur) return;
+  cur = j; state = players[j].state; charId = players[j].charId;
+  shownStats = null; report = null; market = undefined; lastResult = null; panelOpen = false;
+  buildBoard(); startBlink(); show('board');
+  const c = me();
+  const go = h('button', { class: 'big', id: 'pass-go' }, `I'm ${nameOf(charId)}. Let's go`);
+  go.addEventListener('click', () => weekendVeil.classList.remove('on'));
+  const card = h('div', { class: 'weekend-card pass-card', role: 'dialog', 'aria-label': 'Pass the screen' },
+    c ? sprite(48, 48, ctx => drawPortrait(ctx, c, 'happy'), 'pass-face') : '',
+    h('div', { class: 'weekend-title retro' }, `PASS TO ${nameOf(charId).toUpperCase()}`),
+    h('p', {}, `Week ${state.week}. No peeking at anyone else's bank account.`),
+    h('div', { class: 'row', style: 'margin-top:8px' }, go));
+  weekendVeil.replaceChildren(card);
+  weekendVeil.classList.add('on');
+  centerOnBoard(card);
+  tone(523, 0.08); setTimeout(() => tone(659, 0.1), 90);
+}
+
 function renderSummary(): void {
   if (!report) return;
-  const next = h('button', { class: 'big', id: 'next-week' }, report.over ? 'See how your life turned out' : `Start week ${state.week}`);
+  const allOver = players.every(p => p.state.over);
+  const label = report.over ? (multi() && !allOver ? 'Pass it on' : 'See how your life turned out') : `Start week ${state.week}`;
+  const next = h('button', { class: 'big', id: 'next-week' }, label);
   next.addEventListener('click', () => {
-    if (report?.over) { renderEnd(); show('end'); }
-    else { renderHud(); show('board'); placeCar(slotOf(state.at), false); afterWeekend(); }
+    if (report?.over) { if (multi() && !allOver) passOn(); else { renderEnd(); show('end'); } }
+    else {
+      renderHud(); show('board'); placeCar(slotOf(state.at), false);
+      if (state.rival.at) driveRival(rivalFrom, slotOf(state.rival.at));
+      afterWeekend(multi() ? passOn : undefined);
+    }
   });
   const sumSheet = h('div', { class: 'sheet summary-sheet', role: 'dialog', 'aria-label': 'Week summary' },
-    h('h2', { class: 'retro', style: 'margin:0' }, `WEEK ${report.week} IS OVER`),
+    h('h2', { class: 'retro', style: 'margin:0' }, multi() ? `${nameOf(charId).toUpperCase()}'S WEEK ${report.week} IS OVER` : `WEEK ${report.week} IS OVER`),
+    report.mood ? h('p', { class: 'mood-line', 'data-testid': 'mood' }, report.mood.line.split(report.mood.word)[0], h('b', {}, report.mood.word), report.mood.line.split(report.mood.word)[1] ?? '') : '',
     h('ul', { class: 'summary-lines' }, ...report.lines.map(l => h('li', {}, l.label, h('div', { class: 'tags' }, ...effectTags(l.money ?? 0, {}))))),
     market && Object.values(state.shares).some(n => n > 0) ? h('div', { class: 'result market', style: 'margin:0 0 10px' }, h('b', {}, 'Your stocks over the weekend'),
       h('div', { class: 'tags' }, ...market.moves.filter(m => (state.shares[m.ticker] ?? 0) > 0).map(m => h('span', { class: `tag ${m.to > m.from ? 'up' : m.to < m.from ? 'down' : ''}` }, `${m.ticker} $${m.from}→$${m.to}`)))) : '',
@@ -1047,17 +1149,29 @@ function renderEnd(): void {
     flashTicker(`CHAPTER ${state.chapter}: The economy has not improved.`);
   });
   const again = h('button', { class: 'big alt', id: 'again', style: 'flex:none;width:min(360px,100%)' }, 'Start a new life');
-  again.addEventListener('click', () => { renderSetup(); show('setup'); });
+  again.addEventListener('click', () => { playerCount = players.length; renderSetup(); show('setup'); });
+  // Pass-and-play: everyone's standing, then each player's own review.
+  const pctOf = (s: State): number => { const g = goalProgress(s, tuning); return Math.max(0, Math.min(100, Math.round((g.value / g.target) * 100))); };
+  const table = multi() ? h('table', { class: 'standings', 'data-testid': 'standings' },
+    h('tr', {}, h('th', {}, ''), h('th', {}, 'Player'), h('th', {}, 'Goals'), h('th', {}, 'Net worth')),
+    ...[...players].sort((a, b) => pctOf(b.state) - pctOf(a.state)).map((p, i) => h('tr', {}, h('td', {}, i === 0 ? '🏆' : String(i + 1)), h('td', {}, nameOf(p.charId)), h('td', {}, `${pctOf(p.state)}%`), h('td', {}, money(netWorth(p.state)))))) : '';
+  const others = multi() ? players.map((p, i) => {
+    if (i === cur) return '';
+    const b = h('button', { class: 'big alt', style: 'flex:none;width:min(360px,100%)' }, `See ${nameOf(p.charId)}'s review`);
+    b.addEventListener('click', () => { cur = i; state = p.state; charId = p.charId; renderEnd(); });
+    return b;
+  }) : [];
   endEl.replaceChildren(
     h('div', { class: 'review', 'data-testid': 'life-review' },
-      h('div', { class: 'review-kicker retro' }, `FAST FORWARD · QUARTERLY LIFE REVIEW · CHAPTER ${state.chapter}`),
+      h('div', { class: 'review-kicker retro' }, `FAST FORWARD · QUARTERLY LIFE REVIEW · CHAPTER ${state.chapter}${multi() ? ` · ${nameOf(charId).toUpperCase()}` : ''}`),
       h('h1', { class: 'retro' }, state.won ? 'Goals: met. Somehow.' : "Congratulations. You're a Person."),
       h('p', { class: 'review-sub' }, `${tuning.weeksPerGame} weeks of questionable financial and personal decisions.`),
       h('div', { class: 'review-grades' }, ...rv.grades.map(g => h('div', { class: 'review-row' }, h('span', {}, g.label), h('b', {}, g.text)))),
       h('div', { class: 'review-award' }, h('div', { class: 'review-trophy' }, '🏆'), h('b', {}, rv.award.title), h('p', {}, rv.award.why)),
       h('div', { class: 'review-traits' }, h('span', {}, 'Your personality this chapter:'), ...rv.traits.map(t => h('i', {}, t))),
       h('div', { class: 'verdict' }, ...verdict(state, tuning).map(t => h('p', {}, t)))),
-    cont, again);
+    ...(multi() ? [...others, again] : [cont, again]));
+  if (table) endEl.prepend(h('h2', { class: 'retro', style: 'color:#fff;margin:12px 0 0' }, 'FINAL STANDINGS'), table);
 }
 
 // ---- Hook for the checks ---------------------------------------------------------------

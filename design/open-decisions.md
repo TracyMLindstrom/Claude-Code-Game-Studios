@@ -37,6 +37,13 @@ The prototype in PR #1 implements every row below; the numbers live in
 | Ivory Lofts rent (2026-12-09) | 50% more than EconoNest: $450 a month (was $600) | New |
 | Clerk faces (2026-12-09) | Every clerk has their own face; Rosa got curly hair and gold hoops (she shared Joy's) | New |
 | Platform focus (2026-12-09) | Desktop first for now; phone layout comes later | New |
+| North star (2026-12-12) | "A post-modern satirical look at trying to find balance in life, while also trying to have it all." Cozy, playful satire | New |
+| Difficulty curve (2026-12-12) | Forgiving start (no surprise bills or thefts in weeks 1 to 2); from week 5 prices creep 1% a week | New |
+| Mood word (2026-12-12) | The week recap ends with one word for how the week felt; love-life lines say how it felt, playfully | New |
+| First-week hints (2026-12-12) | Gentle nudges beside the board in weeks 1 to 2 (job, food, rent, home) | New |
+| Ryder on the board (2026-12-12) | Single-player only: his orange car parks at a new stop each week; the ticker spots him every other week. He never takes your job | New |
+| Entry jobs (2026-12-12) | Closed roles say "No openings this week"; Drop Zone (best entry pay) needs 4 shifts of experience first | New |
+| Pass-and-play (2026-12-12) | 1 to 4 players at one screen, each picks a character, shared goals, take turns by week, final standings | New |
 
 ---
 

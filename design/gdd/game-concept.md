@@ -12,6 +12,10 @@
 
 ## Elevator Pitch
 
+> **North star (Tracy, 2026-12-12):** A post-modern satirical look at trying to
+> find balance in life, while also trying to have it all. Cozy at heart: forgiving
+> early, a little harder to balance later. Playful satire, never deep.
+
 > It's a pixel-art life-sim board game where you drive a tiny electric car
 > around a satirical city, spending twelve precious turns a week trying to get
 > rich, educated, healthy, loved, or internet-famous, while the city does

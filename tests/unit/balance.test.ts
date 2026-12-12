@@ -46,8 +46,11 @@ export function playGame(seed: number, strat: Strategy, content: Content = CONTE
     // A dress-coded job needs the outfit first (Thrifty Mart sells Tech Bro).
     const dress = strat.job ? content.jobs[strat.job].rungs[s.job?.rung ?? 0].dress : undefined;
     if (dress === 'biz' && content.outfits[s.outfit].rank < content.outfits.biz.rank && go('thrifty_mart')) tryAct('buy_biz');
-    if (!s.job && go('employment')) {
-      const applies = actionsAt(s, content, 'employment').filter(a => a.apply !== undefined && (!strat.job || a.apply === strat.job) && !blocker(s, content, tuning, a));
+    // No job yet, or a stepping-stone job while the wanted one needs experience first.
+    if ((!s.job || (strat.job && s.job.id !== strat.job)) && go('employment')) {
+      const open = actionsAt(s, content, 'employment').filter(a => a.apply !== undefined && !blocker(s, content, tuning, a));
+      const wanted = open.filter(a => !strat.job || a.apply === strat.job);
+      const applies = wanted.length ? wanted : s.job ? [] : open;
       applies.sort((a, b) => content.jobs[b.apply!].rungs[b.rung ?? 0].pay - content.jobs[a.apply!].rungs[a.rung ?? 0].pay);
       if (applies[0]) act(s, content, tuning, applies[0].id, rng);
     }

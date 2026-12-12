@@ -127,7 +127,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #end .stats { width: min(360px, 100%); color: var(--ink); }
 
 @media (min-aspect-ratio: 1/1) and (min-width: 700px) {
-  :root { --cell: min(calc((100dvh - 24px) / 5), 120px); }
+  :root { --cell: min(calc((100dvh - 24px) / 5), calc((100vw - 360px) / 5), 200px); }
   #board-screen { flex-direction: row; justify-content: center; align-items: center; gap: 16px; padding: 8px; }
   .below { width: 300px; }
   .stats { grid-template-columns: repeat(2, 1fr); }
@@ -521,3 +521,33 @@ html, body { background: var(--night); }
 /* UX review 2026-12-10: thumb-sized hit areas and readable small text. */
 input[type=range] { min-height: 44px; }
 .prod-name { overflow-wrap: anywhere; }
+
+/* Desktop (Tracy, 12-12): the board fills the window, so the center text grows with it. */
+@media (min-aspect-ratio: 1/1) and (min-width: 700px) {
+  .life .goal-value { font-size: calc(var(--cell) * 0.24); }
+  .life-line { font-size: calc(var(--cell) * 0.105); }
+  .where { font-size: calc(var(--cell) * 0.085); }
+  .big-clock .turns { font-size: calc(var(--cell) * 0.4); }
+  .big-clock .turns small { font-size: calc(var(--cell) * 0.095); }
+  .stop .trip { font-size: calc(var(--cell) * 0.095); }
+  .below { width: 320px; }
+}
+
+/* Board review (12-12): Ryder's car, first-week hints, the mood word, pass-and-play. */
+.rival-car { position: absolute; z-index: 3; width: calc(var(--cell) * 0.5); height: calc(var(--cell) * 0.31);
+  transform: translate(-50%, -50%); transition: left 0.18s linear, top 0.18s linear; pointer-events: none; image-rendering: pixelated;
+  filter: drop-shadow(0 2px 0 rgba(0,0,0,0.35)) drop-shadow(0 0 4px #ff8a1f); }
+.rival-tag { position: absolute; z-index: 3; transform: translate(-50%, -150%); pointer-events: none; font-size: clamp(8px, calc(var(--cell) * 0.08), 12px);
+  background: #ff8a1f; color: var(--ink); border: 2px solid var(--ink); border-radius: 3px; padding: 0 4px; font-weight: 800; transition: left 0.18s linear, top 0.18s linear; }
+.hint { font-size: clamp(11px, calc(var(--cell) * 0.095), 16px); font-style: italic; color: #4a3a6a; background: #fff6d6; border: 2px dashed #e0c36a;
+  border-radius: 6px; padding: 3px 8px; margin: 2px 0; text-align: left; }
+.mood-line { margin: 0 0 10px; font-size: 15px; }
+.mood-line b { color: #7d1d55; }
+.players-pick { display: flex; align-items: center; gap: 6px; justify-content: center; margin: 4px 0 8px; }
+.players-pick button { min-width: 44px; min-height: 44px; font: inherit; font-weight: 800; border: 2px solid var(--ink); border-radius: 6px; background: #fff; }
+.players-pick button.on { background: var(--gold); }
+.pick-who { font-weight: 800; margin: 2px 0 6px; }
+.pass-card { text-align: center; }
+.pass-card .pass-face { width: 96px; height: 96px; image-rendering: pixelated; }
+.standings { width: min(420px, 100%); border-collapse: collapse; margin: 6px auto 12px; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); }
+.standings td, .standings th { padding: 6px 8px; border-bottom: 1px solid #0002; text-align: left; }

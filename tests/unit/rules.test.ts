@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import config from '../../data/config.json';
 import stops from '../../data/board_stops.json';
 import {
-  HOME, act, actionsAt, payday, hourlyWage, lifeReview, continueLife, rentNow, pickSurprise, advanceMarket, blocker, netWorth, pickWeekend, startMarket, crisisStats, endWeek, goalProgress, goalScores, pickTheft, rollHiring, isHiring, rivalWeek, rivalProgress, marketRent, makeRng, newState, preview, stopById, travel, travelCost, applyPerk, tuningFrom,
+  HOME, act, actionsAt, payday, hourlyWage, lifeReview, continueLife, rentNow, pickSurprise, advanceMarket, blocker, netWorth, pickWeekend, startMarket, crisisStats, endWeek, goalProgress, goalScores, pickTheft, rollHiring, isHiring, rivalWeek, rivalProgress, marketRent, makeRng, newState, preview, stopById, travel, travelCost, applyPerk, tuningFrom, moodOf, hintFor,
   type Content, type State,
 } from '../../src/game/rules';
 
@@ -631,7 +631,7 @@ describe('Bank of Regrets', () => {
 
 describe('surprise bills', () => {
   it('a bill is paid from cash and the rest goes to debt', () => {
-    const s = at(HOME, { money: 30, ateThisWeek: true });
+    const s = at(HOME, { money: 30, ateThisWeek: true, week: 3 });
     const bill = content.surprise_bills![1];
     const r = endWeek(s, { ...tuning, rentPeriod: 99 }, undefined, undefined, bill);
     expect(r.surprise).toEqual({ bill, paid: 30, owed: bill.amount - 30 });
@@ -722,7 +722,7 @@ describe('A to F additions', () => {
     const entries = Object.keys(content.jobs).filter(j => isHiring(s, j, 0));
     expect(entries.length).toBe(1);
     const closed = Object.keys(content.jobs).find(j => !isHiring(s, j, 0))!;
-    expect(act(s, content, tuning, `apply:${closed}:0`, rng()).reason).toMatch(/Not hiring/);
+    expect(act(s, content, tuning, `apply:${closed}:0`, rng()).reason).toMatch(/No openings/);
     expect(actionsAt(s, content, 'employment').length).toBe(Object.values(content.jobs).reduce((n, j) => n + j.rungs.length, 0));
   });
 
@@ -744,7 +744,7 @@ describe('A to F additions', () => {
   });
 
   it('F: porch pirates take a share of cash on hand, never savings', () => {
-    const s = at(HOME, { ateThisWeek: true, money: 400, savings: 300 });
+    const s = at(HOME, { ateThisWeek: true, week: 3, money: 400, savings: 300 });
     const theft = pickTheft(s, content, () => 0)!;
     expect(theft).toBeDefined();
     const r = endWeek(s, { ...tuning, rentPeriod: 99 }, undefined, undefined, undefined, theft);
@@ -813,5 +813,66 @@ describe('character perks', () => {
   it('every playable character has a perk with a description', () => {
     expect((content.characters ?? []).length).toBe(6);
     for (const c of content.characters ?? []) expect(c.perk?.text, c.id).toBeTruthy();
+  });
+});
+
+describe('board review follow-ups (Tracy 2026-12-12)', () => {
+  it('the week recap names one mood word, never a number', () => {
+    const s = at(HOME, { ateThisWeek: true });
+    const r = endWeek(s, { ...tuning, rentPeriod: 99 }, undefined, undefined, undefined, undefined, content);
+    expect(r.mood).toBeDefined();
+    expect(content.mood!.words.map(w => w.word).concat(content.mood!.low_word)).toContain(r.mood!.word);
+    expect(r.mood!.line).not.toMatch(/\d/);
+  });
+
+  it('a good week reads better than a hungry one', () => {
+    const good = moodOf(at(HOME), content.mood, 8)!.word;
+    const bad = moodOf(at(HOME), content.mood, -15)!.word;
+    expect(good).toBe(content.mood!.words[0].word);
+    expect(bad).toBe(content.mood!.words[content.mood!.words.length - 1].word);
+  });
+
+  it('a forgiving start: no surprise bill or theft in the grace weeks', () => {
+    const s = at(HOME, { ateThisWeek: true, money: 400 });
+    const r = endWeek(s, { ...tuning, rentPeriod: 99 }, undefined, undefined, content.surprise_bills![0], content.thefts![0]);
+    expect(s.week - 1).toBeLessThanOrEqual(tuning.graceWeeks);
+    expect(r.surprise).toBeUndefined();
+    expect(r.theft).toBeUndefined();
+  });
+
+  it('the gentle squeeze: prices creep up only from the squeeze week', () => {
+    const early = at(HOME, { ateThisWeek: true, week: 1 });
+    endWeek(early, { ...tuning, rentPeriod: 99 });
+    expect(early.priceLevel).toBe(1);
+    const late = at(HOME, { ateThisWeek: true, week: tuning.squeezeFromWeek });
+    endWeek(late, { ...tuning, rentPeriod: 99 });
+    expect(late.priceLevel).toBeGreaterThan(1);
+  });
+
+  it('a match you skip this week shows up in the recap before they ghost you', () => {
+    const s = at(HOME, { ateThisWeek: true });
+    s.romance = { ...s.romance, match: 'jordan', spark: 30, status: 'dating', sawThisWeek: false };
+    const r = endWeek(s, { ...tuning, rentPeriod: 99 }, undefined, undefined, undefined, undefined, content);
+    expect(r.lines.some(l => l.label.includes('Jordan') && l.label.includes('heard from you'))).toBe(true);
+  });
+
+  it('the best-paying entry job wants a little experience first, and closed roles say "No openings"', () => {
+    const pay = (id: string): number => content.jobs[id].rungs[0].pay;
+    const best = Object.keys(content.jobs).sort((a, b) => pay(b) - pay(a))[0];
+    expect(content.jobs[best].rungs[0].needs?.shifts).toBeGreaterThan(0);
+  });
+
+  it('first-week hints nudge toward a job, then food, and stop after the hint weeks', () => {
+    expect(hintFor(at(HOME), content, tuning)).toBe(content.hints!.job);
+    expect(hintFor(at(HOME, { job: { id: 'grease', rung: 0, shifts: 0 } as State['job'] }), content, tuning)).toBe(content.hints!.food);
+    expect(hintFor(at(HOME, { week: content.hints!.weeks + 1 }), content, tuning)).toBeNull();
+  });
+
+  it("Ryder's car moves to a new stop each week", () => {
+    const s = at(HOME);
+    s.rival.at = content.rival_haunts![0];
+    rivalWeek(s, content, rng());
+    expect(content.rival_haunts).toContain(s.rival.at);
+    expect(s.rival.at).not.toBe(content.rival_haunts![0]);
   });
 });

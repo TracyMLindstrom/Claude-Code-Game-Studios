@@ -165,5 +165,26 @@
     "max": 100,
     "step": 10,
     "_doc": "Starting Clout goal slider. Clout starts near 5."
+  },
+  "grace_weeks": {
+    "value": 2,
+    "min": 0,
+    "max": 12,
+    "step": 1,
+    "_doc": "Forgiving start (Tracy 2026-12-12): no surprise bills or thefts in the first this-many weeks."
+  },
+  "squeeze_from_week": {
+    "value": 5,
+    "min": 1,
+    "max": 20,
+    "step": 1,
+    "_doc": "Gentle squeeze: from this week on, prices creep up a little each week (cozy, not tense)."
+  },
+  "weekly_price_creep": {
+    "value": 0.01,
+    "min": 0,
+    "max": 0.1,
+    "step": 0.005,
+    "_doc": "How much every price rises each week from squeeze_from_week. 0.01 = about 8% by week 12."
   }
 }

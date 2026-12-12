@@ -40,6 +40,8 @@ test('driving costs turns by distance and opens the stop, and a job pays per shi
   await expect(page.locator('#panel .sheet')).toBeVisible();
   // EconoNest to the Job Center is 5 spaces the short way round.
   expect(await turns(page)).toBe(config.turns_per_week.value - Math.ceil(5 / config.travel_slots_per_turn.value));
+  // Drop Zone's entry job pays best, so it wants a few shifts of experience from somewhere else first.
+  await page.evaluate(n => { (window.game!.state as { experience: number }).experience = n; }, stops.jobs.dropzone.rungs[0].needs!.shifts!);
   await page.click('[data-business="dropzone"]');
   await page.click('[data-action="apply:dropzone:0"]');
   await expect(page.locator('#hired')).toContainText('Package Picker');

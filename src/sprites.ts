@@ -34,7 +34,12 @@ export function drawBuilding(ctx: CanvasRenderingContext2D, icon: string, roof: 
 }
 
 /** Draws the 16x10 electric car, facing right. */
-export function drawCar(ctx: CanvasRenderingContext2D): void {
+/** Ryder Di's car: the same little coupe in show-off orange. */
+export function drawRivalCar(ctx: CanvasRenderingContext2D): void {
+  drawCar(ctx, { b: '#ff8a1f', l: '#ffe2b8', y: '#ffffff' });
+}
+
+export function drawCar(ctx: CanvasRenderingContext2D, colors: Record<string, string> = {}): void {
   const rows = [
     '................',
     '....kkkkkkk.....',
@@ -47,7 +52,7 @@ export function drawCar(ctx: CanvasRenderingContext2D): void {
     '..kddk....kddk..',
     '...kk......kk...',
   ];
-  const pal: Record<string, string> = { k: '#1b1b2f', b: '#2ce8f5', l: '#c0f5ff', y: '#fee761', w: '#ffffff', d: '#5a6988' };
+  const pal: Record<string, string> = { k: '#1b1b2f', b: '#2ce8f5', l: '#c0f5ff', y: '#fee761', w: '#ffffff', d: '#5a6988', ...colors };
   ctx.clearRect(0, 0, 16, 10);
   rows.forEach((row, y) => [...row].forEach((c, x) => {
     if (pal[c]) { ctx.fillStyle = pal[c]; ctx.fillRect(x, y, 1, 1); }
