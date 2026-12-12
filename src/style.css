@@ -666,3 +666,7 @@ input[type=range] { min-height: 44px; }
 .dash-news .chip.crisis { background: #ffd0d4; }
 .dash-bar .big { flex: 0 1 calc(var(--cell) * 1.4); }
 .dash-bar .big.alt[aria-label] { flex: 0 0 auto; }
+/* Bigger news and note text (Tracy 12-12: the styling works, the words were small). */
+.clip-mast { font-size: clamp(12px, calc(var(--cell) * 0.085), 17px); }
+.clipping .ticker { font-size: clamp(14px, calc(var(--cell) * 0.105), 21px); }
+.dash-news .hint, .dash-news .chip { font-size: clamp(13px, calc(var(--cell) * 0.09), 18px); line-height: 1.25; }
