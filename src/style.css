@@ -622,3 +622,47 @@ input[type=range] { min-height: 44px; }
 .sheet.in-middle .tag { font-size: clamp(12px, calc(var(--cell) * 0.075), 15px) !important; }
 /* Phone (portrait): the controls sit under the board instead. */
 .screen > .dash-controls { width: calc(var(--cell) * 7); border-left: 0; padding: 6px 0; flex: none; }
+
+/* ---- The middle, classic style (Tracy 12-12): you in the center, the clock bottom-middle, actions along the bottom ---- */
+.dash { display: grid !important; grid-template-rows: auto 1fr auto; grid-template-columns: 1fr; gap: 4px; padding: 6px 12px 8px !important; }
+.dash-mid { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px; min-height: 0; }
+.dash-mid .life { justify-self: end; text-align: right; }
+.dash-mid .life-line { white-space: nowrap; }
+.dash-mid .hero-wrap { height: auto; }
+.dash-mid .hero { width: calc(var(--cell) * 1.15); height: calc(var(--cell) * 1.15); max-height: none; }
+.dash-news { justify-self: start; display: flex; flex-direction: column; gap: 6px; max-width: calc(var(--cell) * 1.45); min-width: 0; }
+.dash-news .ticker { white-space: normal; font-size: clamp(10px, calc(var(--cell) * 0.065), 13px); }
+.dash-news .hint, .dash-news .chip { font-size: clamp(11px, calc(var(--cell) * 0.07), 14px); margin: 0; }
+.dash-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; border-top: 2px dashed #1b1b2f33; padding-top: 6px; }
+.bar-side { display: flex; gap: 8px; justify-self: end; }
+.bar-side.right { justify-self: start; }
+.dash-bar .big { min-height: 44px; padding: 6px 16px; font-size: clamp(13px, calc(var(--cell) * 0.09), 17px); }
+.dash-bar .big-clock { border: 0 !important; padding: 0 !important; display: flex; align-items: center; gap: 6px; }
+.dash .dash-bar .clock { width: calc(var(--cell) * 0.55); height: calc(var(--cell) * 0.55); }
+.dash .dash-bar .turns { font-size: calc(var(--cell) * 0.24); }
+.dash .dash-bar .turns small { font-size: clamp(10px, calc(var(--cell) * 0.065), 13px); }
+.screen > .dash-controls { display: flex; flex-direction: column; gap: 6px; }
+.screen > .dash-controls .dash-bar { border-top: 0; }
+
+/* The week clock in its own lot, bottom middle (Tracy 12-12). */
+.clock-lot { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  margin: 10% 8%; background: var(--paper); border: 3px solid var(--ink); border-radius: 8px; box-shadow: 0 3px 0 #00000055; pointer-events: none; }
+.clock-lot .clock { width: calc(var(--cell) * 0.52); height: calc(var(--cell) * 0.52); image-rendering: pixelated; }
+.clock-lot .turns { font-size: calc(var(--cell) * 0.17); font-weight: 800; line-height: 1; display: flex; align-items: baseline; gap: 4px; }
+.clock-lot .turns small { font-size: clamp(9px, calc(var(--cell) * 0.06), 12px); font-weight: 700; display: inline; color: var(--ink); }
+.dash-bar { display: flex !important; justify-content: center; gap: 10px; }
+.dash-bar .big { min-width: calc(var(--cell) * 0.9); }
+/* News and notes in the middle share the board's look: paper, ink outlines, a little tilt (Tracy 12-12). */
+.clipping { background: #f6efdc; border: 2px solid var(--ink); box-shadow: 3px 3px 0 #1b1b2f33; padding: 6px 10px 8px; transform: rotate(-1.2deg);
+  background-image: repeating-linear-gradient(0deg, transparent 0 7px, #1b1b2f0d 7px 8px); }
+.clip-mast { font-family: Georgia, 'Times New Roman', serif; font-weight: 900; font-size: clamp(11px, calc(var(--cell) * 0.07), 14px);
+  text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 2px solid var(--ink); margin-bottom: 4px; padding-bottom: 2px; text-align: center; }
+.clipping .ticker { background: none !important; color: var(--ink) !important; border: 0 !important; padding: 0; border-radius: 0; white-space: normal;
+  font-family: Georgia, 'Times New Roman', serif; font-weight: 700; font-size: clamp(12px, calc(var(--cell) * 0.08), 16px); line-height: 1.25; text-align: center; overflow: visible; }
+.dash-news .hint, .dash-news .chip { background: #fff6b8; border: 2px solid var(--ink); border-radius: 2px; box-shadow: 3px 3px 0 #1b1b2f33;
+  font-style: normal; color: var(--ink); padding: 6px 10px; transform: rotate(0.8deg); position: relative; }
+.dash-news .hint::before, .dash-news .chip::before { content: ""; position: absolute; top: -6px; left: 50%; width: 10px; height: 10px; margin-left: -5px;
+  border-radius: 50%; background: var(--hot); border: 2px solid var(--ink); }
+.dash-news .chip.crisis { background: #ffd0d4; }
+.dash-bar .big { flex: 0 1 calc(var(--cell) * 1.4); }
+.dash-bar .big.alt[aria-label] { flex: 0 0 auto; }

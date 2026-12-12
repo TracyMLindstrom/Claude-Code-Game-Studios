@@ -47,6 +47,9 @@ The prototype in PR #1 implements every row below; the numbers live in
 | Board shape (2026-12-12) | Wide rectangle, 7 lots across and 5 down, with 4 little parks; controls and news live in the middle; travel 7 spaces a turn | New |
 | Notifications (2026-12-12) | Every card is exactly the middle's shape; the week recap reads as a short story beside your portrait | New |
 | Trip times (2026-12-12) | Shown only when you point at a building | New |
+| Clock and actions (2026-12-12) | Clock sits in the bottom-middle lot (where a park was); your character is centered; End week, Stats and sound run along the bottom of the middle | New |
+| News look (2026-12-12) | Headlines are a clipping from "The Daily Scroll"; hints and rent notes are pinned paper notes | New |
+| Ryder on the board (2026-12-12) | Removed: everyone starts their turn at home, so only your own car shows. Ryder still appears in the paper | Replaces the board-review call |
 
 ---
 

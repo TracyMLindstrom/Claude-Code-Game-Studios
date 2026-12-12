@@ -1056,7 +1056,7 @@
     "bank",
     "gig_depot",
     "grease_bucket",
-    "park:3",
+    "clock",
     "upsell",
     "haul_hall",
     "influence_factory",
@@ -2842,5 +2842,5 @@
     "haul_hall"
   ],
   "rival_watch": "RYDER WATCH: Ryder Di's car was spotted at {stop}.",
-  "_board_doc": "Slots clockwise from the top-left of a 7-wide, 5-tall board (Tracy 2026-12-12: a wide rectangle like the classic genre's screens). 'park:' slots are little parks: no building, nothing to visit, the road still runs past."
+  "_board_doc": "Slots clockwise from the top-left of a 7-wide, 5-tall board (Tracy 2026-12-12: a wide rectangle like the classic genre's screens). 'park:' slots are little parks: no building, nothing to visit, the road still runs past. The 'clock' slot (bottom middle, Tracy 2026-12-12) holds the week clock, like the classic; it is not a stop."
 }

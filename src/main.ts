@@ -194,6 +194,7 @@ function startGame(goal: Targets): void {
 }
 
 // ---- Board ------------------------------------------------------------------------------
+let clockLot: HTMLElement | null = null;
 let rivalCarEl: HTMLCanvasElement | null = null, rivalTagEl: HTMLElement | null = null;
 let boardGrid: HTMLDivElement, carEl: HTMLCanvasElement, walkerEl: HTMLCanvasElement, walkerX = 18, dashEl: HTMLDivElement, belowEl: HTMLDivElement;
 const stopEls: HTMLButtonElement[] = [];
@@ -216,6 +217,11 @@ function buildBoard(): void {
   stopEls.length = 0;
   content.board.forEach((slot, i) => {
     const [r, c] = cellOf(i);
+    if (slot === 'clock') { // the week clock sits in the bottom-middle lot, like the classic
+      clockLot = h('div', { class: 'clock-lot', style: `grid-row:${r};grid-column:${c}` });
+      boardGrid.append(clockLot);
+      return;
+    }
     if (slot.startsWith('park:')) { // a little park between the buildings: nothing to visit
       boardGrid.append(h('div', { class: 'park', style: `grid-row:${r};grid-column:${c}`, 'aria-hidden': 'true' }, sprite(32, 32, ctx => drawPark(ctx, i), 'tile')));
       return;
@@ -237,13 +243,9 @@ function buildBoard(): void {
   walkerEl = sprite(16, 24, ctx => drawWalker(ctx, 'idle', 0, myLook()), 'walker');
   walkerEl.style.left = `${walkerX}%`;
   boardGrid.append(dashEl, h('div', { class: 'stage' }, walkerEl), carEl);
-  // Ryder's car parks around town in single-player; real players replace him in pass-and-play.
+  // Everyone starts their turn at home, so the board shows only your own car (Tracy 12-12).
+  // Ryder still turns up in the paper; his car no longer parks on the board.
   rivalCarEl = null; rivalTagEl = null;
-  if (!multi() && content.rival) {
-    rivalCarEl = sprite(16, 10, drawRivalCar, 'rival-car');
-    rivalTagEl = h('div', { class: 'rival-tag retro', 'aria-hidden': 'true' }, content.rival.name.split(' ')[0].toUpperCase());
-    boardGrid.append(rivalCarEl, rivalTagEl);
-  }
   belowEl = h('div', { class: 'dash-controls' });
   boardEl.replaceChildren(boardGrid);
   placeCar(slotOf(state.at), false);
@@ -426,23 +428,6 @@ function renderHud(): void {
   heroEl = c ? sprite(48, 48, ctx => drawPortrait(ctx, c, mood), 'hero') : null;
   const jobLine = state.job ? content.jobs[state.job.id].rungs[state.job.rung].title : 'No job yet';
   const total = tuning.turnsPerWeek + state.bonusTurns;
-  dashEl.replaceChildren(
-    h('div', { class: 'where retro' }, `WEEK ${state.week}/${tuning.weeksPerGame} · ${multi() ? `${nameOf(charId).toUpperCase()} ` : ''}AT ${stopById(content, state.at).short.toUpperCase()}`),
-    h('div', { class: 'dash-top' },
-      heroEl ? h('div', { class: 'hero-wrap' }, heroEl) : '',
-      h('div', { class: 'life' },
-        h('div', { class: 'goal-value', 'data-testid': 'money' }, money(state.money)),
-        h('div', { class: 'life-line' }, `💼 ${jobLine}`),
-        h('div', { class: 'life-line' }, `🏠 ${stopById(content, state.home).short}`),
-        h('div', { class: 'life-line', 'data-testid': 'love-line' }, loveLine()),
-        state.savings ? h('div', { class: 'life-line' }, `🐷 ${money(state.savings)} saved`) : '',
-        state.debt ? h('div', { class: 'life-line owe' }, `⚠ ${money(state.debt)} owed`) : '')),
-    h('div', { class: 'big-clock' },
-      sprite(32, 32, ctx => drawClock(ctx, total, state.turnsLeft), 'clock'),
-      h('div', { class: 'turns', 'data-testid': 'turns' }, String(state.turnsLeft),
-        h('small', {}, `of ${total} turns left this week`))),
-  );
-
   // The Stats button pulses when a score changes behind the scenes.
   const was = shownStats ?? state.stats;
   const up = ACTIVE_STATS.some(k => state.stats[k] > was[k]), down = ACTIVE_STATS.some(k => state.stats[k] < was[k]);
@@ -454,19 +439,40 @@ function renderHud(): void {
   endBtn.addEventListener('click', onEndWeek);
   const muteBtn = h('button', { class: 'big alt', 'aria-label': muted ? 'Sound off' : 'Sound on' }, muted ? '🔇' : '🔊');
   muteBtn.addEventListener('click', () => { muted = !muted; renderHud(); });
-  // Wide screens keep the controls inside the middle of the board; tall phone screens put them under it.
-  if (matchMedia('(min-aspect-ratio: 1/1)').matches) dashEl.append(belowEl); else boardEl.append(belowEl);
-  belowEl.replaceChildren(
-    h('div', { class: 'ticker retro', id: 'ticker' }, currentEvent(state, content) ? `BREAKING: ${currentEvent(state, content)!.news}`
-      : !multi() && state.rival.at && content.rival_watch && state.week > 1 && state.week % 2 === 0 ? content.rival_watch.replace('{stop}', stopById(content, state.rival.at).name)
-      : `NEWS: ${content.headlines[(state.week - 1) % content.headlines.length]}`),
-    h('div', { class: 'row' }, endBtn, statsBtn, muteBtn),
+  const where = h('div', { class: 'where retro' }, `WEEK ${state.week}/${tuning.weeksPerGame} · ${multi() ? `${nameOf(charId).toUpperCase()} ` : ''}AT ${stopById(content, state.at).short.toUpperCase()}`);
+  // Your life at a glance on the left, you in the middle, the news on the right.
+  const life = h('div', { class: 'life' },
+    h('div', { class: 'goal-value', 'data-testid': 'money' }, money(state.money)),
+    h('div', { class: 'life-line' }, `💼 ${jobLine}`),
+    h('div', { class: 'life-line' }, `🏠 ${stopById(content, state.home).short}`),
+    h('div', { class: 'life-line', 'data-testid': 'love-line' }, loveLine()),
+    state.savings ? h('div', { class: 'life-line' }, `🐷 ${money(state.savings)} saved`) : '',
+    state.debt ? h('div', { class: 'life-line owe' }, `⚠ ${money(state.debt)} owed`) : '');
+  const news = h('div', { class: 'dash-news' },
+    // The news is a little clipping from the town paper, not a terminal readout.
+    h('div', { class: 'clipping' },
+      h('div', { class: 'clip-mast' }, currentEvent(state, content) ? 'The Daily Scroll · EXTRA!' : 'The Daily Scroll'),
+      h('div', { class: 'ticker', id: 'ticker' }, currentEvent(state, content) ? currentEvent(state, content)!.news
+        : !multi() && state.rival.at && content.rival_watch && state.week > 1 && state.week % 2 === 0 ? content.rival_watch.replace('{stop}', stopById(content, state.rival.at).name).replace(/^RYDER WATCH: /, '')
+        : content.headlines[(state.week - 1) % content.headlines.length])),
     hintFor(state, content, tuning) ? h('div', { class: 'hint', 'data-testid': 'hint' }, `💡 ${hintFor(state, content, tuning)}`) : '',
     weeksToRent(state, tuning) <= 2 && !state.over
       ? h('div', { class: `chip${weeksToRent(state, tuning) === 1 && state.money < rentNow(state, tuning) + state.debt ? ' crisis' : ''}`, 'data-testid': 'rent-chip' },
         `🏠 Rent ${money(rentNow(state, tuning))} due ${weeksToRent(state, tuning) === 1 ? 'at the end of this week' : 'next week'}.`) : '',
-    state.debt > 0 ? h('div', { class: 'chip crisis' }, `You owe $${state.debt} in unpaid bills. It comes out first next week.`) : '',
-  );
+    state.debt > 0 ? h('div', { class: 'chip crisis' }, `You owe $${state.debt} in unpaid bills. It comes out first next week.`) : '');
+  // Along the bottom, like the classic: actions on either side, the week clock in the middle.
+  const bar = h('div', { class: 'dash-bar' }, endBtn, statsBtn, muteBtn);
+  // The week clock lives in its own lot at the bottom middle of the board.
+  clockLot?.replaceChildren(
+    sprite(32, 32, ctx => drawClock(ctx, total, state.turnsLeft), 'clock'),
+    h('div', { class: 'turns', 'data-testid': 'turns' }, String(state.turnsLeft), h('small', {}, `of ${total} left`)));
+  const wide = matchMedia('(min-aspect-ratio: 1/1)').matches;
+  dashEl.replaceChildren(where,
+    h('div', { class: 'dash-mid' }, life, heroEl ? h('div', { class: 'hero-wrap' }, heroEl) : h('div', {}), wide ? news : h('div', {})),
+    wide ? bar : '');
+  // Tall phone screens: the bar and the news sit under the board instead.
+  if (wide) belowEl.remove();
+  else { belowEl.replaceChildren(bar, news); boardEl.append(belowEl); }
 }
 
 /** Who's winning: one vertical bar per player, as a percent toward their goal. No checklist. */
