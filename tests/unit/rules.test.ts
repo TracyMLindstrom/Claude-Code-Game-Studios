@@ -777,7 +777,7 @@ describe('A to F additions', () => {
 
 describe('content integrity', () => {
   it('every board space is a real stop, with no empty lots left', () => {
-    for (const id of content.board) expect(content.stops.some(s => s.id === id), id).toBe(true);
+    for (const id of content.board.filter(b => !b.startsWith('park:'))) expect(content.stops.some(s => s.id === id), id).toBe(true);
   });
 
   it('every degree a job asks for exists', () => {

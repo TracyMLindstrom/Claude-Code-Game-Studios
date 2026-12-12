@@ -12,7 +12,7 @@ import {
 import { audioContext, install, params, seedFrom } from './hook';
 import { drawStorefront } from './storefront';
 import { drawPortrait, type CharacterDef, type Mood } from './portraits';
-import { drawAmbulance, drawBuilding, drawCar, drawRivalCar, drawPerson, drawClock, drawRoom, drawSignHolder, drawTile, drawTown, drawWalker, drawIcon, RIVAL_LOOK, PLAYER_LOOK, POSE_FRAMES, type WalkerLook, type Pose, type Side } from './sprites';
+import { drawAmbulance, drawBuilding, drawCar, drawRivalCar, drawPark, drawPerson, drawClock, drawRoom, drawSignHolder, drawTile, drawTown, drawWalker, drawIcon, RIVAL_LOOK, PLAYER_LOOK, POSE_FRAMES, type WalkerLook, type Pose, type Side } from './sprites';
 
 // ---- Data -------------------------------------------------------------------------------
 const tuning = tuningFrom(config);
@@ -198,20 +198,28 @@ let rivalCarEl: HTMLCanvasElement | null = null, rivalTagEl: HTMLElement | null 
 let boardGrid: HTMLDivElement, carEl: HTMLCanvasElement, walkerEl: HTMLCanvasElement, walkerX = 18, dashEl: HTMLDivElement, belowEl: HTMLDivElement;
 const stopEls: HTMLButtonElement[] = [];
 
+/** The board is a wide rectangle (Tracy 2026-12-12): COLS lots across, ROWS down. */
+const COLS = 7, ROWS = 5;
+
 /** Grid row and column (1-based) of perimeter slot i, clockwise from the top-left. */
 function cellOf(i: number): [number, number] {
-  if (i <= 4) return [1, i + 1];
-  if (i <= 7) return [i - 3, 5];
-  if (i <= 12) return [5, 13 - i];
-  return [17 - i, 1];
+  const side = ROWS - 2;
+  if (i < COLS) return [1, i + 1];
+  if (i < COLS + side) return [i - COLS + 2, COLS];
+  if (i < COLS * 2 + side) return [ROWS, COLS * 2 + side - i];
+  return [ROWS - (i - (COLS * 2 + side)) - 1, 1];
 }
 
 function buildBoard(): void {
-  boardGrid = h('div', { class: 'board' });
-  boardGrid.append(sprite(160, 160, ctx => drawTown(ctx, content.board.map((_, i) => roadPt(i))), 'streets'));
+  boardGrid = h('div', { class: 'board', style: `--cols:${COLS};--rows:${ROWS}` });
+  boardGrid.append(sprite(COLS * 32, ROWS * 32, ctx => drawTown(ctx, content.board.map((_, i) => roadPt(i)), COLS, ROWS), 'streets'));
   stopEls.length = 0;
   content.board.forEach((slot, i) => {
     const [r, c] = cellOf(i);
+    if (slot.startsWith('park:')) { // a little park between the buildings: nothing to visit
+      boardGrid.append(h('div', { class: 'park', style: `grid-row:${r};grid-column:${c}`, 'aria-hidden': 'true' }, sprite(32, 32, ctx => drawPark(ctx, i), 'tile')));
+      return;
+    }
     const lot = slot.startsWith('lot:');
     const stop = lot ? null : stopById(content, slot);
     const name = lot ? slot.slice(4) : stop!.short;
@@ -236,8 +244,8 @@ function buildBoard(): void {
     rivalTagEl = h('div', { class: 'rival-tag retro', 'aria-hidden': 'true' }, content.rival.name.split(' ')[0].toUpperCase());
     boardGrid.append(rivalCarEl, rivalTagEl);
   }
-  belowEl = h('div', { class: 'below' });
-  boardEl.replaceChildren(boardGrid, belowEl);
+  belowEl = h('div', { class: 'dash-controls' });
+  boardEl.replaceChildren(boardGrid);
   placeCar(slotOf(state.at), false);
   if (state.rival.at) placeRival(slotOf(state.rival.at));
   renderHud();
@@ -247,7 +255,7 @@ const slotOf = (id: string): number => content.board.indexOf(id);
 
 /** Which side of the board a cell is on; corners count as their row. */
 function sideOf(r: number, c: number): Side {
-  return r === 1 ? 'top' : r === 5 ? 'bottom' : c === 5 ? 'right' : 'left';
+  return r === 1 ? 'top' : r === ROWS ? 'bottom' : c === COLS ? 'right' : 'left';
 }
 
 /**
@@ -257,19 +265,19 @@ function sideOf(r: number, c: number): Side {
  */
 function roadPt(i: number): [number, number] {
   const [r, c] = cellOf(i);
-  const corner = (r === 1 || r === 5) && (c === 1 || c === 5);
-  if (corner) return [c === 1 ? 1.08 : 3.92, r === 1 ? 1.08 : 3.92];
+  const corner = (r === 1 || r === ROWS) && (c === 1 || c === COLS);
+  if (corner) return [c === 1 ? 1.08 : COLS - 1.08, r === 1 ? 1.08 : ROWS - 1.08];
   const w = [0, 0.05, -0.02][i % 3]; // + bends toward the middle
   const d = 1.2 + w;
   if (r === 1) return [c - 0.5, d];
-  if (r === 5) return [c - 0.5, 5 - d];
+  if (r === ROWS) return [c - 0.5, ROWS - d];
   if (c === 1) return [d, r - 0.5];
-  return [5 - d, r - 0.5];
+  return [COLS - d, r - 0.5];
 }
 
 /** Where the car sits on the ring road beside slot i, in board pixels. */
 function posOf(i: number): [number, number] {
-  const cell = boardGrid.clientWidth / 5;
+  const cell = boardGrid.clientWidth / COLS;
   const [x, y] = roadPt(i);
   return [x * cell, y * cell];
 }
@@ -277,8 +285,8 @@ function posOf(i: number): [number, number] {
 /** Ryder's car beside slot i, nudged off your lane so the two cars never sit on top of each other. */
 function placeRival(i: number): void {
   if (!rivalCarEl || !rivalTagEl || i < 0) return;
-  const [x, y] = posOf(i), cell = boardGrid.clientWidth / 5;
-  const [cx, cy] = [x + (x < cell * 2.5 ? cell * 0.28 : -cell * 0.28), y + (y < cell * 2.5 ? cell * 0.22 : -cell * 0.22)];
+  const [x, y] = posOf(i), cell = boardGrid.clientWidth / COLS;
+  const [cx, cy] = [x + (x < cell * COLS / 2 ? cell * 0.28 : -cell * 0.28), y + (y < cell * ROWS / 2 ? cell * 0.22 : -cell * 0.22)];
   for (const el of [rivalCarEl, rivalTagEl]) { el.style.left = `${cx}px`; el.style.top = `${cy}px`; }
 }
 /** Ryder drives to his new stop, one space at a time, the short way round. */
@@ -442,10 +450,12 @@ function renderHud(): void {
   const crisis = crisisStats(state, tuning).length > 0;
   const statsBtn = h('button', { class: `big alt stats-btn${down ? ' fell' : up ? ' rose' : ''}${crisis ? ' crisis' : ''}`, id: 'open-stats' }, '📊 Stats');
   statsBtn.addEventListener('click', openStats);
-  const endBtn = h('button', { class: 'big', id: 'end-week' }, state.turnsLeft === 0 ? 'End week (no turns left)' : `End week (${state.turnsLeft} unused)`);
+  const endBtn = h('button', { class: 'big', id: 'end-week' }, 'End week');
   endBtn.addEventListener('click', onEndWeek);
   const muteBtn = h('button', { class: 'big alt', 'aria-label': muted ? 'Sound off' : 'Sound on' }, muted ? '🔇' : '🔊');
   muteBtn.addEventListener('click', () => { muted = !muted; renderHud(); });
+  // Wide screens keep the controls inside the middle of the board; tall phone screens put them under it.
+  if (matchMedia('(min-aspect-ratio: 1/1)').matches) dashEl.append(belowEl); else boardEl.append(belowEl);
   belowEl.replaceChildren(
     h('div', { class: 'ticker retro', id: 'ticker' }, currentEvent(state, content) ? `BREAKING: ${currentEvent(state, content)!.news}`
       : !multi() && state.rival.at && content.rival_watch && state.week > 1 && state.week % 2 === 0 ? content.rival_watch.replace('{stop}', stopById(content, state.rival.at).name)
@@ -883,19 +893,22 @@ app.append(weekendVeil, newsVeil);
 /** Places a card inside the middle of the board (the town's center), not as a pop-up. */
 function inMiddle(card: HTMLElement, fill = false): void {
   if (!boardGrid) return;
-  const b = boardGrid.getBoundingClientRect(), a = app.getBoundingClientRect();
-  // A stop you walk into fills most of the board; short cards sit in the middle.
-  const cell = b.width / 5, pad = cell * (fill ? 0.22 : 0.6);
+  const m = dashEl.getBoundingClientRect(), a = app.getBoundingClientRect();
+  // Notifications take exactly the middle's shape; a stop you walk into also covers the road around it.
+  const cell = boardGrid.clientWidth / COLS, grow = fill ? cell * 0.62 : 0;
+  const b = { left: m.left - grow, top: m.top - grow, width: m.width + grow * 2, height: m.height + grow * 2 };
   card.classList.add('in-middle');
-  card.style.left = `${b.left - a.left + pad}px`;
-  card.style.top = `${b.top - a.top + pad}px`;
-  card.style.width = `${b.width - pad * 2}px`;
-  card.style.maxHeight = `${b.height - pad * 2}px`;
-  if (fill) { card.style.height = `${b.height - pad * 2}px`; return; }
+  card.style.left = `${b.left - a.left}px`;
+  card.style.top = `${b.top - a.top}px`;
+  card.style.width = `${b.width}px`;
+  card.style.maxHeight = `${b.height}px`;
+  // Every card is exactly the middle's shape; anything longer scrolls inside it.
+  card.style.height = `${b.height}px`;
+  if (fill) return;
   // A short card sits centered in the middle of the board, not pinned to the top.
   requestAnimationFrame(() => {
     const free = b.height - card.offsetHeight;
-    card.style.top = `${b.top - a.top + Math.max(pad, free / 2)}px`;
+    card.style.top = `${b.top - a.top + Math.max(0, free / 2)}px`;
   });
 }
 const centerOnBoard = (card: HTMLElement): void => inMiddle(card);
@@ -1111,10 +1124,16 @@ function renderSummary(): void {
       afterWeekend(multi() ? passOn : undefined);
     }
   });
+  const face = me();
   const sumSheet = h('div', { class: 'sheet summary-sheet', role: 'dialog', 'aria-label': 'Week summary' },
+    face ? sprite(48, 48, ctx => drawPortrait(ctx, face, report!.mood && /glow|good/.test(report!.mood.word) ? 'happy' : report!.mood && /run|empty|frazz/.test(report!.mood.word) ? 'wince' : 'idle'), 'summary-face') : '',
     h('h2', { class: 'retro', style: 'margin:0' }, multi() ? `${nameOf(charId).toUpperCase()}'S WEEK ${report.week} IS OVER` : `WEEK ${report.week} IS OVER`),
     report.mood ? h('p', { class: 'mood-line', 'data-testid': 'mood' }, report.mood.line.split(report.mood.word)[0], h('b', {}, report.mood.word), report.mood.line.split(report.mood.word)[1] ?? '') : '',
-    h('ul', { class: 'summary-lines' }, ...report.lines.map(l => h('li', {}, l.label, h('div', { class: 'tags' }, ...effectTags(l.money ?? 0, {}))))),
+    h('p', { class: 'summary-story' }, ...report.lines.flatMap(l => {
+      const text = /[.!?"]$/.test(l.label) ? l.label : `${l.label}.`;
+      const cash = l.money ? h('span', { class: `story-cash ${l.money < 0 ? 'down' : 'up'}` }, ` (${l.money < 0 ? '−' : '+'}${money(Math.abs(l.money))})`) : '';
+      return [h('span', {}, text), cash, ' '];
+    })),
     market && Object.values(state.shares).some(n => n > 0) ? h('div', { class: 'result market', style: 'margin:0 0 10px' }, h('b', {}, 'Your stocks over the weekend'),
       h('div', { class: 'tags' }, ...market.moves.filter(m => (state.shares[m.ticker] ?? 0) > 0).map(m => h('span', { class: `tag ${m.to > m.from ? 'up' : m.to < m.from ? 'down' : ''}` }, `${m.ticker} $${m.from}→$${m.to}`)))) : '',
     h('p', { style: 'margin:0 0 10px;font-size:14px' }, `Money now: ${money(state.money)}.`),
@@ -1183,7 +1202,7 @@ install({
   step() { /* turn-based: nothing runs between taps */ },
 });
 
-addEventListener('resize', () => { if (boardGrid) placeCar(slotOf(state.at), false); });
+addEventListener('resize', () => { if (boardGrid) { placeCar(slotOf(state.at), false); renderHud(); } });
 
 renderSetup();
 const asked = params.get('scene');

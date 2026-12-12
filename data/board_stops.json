@@ -1046,18 +1046,22 @@
     "econonest",
     "rent_office",
     "luxe",
+    "park:1",
     "kwick_buy",
     "thrifty_mart",
     "employment",
     "university",
+    "park:2",
     "drop_zone",
     "bank",
     "gig_depot",
     "grease_bucket",
+    "park:3",
     "upsell",
     "haul_hall",
     "influence_factory",
     "love_exe",
+    "park:4",
     "gym"
   ],
   "_doc": "Prototype stops and actions. Schema: src/game/rules.ts (Content, Stop, Action, Job). turns = turns spent; money = dollars (+ earned, - spent); effects = 0-100 stat changes; board = 16 slots clockwise from top-left, 'lot:' = coming soon. Values tuned in production/prototype-scope.md playtests.",
@@ -2837,5 +2841,6 @@
     "love_exe",
     "haul_hall"
   ],
-  "rival_watch": "RYDER WATCH: Ryder Di's car was spotted at {stop}."
+  "rival_watch": "RYDER WATCH: Ryder Di's car was spotted at {stop}.",
+  "_board_doc": "Slots clockwise from the top-left of a 7-wide, 5-tall board (Tracy 2026-12-12: a wide rectangle like the classic genre's screens). 'park:' slots are little parks: no building, nothing to visit, the road still runs past."
 }

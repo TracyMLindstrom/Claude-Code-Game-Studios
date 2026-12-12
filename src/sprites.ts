@@ -588,8 +588,8 @@ export function roadCurve(pts: [number, number][], per = 16): [number, number][]
  * `pts` (one point per lot, in cells): grass, a curb and sidewalk that follow
  * every bend, the road with its center dashes, and the paper middle inside it.
  */
-export function drawTown(ctx: CanvasRenderingContext2D, pts: [number, number][]): void {
-  const N = 160, S = 32, img = ctx.createImageData(N, N);
+export function drawTown(ctx: CanvasRenderingContext2D, pts: [number, number][], cols = 5, rows = 5): void {
+  const S = 32, W = cols * S, H = rows * S, N = W, img = ctx.createImageData(W, H);
   const { HW, CURB, WALK } = TOWN;
   const hex = (h: string): number[] => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const C = {
@@ -597,10 +597,10 @@ export function drawTown(ctx: CanvasRenderingContext2D, pts: [number, number][])
     road: hex('#5b5f73'), road2: hex('#545869'), line: hex('#fee761'), paper: hex('#fff1e0'),
   };
   const line = roadCurve(pts), m = line.length;
-  const grassy = new Uint8Array(N * N), walky = new Uint8Array(N * N);
+  const grassy = new Uint8Array(W * H), walky = new Uint8Array(W * H);
   const cum: number[] = [0];
   for (let k = 1; k <= m; k++) { const a = line[k - 1], b = line[k % m]; cum.push(cum[k - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
-  for (let py = 0; py < N; py++) for (let px = 0; px < N; px++) {
+  for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
     const x = (px + 0.5) / S, y = (py + 0.5) / S;
     let best = 1e9, along = 0, inside = false;
     for (let k = 0; k < m; k++) {
@@ -619,19 +619,19 @@ export function drawTown(ctx: CanvasRenderingContext2D, pts: [number, number][])
     else if (a < HW + CURB + WALK) c = (along % 0.19) < 0.035 ? C.joint : C.walk;
     else if (a < HW + CURB + WALK + 0.03) c = C.curb;
     else c = (px + py) % 2 === 0 && (px * 5 + py * 11) % 7 < 2 ? C.grass2 : C.grass;
-    const o = (py * N + px) * 4;
+    const o = (py * W + px) * 4;
     img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = 255;
-    grassy[py * N + px] = c === C.grass || c === C.grass2 ? 1 : 0;
-    walky[py * N + px] = c === C.walk ? 1 : 0;
+    grassy[py * W + px] = c === C.grass || c === C.grass2 ? 1 : 0;
+    walky[py * W + px] = c === C.walk ? 1 : 0;
   }
   ctx.putImageData(img, 0, 0);
   // Landscaping in the gaps between buildings: round trees on the grass, street lamps on the sidewalk.
   const px = (x: number, y: number, w: number, h: number, c: string): void => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
   const clear = (x: number, y: number, w: number, h: number, mask: Uint8Array): boolean => {
-    for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (i < 0 || j < 0 || i >= N || j >= N || !mask[j * N + i]) return false;
+    for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (i < 0 || j < 0 || i >= W || j >= H || !mask[j * W + i]) return false;
     return true;
   };
-  for (let y = 2; y < N - 8; y += 7) for (let x = 2 + ((y / 7) % 2) * 3; x < N - 7; x += 7) {
+  for (let y = 2; y < H - 8; y += 7) for (let x = 2 + ((y / 7) % 2) * 3; x < W - 7; x += 7) {
     if (((x * 13 + y * 7) % 5) > 1 || !clear(x, y, 6, 8, grassy)) continue;
     px(x + 1, y + 6, 5, 2, 'rgba(0,0,0,0.25)');
     px(x + 2, y + 5, 2, 3, '#6b4226');
@@ -639,9 +639,26 @@ export function drawTown(ctx: CanvasRenderingContext2D, pts: [number, number][])
     px(x + 1, y + 1, 3, 2, '#4f9a3a'); px(x + 1, y + 1, 1, 1, '#8fd16a');
   }
   let lamps = 0;
-  for (let y = 0; y < N; y += 3) for (let x = 0; x < N; x += 3) {
-    if (((x * 31 + y * 17) % 23) !== 0 || !clear(x, y, 2, 2, walky) || lamps > 22) continue;
+  for (let y = 0; y < H; y += 3) for (let x = 0; x < W; x += 3) {
+    if (((x * 31 + y * 17) % 23) !== 0 || !clear(x, y, 2, 2, walky) || lamps > 30) continue;
     lamps++;
     px(x, y, 1, 3, '#1b1b2f'); px(x - 1, y - 1, 3, 1, '#1b1b2f'); px(x, y - 1, 1, 1, '#fee761');
   }
+}
+
+/** A little park for an empty lot, 32x32 on a transparent ground: two round trees, a bench and a lamp. */
+export function drawPark(ctx: CanvasRenderingContext2D, seed = 0): void {
+  const px = (x: number, y: number, w: number, h: number, c: string): void => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+  ctx.clearRect(0, 0, 32, 32);
+  px(3, 4, 26, 22, '#6aae4c'); px(4, 5, 24, 20, '#77bb55');
+  const tree = (x: number, y: number): void => {
+    px(x + 1, y + 9, 7, 2, 'rgba(0,0,0,0.25)'); px(x + 3, y + 6, 2, 4, '#6b4226');
+    px(x, y + 1, 8, 5, '#1b1b2f'); px(x + 1, y, 6, 7, '#1b1b2f');
+    px(x + 1, y + 1, 6, 5, '#2f6b2a'); px(x + 2, y + 1, 3, 2, '#4f9a3a'); px(x + 2, y + 1, 1, 1, '#8fd16a');
+  };
+  tree(seed % 2 ? 4 : 6, 5); tree(seed % 2 ? 19 : 17, 8);
+  px(10, 20, 11, 2, '#1b1b2f'); px(11, 20, 9, 1, '#c8843c'); px(11, 22, 1, 2, '#1b1b2f'); px(19, 22, 1, 2, '#1b1b2f');
+  px(10, 18, 11, 1, '#8a5a2b');
+  px(26, 15, 1, 9, '#1b1b2f'); px(25, 14, 3, 1, '#1b1b2f'); px(26, 13, 1, 1, '#fee761');
+  px(5, 22, 3, 2, '#e85a9a'); px(7, 21, 1, 1, '#ffd166');
 }

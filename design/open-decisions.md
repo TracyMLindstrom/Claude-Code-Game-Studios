@@ -44,6 +44,9 @@ The prototype in PR #1 implements every row below; the numbers live in
 | Ryder on the board (2026-12-12) | Single-player only: his orange car parks at a new stop each week; the ticker spots him every other week. He never takes your job | New |
 | Entry jobs (2026-12-12) | Closed roles say "No openings this week"; Drop Zone (best entry pay) needs 4 shifts of experience first | New |
 | Pass-and-play (2026-12-12) | 1 to 4 players at one screen, each picks a character, shared goals, take turns by week, final standings | New |
+| Board shape (2026-12-12) | Wide rectangle, 7 lots across and 5 down, with 4 little parks; controls and news live in the middle; travel 7 spaces a turn | New |
+| Notifications (2026-12-12) | Every card is exactly the middle's shape; the week recap reads as a short story beside your portrait | New |
+| Trip times (2026-12-12) | Shown only when you point at a building | New |
 
 ---
 
