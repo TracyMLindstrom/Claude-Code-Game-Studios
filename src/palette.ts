@@ -18,7 +18,7 @@ type Lab = [number, number, number];
  * dusk palette's muted, slightly cool light. 'dusk' keeps the all-purple look.
  */
 export const GREENS: Record<string, string[]> = {
-  sage: ['#2c3b35', '#4f6b58', '#7d9a7a'],
+  sage: ['#2c3b35', '#4f6b58', '#657f66', '#7d9a7a', '#97ad8e', '#b0c2a4'],
   teal: ['#1f3a3d', '#3d6b62', '#6f9c88'],
   moss: ['#33361f', '#5b6638', '#8b9658'],
   pine: ['#1c2a33', '#35504f', '#5e7f6e'],
@@ -53,6 +53,8 @@ export function nearest(color: string): string {
   if (!/^#[0-9a-f]{6}$/.test(hex)) return color;
   const hit = memo.get(hex);
   if (hit) return hit;
+  // The chosen green ramp is part of the palette: its own colors stay as they are.
+  if (DUSK.includes(hex)) return hex;
   const [l, a, b] = lab(hex);
   // Greens (grass, trees, bushes) snap to the chosen green ramp by lightness.
   if (a < -12 && Math.abs(a) > Math.abs(b) * 0.5) {

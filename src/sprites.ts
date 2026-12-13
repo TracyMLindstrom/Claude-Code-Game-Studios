@@ -588,11 +588,11 @@ export function roadCurve(pts: [number, number][], per = 16): [number, number][]
 
 /**
  * Soft ground tints for the lots, one per lot, in the classic genre's patchwork
- * style (Tracy 2026-12-13) but from her calm palette: sages, peach, lilac, plum.
+ * style (Tracy 2026-12-13): different shades of sage green only (her call).
  */
 export const LOT_TINTS: readonly [string, string][] = [
-  ['#7d9a7a', '#6f8c6d'], ['#c9a89a', '#bd9a8c'], ['#9790a4', '#8a8398'], ['#4f6b58', '#46614f'],
-  ['#efb290', '#e3a585'], ['#804888', '#74407c'], ['#7d9a7a', '#71906f'], ['#b58aa0', '#a87e94'],
+  ['#7d9a7a', '#97ad8e'], ['#97ad8e', '#b0c2a4'], ['#657f66', '#7d9a7a'], ['#b0c2a4', '#97ad8e'],
+  ['#7d9a7a', '#657f66'], ['#97ad8e', '#7d9a7a'], ['#657f66', '#97ad8e'], ['#b0c2a4', '#7d9a7a'],
 ];
 
 /**
