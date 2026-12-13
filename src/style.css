@@ -713,3 +713,8 @@ input[type=range] { min-height: 44px; }
   font-size: clamp(16px, calc(var(--cell) * 0.12), 22px); }
 .emp-row:hover { background: #fec1c1; }
 .emp-row.quiet { opacity: 0.6; }
+.job-split { display: grid; grid-template-columns: 1fr minmax(0, 0.8fr); align-items: center; gap: 12px; padding-right: 14px; }
+.job-clerk .clerk { flex-direction: column; align-items: center; gap: 8px; margin: 0; }
+.job-clerk .clerk-face { width: calc(var(--cell) * 1.25); height: calc(var(--cell) * 1.25); border: 4px solid var(--ink); background: #483084; image-rendering: pixelated; }
+.job-clerk .bubble { font-family: 'Courier New', ui-monospace, monospace; font-weight: 700; text-align: center; }
+.job-clerk .clerk-face { border-radius: 2px !important; }

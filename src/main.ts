@@ -703,9 +703,12 @@ function renderPanel(): void {
         b.addEventListener('click', () => { jobPick = jid; lastResult = null; renderPanel(); });
         return b;
       });
+      // Joy and her one-liner sit beside the list, like the classic's office (Tracy 12-13).
       actions.push(h('div', { class: 'job-board' },
         h('div', { class: 'job-banner' }, 'JOB CENTER'),
-        h('div', { class: 'job-sheet' }, h('div', { class: 'emp-label' }, 'EMPLOYERS'), ...names)));
+        h('div', { class: 'job-split' },
+          h('div', { class: 'job-sheet' }, h('div', { class: 'emp-label' }, 'EMPLOYERS'), ...names),
+          h('div', { class: 'job-clerk' }, clerkRow(stop.id)))));
     }
   }
   if (stop.id === 'bank') {
@@ -716,7 +719,8 @@ function renderPanel(): void {
   if (stop.id === 'bank' && brokerOpen) { renderBroker(stop.name, close); return; }
   const body: (Node | string)[] = [
     // You walk into the place: its storefront and the clerk behind the counter.
-    h('div', { class: 'scene', style: `--tint:${stop.colors[1]}` },
+    // At the Job Center the clerk stands beside the job board instead, so the board gets the room.
+    stop.id === 'employment' ? '' : h('div', { class: 'scene', style: `--tint:${stop.colors[1]}` },
       sprite(64, 64, ctx => drawStorefront(ctx, stop.sprite, stop.colors[0], stop.colors[1], stop.sign ?? stop.short), 'scene-front'),
       clerkRow(stop.id)),
     h('div', { class: 'sheet-head' }, h('div', {}, h('h2', {}, stop.name), h('p', {}, `"${stop.flavor}"`))),
