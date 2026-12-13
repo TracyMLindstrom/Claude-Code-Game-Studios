@@ -877,3 +877,11 @@ html, body { background: #0f0a18 !important; }
 .action:disabled, .store-actions .action:disabled { opacity: 1; color: #4e4859; background: repeating-linear-gradient(135deg, #e7e1f6 0 6px, #d9d2ea 6px 12px); }
 .action:disabled .tag { color: #4e4859; background: #e7e1f6; border-color: #9790a4; }
 .store-banner { color: var(--c1-ink, #efb290); text-shadow: none; }
+
+/* ---- Panel sheet color (Tracy 2026-12-13: no more peach). Options: lilac #e7e1f6, pale sage #b0c2a4, soft sage #97ad8e ---- */
+:root { --sheet: #e7e1f6; }
+.job-board { background: var(--sheet) !important; box-shadow: 0 0 0 3px var(--sheet), 0 0 0 6px var(--ink) !important; }
+.store-actions .action { background: #d9d2ea; }
+.wow-body { background: repeating-conic-gradient(#e7e1f6 0 25%, #d9d2ea 0 50%) 0 0 / calc(var(--cell) * 0.7) calc(var(--cell) * 0.7) !important; }
+.sheet.store .store-result { margin: 0 6px 6px; }
+.sheet.store .job-board:not(.store-board) { flex: 1; }

@@ -774,6 +774,17 @@ function renderPanel(): void {
     inMiddle(sheet, true);
     return;
   }
+  // The Job Center is the board alone too, with DONE as a tab on its edge like every store.
+  const jb = actions.find(e => e.classList.contains('job-board'));
+  if (stop.id === 'employment' && jb) {
+    close.textContent = 'DONE'; close.className = 'house-tab close';
+    jb.append(h('div', { class: 'store-tabs' }, close));
+    const sheet = h('div', { class: 'sheet store', role: 'dialog', 'aria-label': stop.name }, h('div', { class: 'sheet-scroll' },
+      lastResult ? h('div', { class: 'store-result', 'data-testid': 'result' }, lastResult.text) : '', jb));
+    panelVeil.replaceChildren(sheet);
+    inMiddle(sheet, true);
+    return;
+  }
   const body: (Node | string)[] = [
     // You walk into the place: its storefront and the clerk behind the counter.
     // At the Job Center the clerk stands beside the job board instead, so the board gets the room.
