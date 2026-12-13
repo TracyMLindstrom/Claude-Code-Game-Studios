@@ -5,6 +5,8 @@
  * lit roof edge for a three-quarter feel. All art is drawn in code and original.
  */
 
+import { nearest, paletteLocked, readableOn } from './palette';
+
 const INK = '#1b1b2f';
 type Px = (x: number, y: number, w: number, h: number, c: string) => void;
 
@@ -103,6 +105,12 @@ export function drawStorefront(ctx: CanvasRenderingContext2D, kind: string, main
   const px: Px = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
   ctx.clearRect(0, 0, 64, 64);
   const p = plan(kind, main, accent);
+  // Sign lettering always reads against its board (Tracy 12-13, contrast check): if the
+  // snapped colors are too close, letter in whichever of light or ink reads best.
+  if (paletteLocked()) {
+    const bg = nearest(p.style === 'outline' ? INK : p.signBg), fg = nearest(p.signFg);
+    p.signFg = readableOn(bg, [fg, '#e7e1f6', '#0f0a18'], 3);
+  }
   if (tall) { const t = Math.max(p.roof === 'tile' || p.roof === 'pediment' ? 12 : 4, p.top - 8); p.uppers += Math.round((p.top - t) / 9) + (p.uppers ? 0 : 1); p.top = t; }
   const x0 = 3, x1 = 55, base = 59, side = 6, lift = 6, top = p.top;
   const wall = p.wall, dark = tint(wall, 0.62), lit = tint(wall, 1.15);

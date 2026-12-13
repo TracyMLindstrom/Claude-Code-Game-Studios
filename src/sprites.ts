@@ -529,6 +529,11 @@ const SHOP_ICONS: Record<string, string[]> = {
   fridge: ['kkkkkkk', 'kwwwwwk', 'kwwwwkk', 'kwwwwwk', 'kkkkkkk', 'kwcwwwk', 'kwcwwwk', 'kwwwwwk', 'kwwwwwk', 'kkkkkkk'],
   gaming_pc: ['kkkkkkk', 'kEPEcEk', 'kEEEEEk', 'kEcEgEk', 'kEEEEEk', 'kEyEPEk', 'kEEEEEk', 'kkkkkkk'],
   ring_light: ['..kkkkk..', '.kwwwwwk.', 'kwk...kwk', 'kwk...kwk', 'kwk...kwk', '.kwwwwwk.', '..kkkkk..', '....k....', '....k....', '..kkkkk..'],
+  burger: ['...kkkkkk...', '.kkttttttkk.', 'kttwttttwttk', 'kttttttttttk', 'kkkkkkkkkkkk', 'kgGgGgGgGgGk', 'kNNNNNNNNNNk', 'kyyyyyyyyyyk', 'kkkkkkkkkkkk', '.kttttttttk.', '..kkkkkkkk..'],
+  fries: ['.y.y.y.y.', '.yky.yky.', 'kykykykyk', 'kyyyyyyyk', 'krrrrrrrk', 'krrwwwrrk', 'krwrrrwrk', 'krrwwwrrk', '.krrrrrk.', '.kkkkkkk.'],
+  shake: ['.....k..', '....k...', '..kkkkk.', '.kwwwwwk', '.kPPPPPk', '..kPwPk.', '..kPPPk.', '..kPPPk.', '..kPPPk.', '..kkkkk.'],
+  soda: ['....kk..', '...k....', '.kkkkkk.', '.kbbbbk.', '.kwwwwk.', '.kbrrbk.', '.kbbbbk.', '.kbbbbk.', '.kbbbbk.', '.kkkkkk.'],
+  salad: ['..g.G.g...', '.gGgGgGg..', 'gGgrgGgyg.', 'kkkkkkkkkk', 'kwwwwwwwwk', '.kwwwwwwk.', '..kkkkkk..'],
   fold_phone: ['kkkkkkkkk', 'kccckccck', 'kccceccck', 'kccceccck', 'kccceccck', 'kkkkkkkkk'],
 };
 

@@ -359,6 +359,85 @@
           "icon": "bucket"
         },
         {
+          "id": "regret_burger",
+          "label": "Regret Burger",
+          "turns": 0,
+          "money": -6,
+          "effects": {
+            "happiness": 2,
+            "health": -2
+          },
+          "feeds": true,
+          "result": "You regret nothing. Your body regrets everything.",
+          "short": "Regret Burger",
+          "icon": "burger"
+        },
+        {
+          "id": "mystery_fries",
+          "label": "Mystery Fries",
+          "turns": 0,
+          "money": -3,
+          "effects": {
+            "happiness": 1,
+            "health": -1
+          },
+          "result": "They're probably potato. Probably.",
+          "short": "Mystery Fries",
+          "icon": "fries"
+        },
+        {
+          "id": "shake",
+          "label": "Shake of Shame",
+          "turns": 0,
+          "money": -4,
+          "effects": {
+            "happiness": 2,
+            "health": -1
+          },
+          "result": "Brain freeze. Worth it. Mostly.",
+          "short": "Shake of Shame",
+          "icon": "shake"
+        },
+        {
+          "id": "soda",
+          "label": "Bottomless Soda",
+          "turns": 0,
+          "money": -2,
+          "effects": {
+            "happiness": 1
+          },
+          "result": "The bottom was a lie. So was the refill machine.",
+          "short": "Bottomless Soda",
+          "icon": "soda"
+        },
+        {
+          "id": "salad",
+          "label": "Kale-Adjacent Salad",
+          "turns": 0,
+          "money": -9,
+          "effects": {
+            "health": 2
+          },
+          "feeds": true,
+          "result": "It was near kale once. You feel slightly virtuous.",
+          "short": "Kale-ish Salad",
+          "icon": "salad"
+        },
+        {
+          "id": "family_bucket",
+          "label": "Family Bucket",
+          "turns": 0,
+          "money": -18,
+          "effects": {
+            "happiness": 4,
+            "health": -3
+          },
+          "feeds": true,
+          "result": "Serves four. You are one. You did your best.",
+          "short": "Family Bucket",
+          "icon": "bucket"
+        },
+        {
           "id": "shift",
           "label": "Work",
           "turns": 1,
@@ -619,7 +698,7 @@
       "actions": [
         {
           "id": "deposit",
-          "label": "Deposit $100",
+          "label": "Deposit",
           "turns": 0,
           "money": -100,
           "bank": "deposit",
@@ -628,7 +707,7 @@
         },
         {
           "id": "withdraw",
-          "label": "Withdraw $100",
+          "label": "Withdraw",
           "turns": 0,
           "money": 100,
           "bank": "withdraw",
@@ -637,7 +716,7 @@
         },
         {
           "id": "repay",
-          "label": "Make a loan payment",
+          "label": "Pay down loan",
           "turns": 0,
           "money": -50,
           "bank": "repay",
@@ -646,7 +725,7 @@
         },
         {
           "id": "borrow",
-          "label": "Apply for a $200 loan",
+          "label": "Borrow",
           "turns": 1,
           "money": 200,
           "bank": "borrow",

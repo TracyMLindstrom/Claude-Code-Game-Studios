@@ -3,7 +3,7 @@
 // no library. Implements production/prototype-scope.md.
 
 import './style.css';
-import { GREENS, nearest, nearestApart, paletteLocked, installPaletteLock } from './palette';
+import { GREENS, nearest, nearestApart, paletteLocked, readableOn, installPaletteLock } from './palette';
 import config from '../data/config.json';
 import data from '../data/board_stops.json';
 import {
@@ -741,9 +741,11 @@ function renderPanel(): void {
   // banner, a dotted price list, one big picture of what they sell, and the clerk beside it.
   if (stop.id !== 'employment') {
     const menu = shelf.map(menuRow);
-    const others = actions.filter(e => !e.classList.contains('shop-grid') && !(e.classList.contains('group-h') && e.textContent === 'For sale'));
+    // Short and quiet (Tracy 12-13: the bank read too wordy): no section header when there's
+    // no price list above it, and a greyed-out row keeps its reason in a hover tip instead.
+    const others = actions.filter(e => !e.classList.contains('shop-grid') && !(e.classList.contains('group-h') && (e.textContent === 'For sale' || (e.textContent === 'Things to do' && !shelf.length))));
     const hero = shelf[0]?.icon;
-    const board = h('div', { class: `job-board store-board kind-${stop.sprite}`, style: `--c1:${paletteLocked() ? nearest(nearestApart(stop.colors[0], ['#efb290', '#0f0a18'])) : stop.colors[0]}` },
+    const board = h('div', { class: `job-board store-board kind-${stop.sprite}`, style: `--c1:${bannerBg(stop.colors[0])};--c1-ink:${readableOn(bannerBg(stop.colors[0]))}` },
       h('div', { class: 'job-banner store-banner' }, stop.name.toUpperCase()),
       h('div', { class: 'store-split' },
         h('div', { class: 'job-sheet store-sheet' },
@@ -840,6 +842,11 @@ function lockedDegrees(stopId: string): HTMLElement[] {
 }
 
 /** A shelf item: its pixel picture, a short name and the price. */
+/** A store banner's color, snapped to the palette when the lock is on. */
+function bannerBg(c: string): string {
+  return paletteLocked() ? nearest(nearestApart(c, ['#efb290', '#0f0a18'])) : c;
+}
+
 /** One line of a store's price list: name, dotted leader, price. Buying takes no time. */
 function menuRow(a: Action): HTMLButtonElement {
   const why = blocker(state, content, tuning, a);
@@ -880,7 +887,7 @@ function actionButton(a: Action): HTMLButtonElement {
   if (p.money) tags.push(h('span', { class: `tag ${p.money > 0 ? 'up' : 'down'}` }, p.money > 0 ? `+$${p.money}` : `$${-p.money}`));
   if (a.enroll && content.degrees[a.enroll].loan) tags.push(h('span', { class: 'tag down' }, `$${content.degrees[a.enroll].cost} student loan`));
   const b = h('button', { class: 'action', 'data-action': a.id }, h('div', { class: 'label' }, label), h('div', { class: 'tags' }, ...tags));
-  if (why) { b.disabled = true; b.append(h('div', { class: 'why' }, why)); }
+  if (why) { b.disabled = true; b.title = why; b.append(h('div', { class: 'why' }, why)); }
   b.addEventListener('click', () => doAction(a.id));
   return b;
 }

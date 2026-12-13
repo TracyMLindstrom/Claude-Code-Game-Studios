@@ -869,3 +869,11 @@ html, body { background: #0f0a18 !important; }
 @media (max-height: 680px) { .store-actions .action { padding: 2px 8px; } .store-actions { gap: 2px; } .store-actions .locked { padding: 1px 8px !important; font-size: 11px !important; } .store-sheet { padding-top: 6px !important; gap: 3px; } }
 .store-actions .action .label { white-space: normal; line-height: 1.15; }
 @media (max-height: 680px) { .store-actions .action .label { font-size: 12px; } .store-split { grid-template-columns: 2fr minmax(0, 1fr); } }
+.store-actions .action .why { display: none; }
+
+/* ---- Contrast pass (Tracy 2026-12-13): WCAG AA for text ---- */
+.tag.down { color: #872d4f; }
+.locked { color: #4e4859; border-color: #4e4859; }
+.action:disabled, .store-actions .action:disabled { opacity: 1; color: #4e4859; background: repeating-linear-gradient(135deg, #e7e1f6 0 6px, #d9d2ea 6px 12px); }
+.action:disabled .tag { color: #4e4859; background: #e7e1f6; border-color: #9790a4; }
+.store-banner { color: var(--c1-ink, #efb290); text-shadow: none; }
