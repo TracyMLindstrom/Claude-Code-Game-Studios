@@ -817,3 +817,55 @@ html, body { background: #0f0a18 !important; }
 /* Patchwork ground (Tracy 2026-12-13): the middle is now its own framed panel on the ground,
    like the classic genre's big center window, instead of paper painted into the floor. */
 .board .dash, .dash { background: #e7e1f6 !important; border: 3px solid var(--ink) !important; box-shadow: 4px 4px 0 #0f0a1840 !important; border-radius: 0 !important; }
+
+/* ---- Store counters in the house style (Tracy 2026-12-13, after the classic's shops) ---- */
+.sheet.store { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+.sheet.store .sheet-scroll { overflow: visible; padding: 4px 8px 18px; }
+.store-board { margin: 6px 6px 16px; }
+.store-banner { background: var(--c1, #483084); font-size: clamp(18px, calc(var(--cell) * 0.17), 30px); letter-spacing: 0.18em; padding: 8px 6px;
+  text-shadow: 2px 2px 0 var(--ink); color: #efb290;
+  background-image: repeating-linear-gradient(45deg, #0f0a1822 0 6px, transparent 6px 12px); }
+.kind-burger .store-banner, .kind-cart .store-banner { background-image: repeating-linear-gradient(90deg, #0f0a1826 0 10px, transparent 10px 20px); }
+.kind-cap .store-banner, .kind-bank .store-banner { background-image: repeating-linear-gradient(0deg, #0f0a1826 0 3px, transparent 3px 9px); }
+.kind-box .store-banner, .kind-gig .store-banner { background-image: linear-gradient(90deg, #0f0a1822 2px, transparent 2px), linear-gradient(#0f0a1822 2px, transparent 2px); background-size: 14px 14px; }
+.kind-heart .store-banner, .kind-studio .store-banner { background-image: radial-gradient(#efb29055 2px, transparent 2.5px); background-size: 12px 12px; }
+.kind-home .store-banner, .kind-loft .store-banner, .kind-key .store-banner { background-image: repeating-linear-gradient(90deg, #0f0a1822 0 2px, transparent 2px 16px); }
+.store-split { display: grid; grid-template-columns: 1.25fr minmax(0, 1fr); gap: 12px; padding-right: 12px; align-items: start; }
+.store-sheet { padding: 10px 14px 22px !important; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.store-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: #4e4859; font-family: system-ui, sans-serif; font-weight: 600; }
+.store-result { background: #483084; color: #e7e1f6; border: 2px solid var(--ink); padding: 6px 8px; font-size: 13px; }
+.store-menu { display: flex; flex-direction: column; }
+.store-menu .job-row { font-size: clamp(14px, calc(var(--cell) * 0.1), 18px); }
+.store-actions { display: flex; flex-direction: column; gap: 4px; }
+.store-actions .group-h { font-family: 'Courier New', monospace; font-weight: 900; color: #483084; letter-spacing: 0.08em; margin-top: 4px; }
+.store-actions .action { background: #e7e1f6; border: 2px solid var(--ink); border-radius: 0; box-shadow: 2px 2px 0 #0f0a1833; font-family: system-ui, sans-serif; }
+.store-actions .action:hover:not(:disabled) { background: #fec1c1; }
+.store-side { display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 10px; }
+.store-side .job-clerk .clerk-face { width: calc(var(--cell) * 0.95); height: calc(var(--cell) * 0.95); }
+.store-side .job-clerk .bubble, .store-side .job-clerk .bubble span { font-size: clamp(13px, calc(var(--cell) * 0.09), 17px) !important; }
+.store-pic { border: 4px solid var(--ink); background: #e7e1f6; box-shadow: 3px 3px 0 #0f0a1833; padding: 6px; }
+.store-pic-art { display: block; width: calc(var(--cell) * 0.8); height: calc(var(--cell) * 0.8); image-rendering: pixelated; }
+.store-tabs { position: absolute; right: 18px; bottom: -16px; display: flex; gap: 10px; }
+.house-tab { background: #483084; color: #e7e1f6; border: 3px solid var(--ink); box-shadow: 0 0 0 2px #efb290; border-radius: 0;
+  font: 900 clamp(12px, calc(var(--cell) * 0.09), 16px) 'Courier New', ui-monospace, monospace; letter-spacing: 0.1em; padding: 3px 14px; cursor: pointer; }
+.house-tab:hover:not(:disabled) { background: #804888; }
+.house-tab:disabled { opacity: 0.6; cursor: not-allowed; }
+.house-tab.work { background: #4f6b58; }
+.store-tabs .house-tab.close { position: static; width: auto !important; height: auto !important; min-width: 0 !important; min-height: 0 !important; margin: 0; display: inline-block; font-size: clamp(12px, calc(var(--cell) * 0.09), 16px); border-radius: 0; color: #e7e1f6; background: #483084; }
+.store-tabs .house-tab.close:hover { background: #804888; }
+.store-actions .action { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 8px; min-height: 0; }
+.store-actions .action .label { font-size: clamp(13px, calc(var(--cell) * 0.085), 15px); text-align: left; }
+.store-actions .action .tags { flex: none; margin: 0; }
+.store-actions .locked, .store-actions [class*="lock"] { padding: 3px 8px !important; font-size: 12px !important; line-height: 1.25; }
+.store-sheet { max-height: calc(var(--cell) * 2.55); overflow: hidden; }
+.store-split { grid-template-columns: 1.7fr minmax(0, 1fr); }
+.store-actions .locked { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sheet.store .sheet-scroll { height: 100%; display: flex; flex-direction: column; box-sizing: border-box; }
+.sheet.store .store-board { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.sheet.store .store-split { flex: 1; min-height: 0; }
+.sheet.store .store-sheet { max-height: none; }
+.store-actions .action .label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.sheet.store .store-sheet { overflow: hidden; }
+@media (max-height: 680px) { .store-actions .action { padding: 2px 8px; } .store-actions { gap: 2px; } .store-actions .locked { padding: 1px 8px !important; font-size: 11px !important; } .store-sheet { padding-top: 6px !important; gap: 3px; } }
+.store-actions .action .label { white-space: normal; line-height: 1.15; }
+@media (max-height: 680px) { .store-actions .action .label { font-size: 12px; } .store-split { grid-template-columns: 2fr minmax(0, 1fr); } }

@@ -3,7 +3,7 @@
 // no library. Implements production/prototype-scope.md.
 
 import './style.css';
-import { GREENS, installPaletteLock } from './palette';
+import { GREENS, nearest, nearestApart, paletteLocked, installPaletteLock } from './palette';
 import config from '../data/config.json';
 import data from '../data/board_stops.json';
 import {
@@ -737,6 +737,41 @@ function renderPanel(): void {
     actions.push(broker);
   }
   if (stop.id === 'bank' && brokerOpen) { renderBroker(stop.name, close); return; }
+  // Every other stop gets the classic-style counter (Tracy 2026-12-13): its name on a themed
+  // banner, a dotted price list, one big picture of what they sell, and the clerk beside it.
+  if (stop.id !== 'employment') {
+    const menu = shelf.map(menuRow);
+    const others = actions.filter(e => !e.classList.contains('shop-grid') && !(e.classList.contains('group-h') && e.textContent === 'For sale'));
+    const hero = shelf[0]?.icon;
+    const board = h('div', { class: `job-board store-board kind-${stop.sprite}`, style: `--c1:${paletteLocked() ? nearest(nearestApart(stop.colors[0], ['#efb290', '#0f0a18'])) : stop.colors[0]}` },
+      h('div', { class: 'job-banner store-banner' }, stop.name.toUpperCase()),
+      h('div', { class: 'store-split' },
+        h('div', { class: 'job-sheet store-sheet' },
+          lastResult ? h('div', { class: 'store-result', 'data-testid': 'result' }, lastResult.text) : '',
+          h('div', { class: 'store-meta' }, ...meta),
+          m ? matchCard(m) : '',
+          stop.rent !== undefined && state.home === stop.id ? sprite(64, 40, ctx => drawRoom(ctx, (stop.home_bonus ?? 0) > tuning.homeBonus, state.items), 'room') : '',
+          menu.length ? h('div', { class: 'store-menu' }, ...menu) : '',
+          h('div', { class: 'actions store-actions' }, ...others, ...lockedDegrees(stop.id))),
+        h('div', { class: 'store-side' },
+          h('div', { class: 'job-clerk' }, clerkRow(stop.id)),
+          hero ? h('div', { class: 'store-pic' }, sprite(12, 12, ctx => drawIcon(ctx, hero), 'store-pic-art')) : '')));
+    const tabs: HTMLElement[] = [];
+    if (work) {
+      const why = blocker(state, content, tuning, work);
+      const wb = h('button', { class: 'house-tab work', 'data-action': work.id, title: why ?? '' }, `WORK ${tuning.workHours} HRS`);
+      if (why) wb.disabled = true;
+      wb.addEventListener('click', () => doAction(work.id));
+      tabs.push(wb);
+    }
+    close.textContent = 'DONE'; close.className = 'house-tab close';
+    tabs.push(close);
+    board.append(h('div', { class: 'store-tabs' }, ...tabs));
+    const sheet = h('div', { class: 'sheet store', role: 'dialog', 'aria-label': stop.name }, h('div', { class: 'sheet-scroll' }, board));
+    panelVeil.replaceChildren(sheet);
+    inMiddle(sheet, true);
+    return;
+  }
   const body: (Node | string)[] = [
     // You walk into the place: its storefront and the clerk behind the counter.
     // At the Job Center the clerk stands beside the job board instead, so the board gets the room.
@@ -805,6 +840,18 @@ function lockedDegrees(stopId: string): HTMLElement[] {
 }
 
 /** A shelf item: its pixel picture, a short name and the price. */
+/** One line of a store's price list: name, dotted leader, price. Buying takes no time. */
+function menuRow(a: Action): HTMLButtonElement {
+  const why = blocker(state, content, tuning, a);
+  const p = preview(state, content, tuning, a);
+  const b = h('button', { class: 'job-row menu-row', 'data-action': a.id, title: why ?? a.label },
+    h('span', { class: 'job-title' }, a.short ?? a.label), h('span', { class: 'job-dots' }), h('span', { class: 'job-pay' }, p.money < 0 ? `$${-p.money}` : 'free'),
+    why ? h('span', { class: 'job-why' }, why) : '');
+  if (why) b.disabled = true;
+  b.addEventListener('click', () => doAction(a.id));
+  return b;
+}
+
 function productTile(a: Action): HTMLButtonElement {
   const why = blocker(state, content, tuning, a);
   const p = preview(state, content, tuning, a);
