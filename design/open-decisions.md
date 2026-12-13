@@ -50,6 +50,7 @@ The prototype in PR #1 implements every row below; the numbers live in
 | Downturns (2026-12-12) | Recession and a new "restructure" news event trim wages 8 to 10% for 2 to 3 weeks and have a 20 to 25% chance to lay you off; a layoff happens at most once a game and you keep your experience | New |
 | Palette (2026-12-12) | Reset to Tracy's 16-color dusk swatch (src/palette.ts). All art and UI colors snap to it; greens become the purple ramp; End week is dusk purple. ?palette=classic shows the old colors. Replaces the Miami-vibes scheme | Replaces earlier |
 | Weekend card and Job Center (2026-12-13) | After the classic's screens Tracy shared: the turn opens on a banner card ("Well, That Was a Weekend!", whose weekend, the story, the cost, a small DONE). The Job Center shows a bannered list of employers, then each employer's roles with hourly wages | New |
+| Hidden hiring (2026-12-13) | Who is hiring and a role's experience needs stay behind the scenes: every role looks the same; applying when you can't get it returns a vague line from Joy (job_rejections in board_stops.json). Experience count no longer shown | New |
 | Entry jobs (2026-12-12) | Closed roles say "No openings this week"; Drop Zone (best entry pay) needs 4 shifts of experience first | New |
 | Pass-and-play (2026-12-12) | 1 to 4 players at one screen, each picks a character, shared goals, take turns by week, final standings | New |
 | Board shape (2026-12-12) | Wide rectangle, 7 lots across and 5 down, with 4 little parks; controls and news live in the middle; travel 7 spaces a turn | New |

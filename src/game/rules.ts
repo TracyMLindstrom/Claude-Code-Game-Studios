@@ -281,6 +281,8 @@ export interface SurpriseBill {
 
 /** Everything the rules read from data/board_stops.json. */
 export interface Content {
+  /** What the Job Center says when an application is turned down; the real reason stays hidden. */
+  job_rejections?: { closed?: string; experience?: string };
   surprise_bills?: SurpriseBill[];
   /** Chance each weekend that some of your cash on hand is stolen; the bank is safe. */
   theft_chance?: number;

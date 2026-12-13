@@ -7,7 +7,7 @@ import { installPaletteLock } from './palette';
 import config from '../data/config.json';
 import data from '../data/board_stops.json';
 import {
-  ACTIVE_STATS, applyPerk, act, actionsAt, weeksToRent, pickTheft, rollHiring, isHiring, rivalWeek, rivalProgress, hintFor, advanceMarket, currentEvent, portfolioValue, startMarket, rentNow, marketRent, pickSurprise, type MarketEvent, type MarketReport, type Rung, type Perk, blocker, degreeUnlocked, pickWeekend, crisisStats, endWeek, goalProgress, makeRng, netWorth, newState, preview, hourlyWage, payday,
+  ACTIVE_STATS, applyPerk, act, actionsAt, weeksToRent, pickTheft, rollHiring, rivalWeek, rivalProgress, hintFor, advanceMarket, currentEvent, portfolioValue, startMarket, rentNow, marketRent, pickSurprise, type MarketEvent, type MarketReport, type Rung, type Perk, blocker, degreeUnlocked, pickWeekend, crisisStats, endWeek, goalProgress, makeRng, netWorth, newState, preview, hourlyWage, payday,
   stopById, travel, travelCost, tuningFrom, verdict, lifeReview, continueLife, pickGlitch, rivalFinished, currentMatch, sparkHearts, type Match, type Action, type Content, GOAL_KEYS, defaultTargets, type GoalKey, type Targets, type StatKey, type State, type WeekReport,
 } from './game/rules';
 import { audioContext, install, params, seedFrom } from './hook';
@@ -675,7 +675,6 @@ function renderPanel(): void {
   if (shelf.length) actions.unshift(h('div', { class: 'group-h retro' }, 'For sale'), h('div', { class: 'shop-grid' }, ...shelf.map(productTile)));
   if (stop.id === 'employment') {
     if (state.job) meta.push(h('span', {}, `💼 ${content.jobs[state.job.id].rungs[state.job.rung].title}, ${stopById(content, content.jobs[state.job.id].employer).short}`));
-    meta.push(h('span', {}, `🧰 Experience: ${state.experience} shift${state.experience === 1 ? '' : 's'}`));
     if (jobPick) {
       const back = h('button', { class: 'action back', 'data-action': 'businesses' }, h('div', { class: 'label' }, '‹ All businesses'));
       back.addEventListener('click', () => { jobPick = null; lastResult = null; renderPanel(); });
@@ -684,11 +683,19 @@ function renderPanel(): void {
       const rows = all.filter(a => a.apply === jobPick).map(a => {
         const why = blocker(state, content, tuning, a);
         const rg = job.rungs[a.rung ?? 0];
-        const row = h('button', { class: `job-row${why ? ' closed' : ''}`, 'data-action': a.id, title: why ?? `Apply: ${rg.title}` },
-          h('span', { class: 'job-title' }, rg.title), h('span', { class: 'job-dots' }), h('span', { class: 'job-pay' }, `${wage(rg.pay).replace('/hr', '')} Hr.`),
-          why ? h('span', { class: 'job-why' }, why) : '');
-        if (why) row.disabled = true;
-        row.addEventListener('click', () => doAction(a.id));
+        // Who's hiring and how much experience a role wants stay behind the scenes (Tracy 12-13):
+        // every role looks the same until you apply, and a no comes back as a vague line.
+        const row = h('button', { class: 'job-row', 'data-action': a.id, title: `Apply: ${rg.title}` },
+          h('span', { class: 'job-title' }, rg.title), h('span', { class: 'job-dots' }), h('span', { class: 'job-pay' }, `${wage(rg.pay).replace('/hr', '')} Hr.`));
+        row.addEventListener('click', () => {
+          if (!why) { doAction(a.id); return; }
+          const no = content.job_rejections ?? {};
+          const text = /openings/i.test(why) ? (no.closed ?? "They aren't hiring for that one right now.")
+            : /experience|shifts/i.test(why) ? (no.experience ?? 'They went with someone who has a little more experience.')
+            : why;
+          lastResult = { text, money: 0, effects: {} };
+          renderPanel();
+        });
         return row;
       });
       for (let k = actions.length - 1; k >= 0; k--) if (all.find(a => a.id === actions[k].dataset.action)?.apply !== undefined) actions.splice(k, 1);
@@ -698,8 +705,7 @@ function renderPanel(): void {
     } else {
       // The employers, as one centered list under a banner (Tracy 12-13, after the classic).
       const names = Object.entries(content.jobs).map(([jid, job]) => {
-        const open = job.rungs.some((_, i) => isHiring(state, jid, i));
-        const b = h('button', { class: `emp-row${open ? '' : ' quiet'}`, 'data-business': jid, title: open ? 'See the jobs' : 'No openings this week' }, stopById(content, job.employer).name);
+        const b = h('button', { class: 'emp-row', 'data-business': jid, title: 'See the jobs' }, stopById(content, job.employer).name);
         b.addEventListener('click', () => { jobPick = jid; lastResult = null; renderPanel(); });
         return b;
       });
