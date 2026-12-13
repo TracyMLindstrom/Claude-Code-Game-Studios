@@ -2304,16 +2304,16 @@
       "id": "nurse",
       "name": "Dex",
       "tagline": "Has seen things. Drinks coffee at 4 AM like it is noon.",
-      "hair": "spiky",
+      "hair": "short",
       "glasses": "none",
       "outfit": "scrubs",
       "skin": "#f0c8a0",
-      "hairColor": "#f2dc7a",
+      "hairColor": "#4e4859",
       "top": "#21bfae",
       "accent": "#ffffff",
       "walker": {
         "skin": "#f0c8a0",
-        "hair": "#f2dc7a",
+        "hair": "#4e4859",
         "top": "#21bfae",
         "topDark": "#168f82",
         "legs": "#21bfae",
@@ -2338,15 +2338,15 @@
       "name": "Bianca",
       "tagline": "Living for the content. The content is rent.",
       "hair": "long",
-      "glasses": "neon",
+      "glasses": "none",
       "outfit": "top",
       "skin": "#f6d0b5",
-      "hairColor": "#c8955a",
-      "top": "#d81b8a",
+      "hairColor": "#3e224c",
+      "top": "#872d4f",
       "accent": "#ff3db8",
       "walker": {
         "skin": "#f6d0b5",
-        "hair": "#c8955a",
+        "hair": "#3e224c",
         "top": "#d81b8a",
         "topDark": "#9c1263",
         "legs": "#f2f2f2",
@@ -2360,7 +2360,8 @@
           "influence": 25,
           "happiness": 5
         }
-      }
+      },
+      "hoops": true
     },
     {
       "id": "pilot",

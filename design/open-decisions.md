@@ -348,3 +348,4 @@ competitive or co-op modes can come after.
 | University class | $60, +25% toward the next Education level |
 | Stats range | 0 to 100 |
 | Crisis threshold | 15 |
+| 2026-12-13 | Bianca and Dex restyled; character blurb box keeps one size | Tracy: "bianca looks insane, dex's hair is weird"; "keep the description box the same size across characters". Bianca: dark plum hair, no neon glasses, gold hoops, berry top. Dex: short dark hair. Hair colors now never snap to skin. All blurbs share one grid cell so the setup screen never shifts. |

@@ -49,6 +49,7 @@ function tint(hex: string, f: number): string {
 /** Draws `ch` as a 48x48 portrait with the given mood. */
 export function drawPortrait(ctx: CanvasRenderingContext2D, ch: CharacterDef, mood: Mood = 'idle'): void {
   // Clothes keep their own color under the palette lock, apart from skin and hair.
+  ch = { ...ch, hairColor: ch.hair === 'bald' ? ch.hairColor : nearestApart(ch.hairColor, [ch.skin]) };
   ch = { ...ch, top: nearestApart(ch.top, [ch.skin, ch.hairColor]) };
   const px: Px = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
   ctx.clearRect(0, 0, 48, 48);

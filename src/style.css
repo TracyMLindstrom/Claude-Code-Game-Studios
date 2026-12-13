@@ -781,3 +781,8 @@ html, body { background: #0f0a18 !important; }
   box-shadow: 0 0 0 2px #efb290, 0 0 0 5px var(--ink) !important; font-family: 'Courier New', ui-monospace, monospace !important; font-weight: 900 !important; letter-spacing: 0.08em; text-shadow: none !important; }
 #next-week:hover, .veil .big:not(.alt):hover { background: #804888 !important; }
 .veil .big.alt, .summary-sheet .big.alt { background: #e7e1f6 !important; color: var(--ink) !important; border: 3px solid var(--ink) !important; border-radius: 2px !important; font-family: 'Courier New', ui-monospace, monospace !important; font-weight: 800 !important; }
+
+/* Character blurb keeps one size for everyone (Tracy 2026-12-13): all blurbs share one grid cell. */
+.char-tag { display: grid; }
+.char-tag .char-blurb { grid-area: 1 / 1; visibility: hidden; }
+.char-tag .char-blurb.on { visibility: visible; }

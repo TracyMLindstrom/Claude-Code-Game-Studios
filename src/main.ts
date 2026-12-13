@@ -134,7 +134,10 @@ function playersPick(): HTMLElement {
 
 /** Four character cards; tapping one picks it. */
 function charPicker(): HTMLElement {
-  const tag = h('div', { class: 'char-tag' }, h('div', {}, me()?.tagline ?? ''), me()?.perk ? h('div', { class: 'char-perk' }, me()!.perk!.text) : '');
+  // Every character's blurb is stacked in the same spot and only the picked one shows,
+  // so the box is always as tall as the longest blurb and the screen never shifts.
+  const tag = h('div', { class: 'char-tag' }, ...CHARS.map(c => h('div', { class: `char-blurb${c.id === charId ? ' on' : ''}`, 'aria-hidden': c.id === charId ? 'false' : 'true' },
+    h('div', {}, c.tagline ?? ''), c.perk ? h('div', { class: 'char-perk' }, c.perk.text) : '')));
   const cards = CHARS.filter(c => !picks.includes(c.id)).map(c => {
     const b = h('button', { class: `char-card${c.id === charId ? ' on' : ''}`, 'data-char': c.id, 'aria-label': c.name },
       sprite(48, 48, ctx => drawPortrait(ctx, c, c.id === charId ? 'happy' : 'idle'), 'char-face'),
