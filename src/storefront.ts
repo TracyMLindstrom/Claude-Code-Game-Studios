@@ -87,11 +87,15 @@ function pane(px: Px, x: number, y: number, w: number, h: number, frame = INK): 
   for (let k = 0; k < Math.min(w, h) - 3; k++) px(x + 2 + k, y + h - 3 - k, 1, 1, '#9fd0ff');
 }
 
-/** Draws one stop's storefront into a 64x64 canvas, with `name` painted on its sign. */
-export function drawStorefront(ctx: CanvasRenderingContext2D, kind: string, main: string, accent: string, name: string): void {
+/**
+ * Draws one stop's storefront into a 64x64 canvas, with `name` painted on its sign.
+ * `tall` stretches it up a storey (the side lots, Tracy 12-12), so the board reads denser.
+ */
+export function drawStorefront(ctx: CanvasRenderingContext2D, kind: string, main: string, accent: string, name: string, tall = false): void {
   const px: Px = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
   ctx.clearRect(0, 0, 64, 64);
   const p = plan(kind, main, accent);
+  if (tall) { const t = Math.max(p.roof === 'tile' || p.roof === 'pediment' ? 12 : 4, p.top - 8); p.uppers += Math.round((p.top - t) / 9) + (p.uppers ? 0 : 1); p.top = t; }
   const x0 = 3, x1 = 55, base = 59, side = 6, lift = 6, top = p.top;
   const wall = p.wall, dark = tint(wall, 0.62), lit = tint(wall, 1.15);
 
@@ -140,12 +144,8 @@ export function drawStorefront(ctx: CanvasRenderingContext2D, kind: string, main
   } else if (p.roof === 'metal') {
     deck('#9aa0aa', '#7d838e');
     for (let x = x0 + 4; x < x1 + 2; x += 4) for (let k = 1; k <= lift; k++) px(x + Math.round((k / lift) * side), top - k, 1, 1, '#5d626d');
-    px(x0 + 10, top - lift - 4, 8, 4, INK); px(x0 + 11, top - lift - 3, 6, 2, '#c0cbdc');
   } else {
     deck(tint(wall, 0.55), tint(wall, 0.48));
-    // rooftop clutter: an AC unit, and a water tower on the tall ones
-    px(x1 - 12, top - lift - 3, 8, 5, INK); px(x1 - 11, top - lift - 2, 6, 3, '#c0cbdc'); px(x1 - 10, top - lift - 1, 4, 1, '#8a8f99');
-    if (top - lift >= 3 && p.uppers >= 2) { px(x0 + 8, top - lift - 6, 2, 6, INK); px(x0 + 12, top - lift - 6, 2, 6, INK); }
   }
   if (p.roof === 'pediment') {
     const mid = Math.round((x0 + x1) / 2), ph = Math.min(top - 2, 12);
@@ -216,7 +216,7 @@ export function drawStorefront(ctx: CanvasRenderingContext2D, kind: string, main
     case 'bucket': break;
     case 'pin': px(x1 - 12, top - 12, 9, 9, INK); px(x1 - 11, top - 11, 7, 7, '#e53935'); px(x1 - 9, top - 9, 3, 3, '#ffffff'); px(x1 - 9, top - 3, 3, 3, INK); break;
     case 'ring': ell2(px, x0 + 10, top - 6, 6, '#fff3c4'); px(x0 + 9, top, 2, 2, INK); break;
-    case 'heart': px(mid - 6, top - 16, 5, 3, '#e53935'); px(mid + 1, top - 16, 5, 3, '#e53935'); px(mid - 7, top - 14, 14, 3, '#e53935'); px(mid - 5, top - 11, 10, 2, '#e53935'); px(mid - 3, top - 9, 6, 2, '#e53935'); px(mid - 1, top - 7, 2, 1, '#e53935'); px(mid - 5, top - 15, 2, 1, '#ffffff'); break;
+    case 'heart': { const ht = Math.max(1, top - 16); px(mid - 6, ht + 0, 5, 3, '#e53935'); px(mid + 1, ht + 0, 5, 3, '#e53935'); px(mid - 7, ht + 2, 14, 3, '#e53935'); px(mid - 5, ht + 5, 10, 2, '#e53935'); px(mid - 3, ht + 7, 6, 2, '#e53935'); px(mid - 1, ht + 9, 2, 1, '#e53935'); px(mid - 5, ht + 1, 2, 1, '#ffffff'); break; }
   }
   // Bushes at the base.
   for (const bx of [x0 - 3, x1 - 2]) { px(bx, base - 5, 7, 5, INK); px(bx + 1, base - 4, 5, 3, '#2e7d32'); px(bx + 1, base - 4, 3, 1, '#4caf50'); }

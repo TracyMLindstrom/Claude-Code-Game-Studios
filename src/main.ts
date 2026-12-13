@@ -231,7 +231,7 @@ function buildBoard(): void {
     const name = lot ? slot.slice(4) : stop!.short;
     const el = h('button', { class: `stop${lot ? ' lot' : ''}`, style: `grid-row:${r};grid-column:${c}`, 'data-stop': slot, 'aria-label': lot ? `${name}, coming soon` : stop!.name },
       lot ? sprite(32, 32, ctx => drawTile(ctx, 'lot', '#555', '#888', i, true, sideOf(r, c)), 'tile')
-        : sprite(64, 64, ctx => drawStorefront(ctx, stop!.sprite, stop!.colors[0], stop!.colors[1], stop!.sign ?? stop!.short), 'tile'),
+        : sprite(64, 64, ctx => drawStorefront(ctx, stop!.sprite, stop!.colors[0], stop!.colors[1], stop!.sign ?? stop!.short, r > 1 && r < ROWS), 'tile'),
       // A building's name is painted on its own sign; empty lots keep a label.
       lot ? h('span', {}, name) : '');
     if (!lot) el.addEventListener('click', () => onStop(slot));
@@ -433,7 +433,7 @@ function renderHud(): void {
   const up = ACTIVE_STATS.some(k => state.stats[k] > was[k]), down = ACTIVE_STATS.some(k => state.stats[k] < was[k]);
   shownStats = { ...state.stats };
   const crisis = crisisStats(state, tuning).length > 0;
-  const statsBtn = h('button', { class: `big alt stats-btn${down ? ' fell' : up ? ' rose' : ''}${crisis ? ' crisis' : ''}`, id: 'open-stats' }, '📊 Stats');
+  const statsBtn = h('button', { class: `big alt stats-btn${down ? ' fell' : up ? ' rose' : ''}${crisis ? ' crisis' : ''}`, id: 'open-stats', 'aria-label': 'Stats', title: 'Stats' }, '📊');
   statsBtn.addEventListener('click', openStats);
   const endBtn = h('button', { class: 'big', id: 'end-week' }, 'End week');
   endBtn.addEventListener('click', onEndWeek);

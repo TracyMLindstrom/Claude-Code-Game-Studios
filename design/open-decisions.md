@@ -44,6 +44,7 @@ The prototype in PR #1 implements every row below; the numbers live in
 | Ryder on the board (2026-12-12) | Single-player only: his orange car parks at a new stop each week; the ticker spots him every other week. He never takes your job | New |
 | Buildings (2026-12-12) | Taller buildings fill more of each lot; every one shows a roof (flat deck with AC units, pitched tiles, ribbed metal or a pediment) | New |
 | News text size (2026-12-12) | Headline and pinned-note text enlarged; styling kept | New |
+| Side buildings and bar (2026-12-12) | Side-column buildings a storey taller; no rooftop boxes; End week in road grey; Stats and sound are small icon buttons | New |
 | Entry jobs (2026-12-12) | Closed roles say "No openings this week"; Drop Zone (best entry pay) needs 4 shifts of experience first | New |
 | Pass-and-play (2026-12-12) | 1 to 4 players at one screen, each picks a character, shared goals, take turns by week, final standings | New |
 | Board shape (2026-12-12) | Wide rectangle, 7 lots across and 5 down, with 4 little parks; controls and news live in the middle; travel 7 spaces a turn | New |
