@@ -52,7 +52,12 @@ export const clock: Clock = window.GAME_CLOCK ?? { now: () => performance.now() 
 
 /** The seed from ?seed=, else the fallback. */
 export function seedFrom(fallback: number): number {
-  return Number(params.get('seed')) || fallback;
+  // A real player gets a fresh game every time (Tracy 12-13: the first match was always
+  // the same person). Checks pass ?seed= or ?manual=1 and keep a repeatable game.
+  const asked = Number(params.get('seed'));
+  if (asked) return asked;
+  if (params.has('manual')) return fallback;
+  return (Math.floor(Math.random() * 2 ** 31) ^ Date.now()) >>> 0 || fallback;
 }
 
 /** An AudioContext a check injected, else a new one. */

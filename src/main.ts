@@ -488,7 +488,15 @@ function renderHud(): void {
   else { belowEl.replaceChildren(bar, news); boardEl.append(belowEl); }
 }
 
-/** Who's winning: one vertical bar per player, as a percent toward their goal. No checklist. */
+/** Shows a house-style board in the middle of the board, over the stats veil. */
+function statsBoard(label: string, board: HTMLElement): void {
+  const sheet = h('div', { class: 'sheet store', role: 'dialog', 'aria-label': label }, h('div', { class: 'sheet-scroll' }, board));
+  statsVeil.replaceChildren(sheet);
+  statsVeil.classList.add('on');
+  inMiddle(sheet, true);
+}
+
+/** Who's winning, in the middle (Tracy 12-13): one bar per player toward 100%. No checklist. */
 function openProgress(): void {
   const g = goalProgress(state, tuning);
   const pct = Math.max(0, Math.min(100, Math.round((g.value / g.target) * 100)));
@@ -496,57 +504,56 @@ function openProgress(): void {
     h('div', { class: 'prog-pct retro' }, p === null ? '?' : `${p}%`),
     h('div', { class: 'prog-bar' + (p === null ? ' empty' : '') }, h('i', { style: `height:${p ?? 0}%` })),
     h('div', { class: 'prog-name' }, name));
-  const back = h('button', { class: 'big', id: 'progress-done' }, 'Done');
+  const back = h('button', { class: 'job-back', id: 'progress-back' }, '‹ STATS');
   back.addEventListener('click', () => openStats());
-  statsVeil.replaceChildren(h('div', { class: 'sheet', role: 'dialog', 'aria-label': "Who's winning" },
-    h('h2', { class: 'retro', style: 'margin:0 0 4px' }, "WHO'S WINNING?"),
-    h('p', { style: 'margin:0 0 10px;font-size:13px' }, `Week ${weekNo()}. First to 100% wins.`),
-    multi()
-      ? h('div', { class: 'prog-cols' }, ...players.map(p => { const pg = goalProgress(p.state, tuning); return col(nameOf(p.charId), Math.max(0, Math.min(100, Math.round((pg.value / pg.target) * 100)))); }))
-      : h('div', { class: 'prog-cols' }, col('You', pct), col(content.rival?.name ?? 'Rival', rivalProgress(state))),
-    h('div', { class: 'row', style: 'margin-top:10px' }, back)));
-  statsVeil.classList.add('on');
+  const done = h('button', { class: 'house-tab close', id: 'progress-done' }, 'DONE');
+  done.addEventListener('click', () => statsVeil.classList.remove('on'));
+  statsBoard("Who's winning", h('div', { class: 'job-board store-board stats-board' },
+    h('div', { class: 'job-banner' }, "WHO'S WINNING?"),
+    h('div', { class: 'job-sheet prog-sheet' },
+      h('div', { class: 'job-head' }, `Week ${weekNo()}. First to 100% wins.`),
+      multi()
+        ? h('div', { class: 'prog-cols' }, ...players.map(p => { const pg = goalProgress(p.state, tuning); return col(nameOf(p.charId), Math.max(0, Math.min(100, Math.round((pg.value / pg.target) * 100)))); }))
+        : h('div', { class: 'prog-cols' }, col('You', pct), col(content.rival?.name ?? 'Rival', rivalProgress(state)))),
+    back, h('div', { class: 'store-tabs' }, done)));
 }
 
-/** The Stats page: a plain, scrolling statement of your life. It never says how close you are to winning. */
+/** The Stats board, in the middle (Tracy 12-13): your money on the left, you on the right. Never says how close you are to winning. */
 function openStats(): void {
   const goods = state.items.reduce((sum, id) => sum + (content.items?.[id]?.price ?? 0), 0);
   const job = state.job ? content.jobs[state.job.id] : null;
   const rung = job && state.job ? job.rungs[state.job.rung] : null;
-  const line = (label: string, value: string): HTMLElement => h('div', { class: 'stat-line' }, h('span', {}, label), h('b', {}, value));
-  const list = (title: string, items: string[], empty: string): HTMLElement[] => [
-    h('h3', {}, title), ...(items.length ? items.map(t => h('div', { class: 'stat-item' }, t)) : [h('div', { class: 'stat-item muted' }, empty)])];
-  const held = Object.entries(state.shares).filter(([, n]) => n > 0)
-    .map(([t, n]) => `${n} ${t} (${content.stocks?.[t]?.name ?? t}), worth ${money(n * (state.prices[t] ?? 0))}`);
+  const line = (label: string, value: string, extra: Record<string, string> = {}): HTMLElement =>
+    h('div', { class: 'job-row stat-row', ...extra }, h('span', { class: 'job-title' }, label), h('span', { class: 'job-dots' }), h('span', { class: 'job-pay' }, value));
   const crisis = crisisStats(state, tuning);
-  const close = h('button', { class: 'close', 'aria-label': 'Close' }, '✕');
-  close.addEventListener('click', () => statsVeil.classList.remove('on'));
-  const done = h('button', { class: 'big', id: 'stats-done' }, 'Done');
-  const progressBtn = h('button', { class: 'big alt', id: 'open-progress' }, "Who's winning?");
-  progressBtn.addEventListener('click', openProgress);
+  const done = h('button', { class: 'house-tab close', id: 'stats-done' }, 'DONE');
   done.addEventListener('click', () => statsVeil.classList.remove('on'));
-  statsVeil.replaceChildren(h('div', { class: 'sheet stats-sheet', role: 'dialog', 'aria-label': 'Statistics' },
-    h('div', { class: 'sheet-head' }, h('div', {}, h('h2', { class: 'retro' }, 'STATISTICS'), h('p', {}, `Week ${state.week}`)), close),
-    h('div', { class: 'stat-scroll' },
-      job && rung ? line(`Works at ${stopById(content, job.employer).name}`, rung.title) : line('Job', 'Between opportunities'),
-      line('Wage', rung ? wage(hourlyWage(state, content, tuning)) : '$0'),
-      line('Cash', money(state.money)),
-      line('Savings', money(state.savings)),
-      line('Rent', `${money(rentNow(state, tuning))} a month at ${stopById(content, state.home).short}`),
-      line('Rent owed', money(state.debt)),
-      line(state.loanLabel ? state.loanLabel[0].toUpperCase() + state.loanLabel.slice(1) : 'Bank loan', money(state.bankLoan)),
-      line('Student loan', money(state.loan)),
-      line('Goods value', money(goods)),
-      line('Investments', money(portfolioValue(state))),
-      line('Net worth', money(netWorth(state))),
-      h('h3', {}, 'You'),
-      ...(['education', 'career', 'health', 'happiness', 'relationships', 'influence'] as StatKey[]).map(k => h('div', { class: `stat-line${crisis.includes(k) ? ' crisis' : ''}`, 'data-stat': k }, h('span', {}, STAT_NAMES[k]), h('b', {}, String(state.stats[k])))),
-      line('Outfit', state.outfit === 'box' ? content.outfits.box.name : `${content.outfits[state.outfit].name} (${state.outfitWeeksLeft} wk left)`),
-      ...list('Goods owned', state.items.map(id => content.items?.[id]?.name ?? id), 'Nothing yet. Minimalism, or poverty. Who can say.'),
-      ...list('Degrees', state.diplomas.map(dg => content.degrees[dg].name), 'None yet'),
-      ...list('Investments', held, 'None. Your money sleeps under a metaphorical mattress.')),
-    h('div', { class: 'row', style: 'margin-top:8px' }, progressBtn, done)));
-  statsVeil.classList.add('on');
+  const progressBtn = h('button', { class: 'job-back', id: 'open-progress' }, "WHO'S WINNING? ›");
+  progressBtn.addEventListener('click', openProgress);
+  const loanName = state.loanLabel ? state.loanLabel[0].toUpperCase() + state.loanLabel.slice(1) : 'Bank loan';
+  statsBoard('Statistics', h('div', { class: 'job-board store-board stats-board' },
+    h('div', { class: 'job-banner' }, `STATS · WEEK ${weekNo()}`),
+    h('div', { class: 'stats-split' },
+      h('div', { class: 'job-sheet' },
+        h('div', { class: 'emp-label' }, 'MONEY'),
+        job && rung ? line(stopById(content, job.employer).short, rung.title) : line('Job', 'None yet'),
+        line('Wage', rung ? wage(hourlyWage(state, content, tuning)) : '$0'),
+        line('Cash', money(state.money)),
+        line('Savings', money(state.savings)),
+        line('Rent', `${money(rentNow(state, tuning))}/mo`),
+        state.debt ? line('Rent owed', money(state.debt)) : '',
+        state.bankLoan ? line(loanName, money(state.bankLoan)) : '',
+        state.loan ? line('Student loan', money(state.loan)) : '',
+        line('Stuff', `${state.items.length} things, ${money(goods)}`),
+        line('Investments', money(portfolioValue(state))),
+        line('Net worth', money(netWorth(state)))),
+      h('div', { class: 'job-sheet' },
+        h('div', { class: 'emp-label' }, 'YOU'),
+        ...(['education', 'career', 'health', 'happiness', 'relationships', 'influence'] as StatKey[]).map(k =>
+          h('div', { class: `job-row stat-row${crisis.includes(k) ? ' crisis' : ''}`, 'data-stat': k },
+            h('span', { class: 'job-title' }, STAT_NAMES[k]), h('span', { class: 'job-dots' }), h('span', { class: 'job-pay' }, String(state.stats[k])))),
+        line('Outfit', state.outfit === 'box' ? content.outfits.box.name : `${content.outfits[state.outfit].name}, ${state.outfitWeeksLeft} wk`))),
+    progressBtn, h('div', { class: 'store-tabs' }, done)));
 }
 
 function flashTicker(text: string): void {
@@ -597,6 +604,8 @@ let brokerOpen = false;
 let jobPick: string | null = null;
 /** Joy's answer to an application that didn't work out, shown once on the job board. */
 let jobNo = '';
+/** Which role the last no was for, so that row says so (Tracy 12-13: a click must always answer). */
+let jobNoId = '';
 let brokerPick = '';
 function renderBroker(title: string, close: HTMLElement): void {
   const stocks = Object.entries(content.stocks ?? {});
@@ -698,14 +707,16 @@ function renderPanel(): void {
         // Who's hiring and how much experience a role wants stay behind the scenes (Tracy 12-13):
         // every role looks the same until you apply, and a no comes back as a vague line.
         const row = h('button', { class: 'job-row', 'data-action': a.id, title: `Apply: ${rg.title}` },
-          h('span', { class: 'job-title' }, rg.title), h('span', { class: 'job-dots' }), h('span', { class: 'job-pay' }, `${wage(rg.pay).replace('/hr', '')} Hr.`));
+          h('span', { class: 'job-title' }, rg.title), h('span', { class: 'job-dots' }), h('span', { class: 'job-pay' }, `${wage(rg.pay).replace('/hr', '')} Hr.`),
+          jobNo && jobNoId === a.id ? h('span', { class: 'job-stamp' }, 'NOT HIRED') : '');
+        if (jobNo && jobNoId === a.id) row.classList.add('turned-down');
         row.addEventListener('click', () => {
           if (!why) { doAction(a.id); return; }
           const no = content.job_rejections ?? {};
           const text = /openings/i.test(why) ? (no.closed ?? "They aren't hiring for that one right now.")
             : /experience|shifts/i.test(why) ? (no.experience ?? 'They went with someone who has a little more experience.')
             : why;
-          jobNo = text;
+          jobNo = text; jobNoId = a.id;
           renderPanel();
         });
         return row;
@@ -714,8 +725,8 @@ function renderPanel(): void {
       actions.unshift(h('div', { class: 'job-board' },
         h('div', { class: 'job-banner' }, 'JOB CENTER'),
         h('div', { class: 'job-sheet' }, h('div', { class: 'job-head' }, `${stopById(content, job.employer).short} Jobs Available:`), ...rows,
-          jobNo ? h('p', { class: 'job-no', 'data-testid': 'job-no' }, `“${jobNo}”`) : ''), back));
-      jobNo = '';
+          jobNo ? h('p', { class: 'job-no', 'data-testid': 'job-no' }, h('b', {}, 'No luck this time. '), `Joy: “${jobNo}”`) : ''), back));
+      jobNo = ''; jobNoId = '';
     } else {
       // The employers, as one centered list under a banner (Tracy 12-13, after the classic).
       const names = Object.entries(content.jobs).map(([jid, job]) => {
@@ -751,13 +762,13 @@ function renderPanel(): void {
         h('div', { class: 'job-sheet store-sheet' },
           lastResult ? h('div', { class: 'store-result', 'data-testid': 'result' }, lastResult.text) : '',
           h('div', { class: 'store-meta' }, ...meta),
-          m ? matchCard(m) : '',
           stop.rent !== undefined && state.home === stop.id ? sprite(64, 40, ctx => drawRoom(ctx, (stop.home_bonus ?? 0) > tuning.homeBonus, state.items), 'room') : '',
           menu.length ? h('div', { class: 'store-menu' }, ...menu) : '',
           h('div', { class: 'actions store-actions' }, ...others, ...lockedDegrees(stop.id))),
         h('div', { class: 'store-side' },
-          h('div', { class: 'job-clerk' }, clerkRow(stop.id)),
-          hero ? h('div', { class: 'store-pic' }, sprite(12, 12, ctx => drawIcon(ctx, hero), 'store-pic-art')) : '')));
+          // At Love.exe your match takes the spotlight; elsewhere the clerk does.
+          m ? matchCard(m) : h('div', { class: 'job-clerk' }, clerkRow(stop.id)),
+          hero && !m ? h('div', { class: 'store-pic' }, sprite(12, 12, ctx => drawIcon(ctx, hero), 'store-pic-art')) : '')));
     const tabs: HTMLElement[] = [];
     if (work) {
       const why = blocker(state, content, tuning, work);

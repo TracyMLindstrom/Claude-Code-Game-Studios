@@ -885,3 +885,43 @@ html, body { background: #0f0a18 !important; }
 .wow-body { background: repeating-conic-gradient(#e7e1f6 0 25%, #d9d2ea 0 50%) 0 0 / calc(var(--cell) * 0.7) calc(var(--cell) * 0.7) !important; }
 .sheet.store .store-result { margin: 0 6px 6px; }
 .sheet.store .job-board:not(.store-board) { flex: 1; }
+
+/* ---- Store actions read as a posted list, like the Job Center (Tracy 2026-12-13) ---- */
+.store-actions { gap: 0 !important; }
+.store-actions .action { background: none !important; border: 0 !important; box-shadow: none !important; border-radius: 0; padding: 4px 6px !important;
+  font-family: 'Courier New', ui-monospace, monospace; font-weight: 700; color: var(--ink); display: flex; align-items: baseline; gap: 0; text-align: left; }
+.store-actions .action:hover:not(:disabled) { background: #fec1c1 !important; }
+.store-actions .action .label { flex: 1; display: flex; align-items: baseline; font-size: clamp(14px, calc(var(--cell) * 0.1), 18px) !important; white-space: normal; }
+.store-actions .action .label::after { content: ""; flex: 1; min-width: 16px; border-bottom: 2px dotted #4e4859; margin: 0 8px; transform: translateY(-4px); }
+.store-actions .action .tags { display: flex; gap: 8px; }
+.store-actions .action .tag { background: none !important; border: 0 !important; padding: 0; font: inherit; font-size: clamp(14px, calc(var(--cell) * 0.1), 18px); color: var(--ink) !important; }
+.store-actions .action .tag.time { color: #483084 !important; }
+.store-actions .action:disabled { background: none !important; color: #4e4859; text-decoration: line-through; text-decoration-thickness: 1px; }
+.store-actions .action:disabled .tag { color: #4e4859 !important; }
+.store-actions .locked { background: none !important; border: 0 !important; font-family: 'Courier New', monospace; padding: 3px 6px !important; }
+.store-actions .group-h { border-bottom: 2px solid #483084; padding-bottom: 2px; margin: 6px 0 2px; }
+.store-side .match-card { flex-direction: column; text-align: center; background: var(--sheet); border: 4px solid var(--ink); border-radius: 0; margin: 0; padding: 10px; max-width: 100%; }
+.store-side .match-face { width: calc(var(--cell) * 0.9); height: calc(var(--cell) * 0.9); border-radius: 0; background: #483084; border: 3px solid var(--ink); }
+.store-side .match-info { align-items: center; font-family: 'Courier New', monospace; font-weight: 700; }
+
+/* ---- Stats and Who's winning as boards in the middle (Tracy 2026-12-13) ---- */
+.stats-board .job-banner { font-size: clamp(18px, calc(var(--cell) * 0.15), 28px); }
+.stats-split { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; min-height: 0; }
+.stats-split .job-sheet { padding: 8px 16px 26px !important; display: flex; flex-direction: column; justify-content: flex-start; }
+.stats-board .stat-row { cursor: default; padding: 2px 4px; font-size: clamp(13px, calc(var(--cell) * 0.09), 17px); }
+.stats-board .stat-row:hover { background: none; }
+.stats-board .stat-row.crisis { color: #872d4f; }
+.stats-board .stat-row.crisis .job-pay::after { content: " !"; }
+.stats-board .emp-label { margin: 0 auto 6px; }
+.prog-sheet { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; padding-bottom: 30px !important; }
+.prog-sheet .prog-cols { flex: 1; min-height: 0; }
+/* Weekend card: diamonds, our own twist on the checkerboard (Tracy 2026-12-13). */
+.wow-body { background: conic-gradient(from 45deg, #e7e1f6 0 90deg, #d9d2ea 90deg 180deg, #e7e1f6 180deg 270deg, #d9d2ea 270deg) 0 0 / calc(var(--cell) * 0.5) calc(var(--cell) * 0.36) !important; }
+.stats-board .stat-row { font-size: clamp(14px, calc(var(--cell) * 0.105), 19px); padding: 3px 4px; }
+
+/* A turned-down application always answers (Tracy 2026-12-13). */
+.job-row.turned-down { background: #fec1c1; }
+.job-stamp { margin-left: 10px; font-size: 0.7em; font-weight: 900; letter-spacing: 0.12em; color: #e7e1f6; background: #872d4f; border: 2px solid var(--ink); padding: 0 6px; transform: rotate(-4deg); }
+.job-no { animation: no-pop 0.35s ease-out; }
+.job-no b { color: #872d4f; }
+@keyframes no-pop { 0% { transform: scale(0.92); opacity: 0; } 60% { transform: scale(1.03); opacity: 1; } 100% { transform: none; } }

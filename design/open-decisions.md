@@ -355,3 +355,9 @@ competitive or co-op modes can come after.
 | 2026-12-13 | Ground patches are shades of green only | Tracy: "the ground should be different shades of green, not peach, grey and purple." Lot tints now come from a wider sage ramp (five greens); ramp colors stay exact under the palette lock. |
 | 2026-12-13 | Fuller Grease Bucket menu; shorter bank; contrast pass | Tracy: "grease bucket should have more food items", "the bank menu is pretty wordsy", "check for accessibility contrast". Six new menu items (Regret Burger, Mystery Fries, Shake of Shame, Bottomless Soda, Kale-ish Salad, Family Bucket) with original icons. Bank rows are one word plus time/price tags; reasons for greyed rows moved to a hover tip. Text meets WCAG AA (production/qa/contrast-check-2026-12-13.md). |
 | 2026-12-13 | Panels are pale lilac, not peach | Tracy: "i don't love the peach background"; shown lilac / pale sage / soft sage in context; "the lavender works well". Boards use --sheet #e7e1f6; the weekend card checker is lilac; the Job Center is the board alone with a DONE tab like the stores. |
+| 2026-12-13 | Greens closer together; buildings vary in massing (towers, domes, insets, pole signs, rooftop bucket/billboard) | Tracy: ground too patchy, buildings too squared off | Done |
+| 2026-12-13 | Real games use a random seed (?seed= or ?manual keep tests fixed) | Tracy: every first match was the same person | Done |
+| 2026-12-13 | Love.exe and all store actions use the Job Center list format; match card sits in the side column; fits without scrolling | Tracy: Love.exe went off screen and didn't match | Done |
+| 2026-12-13 | A turned-down application marks the row NOT HIRED and shows "No luck this time" with Joy's words | Tracy: no clear answer after clicking a job | Done |
+| 2026-12-13 | Stats and Who's winning open as boards in the middle | Tracy's ask | Done |
+| 2026-12-13 | Weekend card pattern rotated to diamonds | Tracy: keep it from copying the classic | Done |
