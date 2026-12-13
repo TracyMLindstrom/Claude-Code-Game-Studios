@@ -531,7 +531,7 @@ function openStats(): void {
       line('Savings', money(state.savings)),
       line('Rent', `${money(rentNow(state, tuning))} a month at ${stopById(content, state.home).short}`),
       line('Rent owed', money(state.debt)),
-      line('Bank loan', money(state.bankLoan)),
+      line(state.loanLabel ? state.loanLabel[0].toUpperCase() + state.loanLabel.slice(1) : 'Bank loan', money(state.bankLoan)),
       line('Student loan', money(state.loan)),
       line('Goods value', money(goods)),
       line('Investments', money(portfolioValue(state))),
@@ -655,7 +655,7 @@ function renderPanel(): void {
   const so = content.social;
   if (stop.id === 'love_exe') meta.push(h('span', { 'data-testid': 'love-stat' }, `💘 Love ${state.stats.relationships}${so ? (state.stats.relationships >= so.close_at ? ': your people have your back' : state.stats.relationships < so.lonely_at ? ': lonely' : '') : ''}`));
   if (stop.id === 'influence_factory' || stop.id === 'haul_hall') meta.push(h('span', { 'data-testid': 'clout-stat' }, `📣 Clout ${state.stats.influence}${so ? (state.stats.influence >= so.sponsor_at ? ': brands are paying you weekly' : ': brands are starting to notice') : ''}`));
-  if (stop.id === 'bank') meta.push(h('span', {}, `🐷 Savings ${money(state.savings)}`), h('span', {}, `📈 Shares ${money(portfolioValue(state))}`), h('span', {}, `💳 Loan ${money(state.bankLoan)}`));
+  if (stop.id === 'bank') meta.push(h('span', {}, `🐷 Savings ${money(state.savings)}`), h('span', {}, `📈 Shares ${money(portfolioValue(state))}`), h('span', {}, `💳 ${state.loanLabel ? state.loanLabel[0].toUpperCase() + state.loanLabel.slice(1) : 'Loan'} ${money(state.bankLoan)}`));
   if (stop.rent !== undefined && state.home === stop.id) meta.push(h('span', {}, `🏠 Rent: $${rentNow(state, tuning)} a month, due ${weeksToRent(state, tuning) === 1 ? 'this week' : `in ${weeksToRent(state, tuning)} weeks`}`));
   if (stop.rent !== undefined && state.home !== stop.id) meta.push(h('span', {}, `🔑 $${marketRent(state, stop)} a month. Leases at the Rent Office.`));
   if (stop.id === 'rent_office') meta.push(h('span', {}, `🏠 ${stopById(content, state.home).short}: $${rentNow(state, tuning)} a month, due ${weeksToRent(state, tuning) === 1 ? 'this week' : `in ${weeksToRent(state, tuning)} weeks`}`));

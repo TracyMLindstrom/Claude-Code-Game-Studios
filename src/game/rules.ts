@@ -456,6 +456,8 @@ export interface State {
   /** Money in savings, and the bank loan owed. */
   savings: number;
   bankLoan: number;
+  /** What the loan is called: a character's starting debt keeps its own name, e.g. "flight school loan". */
+  loanLabel?: string;
   /** Extra turns each week from gadgets, and stat changes every week from them. */
   bonusTurns: number;
   weeklyFx: Partial<Record<StatKey, number>>;
@@ -569,6 +571,8 @@ export interface Perk {
   /** One line the setup screen shows, e.g. "+$300 savings, owes $400 on flight school". */
   text: string;
   money?: number; savings?: number; bankLoan?: number; experience?: number;
+  /** Names a starting loan, e.g. "flight school loan", so it never reads as one you took out. */
+  loanLabel?: string;
   diplomas?: string[];
   stats?: Partial<Record<StatKey, number>>;
 }
@@ -579,6 +583,7 @@ export function applyPerk(state: State, perk?: Perk): State {
   state.money = Math.max(0, state.money + (perk.money ?? 0));
   state.savings += perk.savings ?? 0;
   state.bankLoan += perk.bankLoan ?? 0;
+  if (perk.bankLoan && perk.loanLabel) state.loanLabel = perk.loanLabel;
   state.experience += perk.experience ?? 0;
   for (const dg of perk.diplomas ?? []) if (!state.diplomas.includes(dg)) state.diplomas.push(dg);
   for (const [k, v] of Object.entries(perk.stats ?? {}) as [StatKey, number][]) state.stats[k] = Math.max(0, Math.min(100, state.stats[k] + v));
@@ -930,7 +935,7 @@ export function act(state: State, content: Content, tuning: Tuning, actionId: st
   if (action.rentDesk === 'extension') { state.extension = true; state.extensionUsed = true; }
   if (action.bank === 'deposit') state.savings += -money;
   if (action.bank === 'withdraw') state.savings -= money;
-  if (action.bank === 'borrow') state.bankLoan += money;
+  if (action.bank === 'borrow') { state.bankLoan += money; if (state.loanLabel) state.loanLabel = 'loans'; }
   if (action.bank === 'repay') state.bankLoan += money;
   if (action.item) {
     state.items.push(action.item);
@@ -1107,7 +1112,8 @@ export function endWeek(state: State, tuning: Tuning, weekend?: WeekendRecap, ba
   }
   if (bank && state.bankLoan > 0) {
     state.bankLoan += Math.round(state.bankLoan * bank.loan_rate);
-    report.lines.push({ label: `Your bank loan grew to $${state.bankLoan}` });
+    const what = state.loanLabel ?? 'bank loan';
+    report.lines.push({ label: `Your ${what} grew to $${state.bankLoan}` });
   }
 
   // Gadgets at home do their thing.

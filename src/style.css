@@ -776,3 +776,8 @@ html, body { background: #0f0a18 !important; }
 #setup > #start-game { width: min(360px, 90%); flex: none; background: #483084; color: #efb290; border: 3px solid var(--ink); box-shadow: 0 0 0 2px #efb290, 0 0 0 5px var(--ink); border-radius: 2px;
   font-family: 'Courier New', monospace; font-weight: 900; letter-spacing: 0.1em; }
 #board-screen .board, .board { border-color: #4e4859 !important; }
+/* House buttons on cards and the week summary match the Job Center board (Tracy 12-13). */
+#next-week, .veil .big:not(.alt), .summary-sheet .big:not(.alt) { background: #483084 !important; color: #efb290 !important; border: 3px solid var(--ink) !important; border-radius: 2px !important;
+  box-shadow: 0 0 0 2px #efb290, 0 0 0 5px var(--ink) !important; font-family: 'Courier New', ui-monospace, monospace !important; font-weight: 900 !important; letter-spacing: 0.08em; text-shadow: none !important; }
+#next-week:hover, .veil .big:not(.alt):hover { background: #804888 !important; }
+.veil .big.alt, .summary-sheet .big.alt { background: #e7e1f6 !important; color: var(--ink) !important; border: 3px solid var(--ink) !important; border-radius: 2px !important; font-family: 'Courier New', ui-monospace, monospace !important; font-weight: 800 !important; }

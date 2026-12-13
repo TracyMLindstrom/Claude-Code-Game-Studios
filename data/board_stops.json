@@ -2388,7 +2388,8 @@
         "text": "$300 in savings and 8 shifts of experience. Still owes $600 on flight school.",
         "savings": 300,
         "experience": 8,
-        "bankLoan": 600
+        "bankLoan": 600,
+        "loanLabel": "flight school loan"
       }
     },
     {
@@ -2448,7 +2449,8 @@
         "bankLoan": 800,
         "stats": {
           "education": 20
-        }
+        },
+        "loanLabel": "student loan"
       }
     }
   ],
