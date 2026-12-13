@@ -2875,7 +2875,7 @@
   "_board_doc": "Slots clockwise from the top-left of a 7-wide, 5-tall board (Tracy 2026-12-12: a wide rectangle like the classic genre's screens). 'park:' slots are little parks: no building, nothing to visit, the road still runs past. The 'clock' slot (bottom middle, Tracy 2026-12-12) holds the week clock, like the classic; it is not a stop.",
   "job_rejections": {
     "_doc": "Tracy 12-13: hiring and experience needs stay hidden. A no reads like this.",
-    "closed": "Joy checks her screen. \"They're 'not actively hiring.' But they love that you asked.\"",
-    "experience": "Joy winces. \"They went with someone who has a little more experience. Try again after a few more shifts somewhere.\""
+    "closed": "They're \"not actively hiring.\" But they love that you asked.",
+    "experience": "They went with someone who has a little more experience. Try again after a few more shifts somewhere."
   }
 }

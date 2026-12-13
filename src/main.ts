@@ -585,6 +585,8 @@ function closePanel(): void {
 let brokerOpen = false;
 /** The business picked at the Job Center, or null for the list of businesses. */
 let jobPick: string | null = null;
+/** Joy's answer to an application that didn't work out, shown once on the job board. */
+let jobNo = '';
 let brokerPick = '';
 function renderBroker(title: string, close: HTMLElement): void {
   const stocks = Object.entries(content.stocks ?? {});
@@ -693,7 +695,7 @@ function renderPanel(): void {
           const text = /openings/i.test(why) ? (no.closed ?? "They aren't hiring for that one right now.")
             : /experience|shifts/i.test(why) ? (no.experience ?? 'They went with someone who has a little more experience.')
             : why;
-          lastResult = { text, money: 0, effects: {} };
+          jobNo = text;
           renderPanel();
         });
         return row;
@@ -701,7 +703,9 @@ function renderPanel(): void {
       for (let k = actions.length - 1; k >= 0; k--) if (all.find(a => a.id === actions[k].dataset.action)?.apply !== undefined) actions.splice(k, 1);
       actions.unshift(h('div', { class: 'job-board' },
         h('div', { class: 'job-banner' }, 'JOB CENTER'),
-        h('div', { class: 'job-sheet' }, h('div', { class: 'job-head' }, `${stopById(content, job.employer).short} Jobs Available:`), ...rows), back));
+        h('div', { class: 'job-sheet' }, h('div', { class: 'job-head' }, `${stopById(content, job.employer).short} Jobs Available:`), ...rows,
+          jobNo ? h('p', { class: 'job-no', 'data-testid': 'job-no' }, `“${jobNo}”`) : ''), back));
+      jobNo = '';
     } else {
       // The employers, as one centered list under a banner (Tracy 12-13, after the classic).
       const names = Object.entries(content.jobs).map(([jid, job]) => {
