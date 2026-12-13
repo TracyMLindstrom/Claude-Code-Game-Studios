@@ -940,3 +940,6 @@ html, body { background: #0f0a18 !important; }
 #setup h1 { color: #0f0a18 !important; text-shadow: 3px 3px 0 #e7e1f6 !important; }
 .setup-title p { color: #0f0a18 !important; background: #e7e1f6; border: 3px solid #0f0a18; padding: 4px 12px; flex-basis: 100% !important; max-width: fit-content !important; }
 .setup-goals h2 { color: #0f0a18; }
+/* NOT HIRED stamps right over the wage (Tracy 2026-12-13). */
+.job-row.turned-down { position: relative; }
+.job-row.turned-down .job-stamp { position: absolute; right: 8px; top: 50%; margin: 0; transform: translateY(-50%) rotate(-6deg); box-shadow: 2px 2px 0 #0f0a1855; }

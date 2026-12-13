@@ -362,3 +362,4 @@ competitive or co-op modes can come after.
 | 2026-12-13 | Stats and Who's winning open as boards in the middle | Tracy's ask | Done |
 | 2026-12-13 | Weekend card pattern rotated to diamonds | Tracy: keep it from copying the classic | Done |
 | 2026-12-13 | Start screen uses the board's sage ground, soft green patches and frame; title in ink, tagline on a lilac plaque | Tracy: landing page didn't match the game | Done |
+| 2026-12-13 | NOT HIRED stamp sits over the wage | Tracy's ask | Done |
