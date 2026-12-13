@@ -679,16 +679,33 @@ function renderPanel(): void {
     if (jobPick) {
       const back = h('button', { class: 'action back', 'data-action': 'businesses' }, h('div', { class: 'label' }, '‹ All businesses'));
       back.addEventListener('click', () => { jobPick = null; lastResult = null; renderPanel(); });
-      actions.unshift(h('div', { class: 'biz-head' }, stopById(content, content.jobs[jobPick].employer).name), back);
+      // A posted job board, like the classic: each role and its hourly wage, in one clean list.
+      const job = content.jobs[jobPick];
+      const rows = all.filter(a => a.apply === jobPick).map(a => {
+        const why = blocker(state, content, tuning, a);
+        const rg = job.rungs[a.rung ?? 0];
+        const row = h('button', { class: `job-row${why ? ' closed' : ''}`, 'data-action': a.id, title: why ?? `Apply: ${rg.title}` },
+          h('span', { class: 'job-title' }, rg.title), h('span', { class: 'job-dots' }), h('span', { class: 'job-pay' }, `${wage(rg.pay).replace('/hr', '')} Hr.`),
+          why ? h('span', { class: 'job-why' }, why) : '');
+        if (why) row.disabled = true;
+        row.addEventListener('click', () => doAction(a.id));
+        return row;
+      });
+      for (let k = actions.length - 1; k >= 0; k--) if (all.find(a => a.id === actions[k].dataset.action)?.apply !== undefined) actions.splice(k, 1);
+      actions.unshift(h('div', { class: 'job-board' },
+        h('div', { class: 'job-banner' }, 'JOB CENTER'),
+        h('div', { class: 'job-sheet' }, h('div', { class: 'job-head' }, `${stopById(content, job.employer).short} Jobs Available:`), ...rows)), back);
     } else {
-      for (const [jid, job] of Object.entries(content.jobs)) {
-        const pays = job.rungs.map(rg => rg.pay);
-        const b = h('button', { class: 'action', 'data-business': jid },
-          h('div', { class: 'label' }, stopById(content, job.employer).name),
-          h('div', { class: 'tags' }, h('span', { class: 'tag time' }, `${job.rungs.filter((_, i) => isHiring(state, jid, i)).length} of ${job.rungs.length} hiring`), h('span', { class: 'tag up' }, `$${Math.min(...pays)} to ${wage(Math.max(...pays))}`)));
+      // The employers, as one centered list under a banner (Tracy 12-13, after the classic).
+      const names = Object.entries(content.jobs).map(([jid, job]) => {
+        const open = job.rungs.some((_, i) => isHiring(state, jid, i));
+        const b = h('button', { class: `emp-row${open ? '' : ' quiet'}`, 'data-business': jid, title: open ? 'See the jobs' : 'No openings this week' }, stopById(content, job.employer).name);
         b.addEventListener('click', () => { jobPick = jid; lastResult = null; renderPanel(); });
-        actions.push(b);
-      }
+        return b;
+      });
+      actions.push(h('div', { class: 'job-board' },
+        h('div', { class: 'job-banner' }, 'JOB CENTER'),
+        h('div', { class: 'job-sheet' }, h('div', { class: 'emp-label' }, 'EMPLOYERS'), ...names)));
     }
   }
   if (stop.id === 'bank') {
@@ -1074,14 +1091,18 @@ function afterWeekend(then?: () => void): void {
   const wk = report?.weekend;
   const next = (): void => { weekendVeil.classList.remove('on'); showLottery(() => showGhosted(() => showRent(() => showWardrobe(() => showBill(() => showTheft(() => showGlitch(() => showRival(() => showRentDue(() => { if (market?.event) showNews(market.event, () => showLayoff(then)); else showLayoff(then); }))))))))); };
   if (!wk) { next(); return; }
-  const done = h('button', { class: 'big', id: 'weekend-done' }, `On to week ${state.week}`);
+  // The turn opens on the weekend, like the classic: a banner, whose weekend it was, the story, the bill.
+  const done = h('button', { class: 'wow-done', id: 'weekend-done', 'aria-label': `On to week ${state.week}` }, 'DONE');
   done.addEventListener('click', next);
   const spent = wk.money < 0 ? `You spent ${money(-wk.money)}.` : wk.money > 0 ? `You somehow made ${money(wk.money)}.` : 'It cost nothing. Suspicious.';
-  const card = h('div', { class: 'weekend-card', role: 'dialog', 'aria-label': 'Your weekend' },
-    h('div', { class: 'weekend-title retro' }, 'MEANWHILE, THIS WEEKEND...'),
-    h('p', {}, wk.text),
-    h('div', { class: `weekend-spent${wk.money < 0 ? ' down' : ''}` }, spent),
-    h('div', { class: 'row', style: 'margin-top:10px' }, done));
+  const who = multi() ? nameOf(charId) : (me()?.name ?? 'You');
+  const card = h('div', { class: 'weekend-card wow-card', role: 'dialog', 'aria-label': 'Your weekend' },
+    h('div', { class: 'wow-banner' }, h('span', {}, 'Well, That Was a Weekend!')),
+    h('div', { class: 'wow-body' },
+      h('div', { class: 'wow-who' }, who),
+      h('p', { class: 'wow-story' }, wk.text),
+      h('div', { class: `wow-spent${wk.money < 0 ? ' down' : ''}` }, spent)),
+    done);
   weekendVeil.replaceChildren(card);
   weekendVeil.classList.add('on');
   centerOnBoard(card);
