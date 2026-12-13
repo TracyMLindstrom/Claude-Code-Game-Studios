@@ -12,8 +12,20 @@ export const PALETTE: readonly string[] = [
 
 type Lab = [number, number, number];
 
-/** The purple ramp greens fall onto, dark to light. */
-const DUSK = ['#17093b', '#3e224c', '#483084', '#804888', '#985cab'];
+/**
+ * Green ramps added to the palette for grass and trees (Tracy 12-13: "add a suitable
+ * green... that purple is too much"). Each is dark, mid, light, picked to sit in the
+ * dusk palette's muted, slightly cool light. 'dusk' keeps the all-purple look.
+ */
+export const GREENS: Record<string, string[]> = {
+  sage: ['#2c3b35', '#4f6b58', '#7d9a7a'],
+  teal: ['#1f3a3d', '#3d6b62', '#6f9c88'],
+  moss: ['#33361f', '#5b6638', '#8b9658'],
+  pine: ['#1c2a33', '#35504f', '#5e7f6e'],
+  dusk: ['#17093b', '#3e224c', '#483084', '#804888', '#985cab'],
+};
+
+let DUSK = GREENS.sage;
 
 /** sRGB hex to CIE Lab, so "nearest" means nearest to the eye, not to the numbers. */
 function lab(hex: string): Lab {
@@ -36,8 +48,7 @@ export function nearest(color: string): string {
   const hit = memo.get(hex);
   if (hit) return hit;
   const [l, a, b] = lab(hex);
-  // Greens (grass, trees, bushes) have no match in a dusk palette: they become the
-  // purple ramp by lightness, like the twilight ground and dark pines in Tracy's swatch.
+  // Greens (grass, trees, bushes) snap to the chosen green ramp by lightness.
   if (a < -12 && Math.abs(a) > Math.abs(b) * 0.5) {
     const pick = DUSK.reduce((p, c) => (Math.abs(lab(c)[0] - l) < Math.abs(lab(p)[0] - l) ? c : p));
     memo.set(hex, pick);
@@ -53,8 +64,9 @@ export function nearest(color: string): string {
  * Snaps every solid fill and stroke the game paints to the palette. Translucent
  * colors (shadows, glows) pass through. Call once, before anything is drawn.
  */
-export function installPaletteLock(proto: CanvasRenderingContext2D = CanvasRenderingContext2D.prototype): void {
+export function installPaletteLock(proto: CanvasRenderingContext2D = CanvasRenderingContext2D.prototype, green = 'sage'): void {
   locked = true;
+  DUSK = GREENS[green] ?? GREENS.sage;
   for (const key of ['fillStyle', 'strokeStyle'] as const) {
     const d = Object.getOwnPropertyDescriptor(proto, key);
     if (!d?.set || !d.get) continue;

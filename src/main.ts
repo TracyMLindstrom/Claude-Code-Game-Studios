@@ -3,7 +3,7 @@
 // no library. Implements production/prototype-scope.md.
 
 import './style.css';
-import { installPaletteLock } from './palette';
+import { GREENS, installPaletteLock } from './palette';
 import config from '../data/config.json';
 import data from '../data/board_stops.json';
 import {
@@ -12,7 +12,12 @@ import {
 } from './game/rules';
 import { audioContext, install, params, seedFrom } from './hook';
 // Tracy 12-12: one 16-color dusk palette for all the art. ?palette=classic shows the old colors.
-if (params.get('palette') !== 'classic') installPaletteLock();
+if (params.get('palette') !== 'classic') {
+  const ramp = GREENS[params.get('green') ?? ''] ?? GREENS.sage;
+  installPaletteLock(undefined, params.get('green') ?? undefined);
+  document.documentElement.style.setProperty('--grass', ramp[1]);
+  document.documentElement.style.setProperty('--grass-dark', ramp[0]);
+}
 import { drawStorefront } from './storefront';
 import { drawPortrait, type CharacterDef, type Mood } from './portraits';
 import { drawAmbulance, drawBuilding, drawCar, drawRivalCar, drawPark, drawPerson, drawClock, drawRoom, drawSignHolder, drawTile, drawTown, drawWalker, drawIcon, RIVAL_LOOK, PLAYER_LOOK, POSE_FRAMES, type WalkerLook, type Pose, type Side } from './sprites';
