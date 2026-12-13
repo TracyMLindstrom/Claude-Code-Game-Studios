@@ -925,3 +925,18 @@ html, body { background: #0f0a18 !important; }
 .job-no { animation: no-pop 0.35s ease-out; }
 .job-no b { color: #872d4f; }
 @keyframes no-pop { 0% { transform: scale(0.92); opacity: 0; } 60% { transform: scale(1.03); opacity: 1; } 100% { transform: none; } }
+
+/* Start screen sits on the same sage ground as the board (Tracy 2026-12-13). */
+#setup {
+  background:
+    radial-gradient(ellipse 22% 18% at 12% 20%, #8fa989 60%, transparent 62%),
+    radial-gradient(ellipse 26% 20% at 85% 15%, #839f7f 60%, transparent 62%),
+    radial-gradient(ellipse 24% 22% at 70% 80%, #8fa989 60%, transparent 62%),
+    radial-gradient(ellipse 20% 24% at 20% 85%, #839f7f 60%, transparent 62%),
+    radial-gradient(ellipse 18% 16% at 45% 50%, #839f7f 60%, transparent 62%),
+    #89a484 !important;
+  box-shadow: inset 0 0 0 6px #0f0a18, inset 0 0 0 9px #d0789f, inset 0 0 0 12px #0f0a18;
+}
+#setup h1 { color: #0f0a18 !important; text-shadow: 3px 3px 0 #e7e1f6 !important; }
+.setup-title p { color: #0f0a18 !important; background: #e7e1f6; border: 3px solid #0f0a18; padding: 4px 12px; flex-basis: 100% !important; max-width: fit-content !important; }
+.setup-goals h2 { color: #0f0a18; }
