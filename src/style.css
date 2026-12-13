@@ -813,3 +813,7 @@ html, body { background: #0f0a18 !important; }
 .dash-news { max-width: calc(var(--cell) * 1.9); }
 .clipping .ticker { font-size: min(clamp(14px, calc(var(--cell) * 0.105), 21px), 6.6cqh); }
 .dash-news .hint, .dash-news .chip { font-size: min(clamp(13px, calc(var(--cell) * 0.09), 18px), 5.8cqh); }
+
+/* Patchwork ground (Tracy 2026-12-13): the middle is now its own framed panel on the ground,
+   like the classic genre's big center window, instead of paper painted into the floor. */
+.board .dash, .dash { background: #e7e1f6 !important; border: 3px solid var(--ink) !important; box-shadow: 4px 4px 0 #0f0a1840 !important; border-radius: 0 !important; }

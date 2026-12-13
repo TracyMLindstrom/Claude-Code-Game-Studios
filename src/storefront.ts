@@ -25,12 +25,20 @@ const FONT: Record<string, string> = {
 };
 
 /** Paints `text` in the pixel font at (x, y); each glyph is 5x7 on a 6 px pitch. */
-function pixelText(px: Px, text: string, x: number, y: number, c: string): void {
+function pixelText(px: Px, text: string, x: number, y: number, c: string, italic = false): void {
   [...text.toUpperCase()].forEach((ch, k) => {
     const g = FONT[ch] ?? FONT[' '];
-    for (let i = 0; i < 35; i++) if (g[i] === '1') px(x + k * 6 + (i % 5), y + Math.floor(i / 5), 1, 1, c);
+    for (let i = 0; i < 35; i++) {
+      const row = Math.floor(i / 5), lean = italic ? Math.floor((6 - row) / 3) : 0;
+      if (g[i] === '1') px(x + k * 6 + (i % 5) + lean - (italic ? 1 : 0), y + row, 1, 1, c);
+    }
   });
 }
+
+/** Sign lettering styles, so every stop's name looks like its own logo (Tracy 2026-12-13). */
+type SignStyle = 'box' | 'italic' | 'outline' | 'banner' | 'marquee';
+/** Building silhouettes beyond the plain block. */
+type Shape = 'turrets' | 'sawtooth' | 'stack' | 'arch' | 'balconies';
 
 /** Splits a name into at most two sign lines of `max` characters. */
 function signLines(name: string, max: number): string[] {
@@ -55,27 +63,27 @@ function tint(hex: string, f: number): string {
 interface Plan {
   wall: string; top: number; signBg: string; signFg: string; sign: 'top' | 'mid' | 'roof';
   floor: 'shop' | 'door' | 'rollup' | 'columns'; uppers: number; roof?: 'tile' | 'pediment' | 'metal'; roofColor?: string;
-  awning?: [string, string]; brick?: boolean; extra?: 'lotto' | 'forrent' | 'coin' | 'dumbbell' | 'screen' | 'gold' | 'drone' | 'bucket' | 'pin' | 'ring' | 'heart';
+  awning?: [string, string]; brick?: boolean; style?: SignStyle; shape?: Shape; extra?: 'lotto' | 'forrent' | 'coin' | 'dumbbell' | 'screen' | 'gold' | 'drone' | 'bucket' | 'pin' | 'ring' | 'heart';
 }
 
 function plan(kind: string, main: string, accent: string): Plan {
   switch (kind) {
-    case 'home': return { wall: '#d9b98a', top: 9, signBg: '#6d4c41', signFg: '#fff3c4', sign: 'top', floor: 'door', uppers: 3, brick: true };
-    case 'loft': return { wall: '#3c3f4f', top: 6, signBg: '#26283a', signFg: accent, sign: 'mid', floor: 'door', uppers: 4, extra: 'gold' };
-    case 'cart': return { wall: '#e8d2a6', top: 15, signBg: '#f4672a', signFg: '#ffffff', sign: 'top', floor: 'shop', uppers: 0, brick: true, extra: 'lotto' };
-    case 'burger': return { wall: '#f0c060', top: 15, signBg: '#c0392b', signFg: '#fee761', sign: 'top', floor: 'shop', uppers: 0, roof: 'tile', extra: 'bucket' };
-    case 'tag': return { wall: '#e6d3b0', top: 11, signBg: main, signFg: '#ffffff', sign: 'mid', floor: 'shop', uppers: 1 };
+    case 'home': return { style: 'banner', shape: 'balconies', wall: '#d9b98a', top: 9, signBg: '#6d4c41', signFg: '#fff3c4', sign: 'top', floor: 'door', uppers: 3, brick: true };
+    case 'loft': return { style: 'outline', wall: '#3c3f4f', top: 6, signBg: '#26283a', signFg: accent, sign: 'mid', floor: 'door', uppers: 4, extra: 'gold' };
+    case 'cart': return { style: 'italic', wall: '#e8d2a6', top: 15, signBg: '#f4672a', signFg: '#ffffff', sign: 'top', floor: 'shop', uppers: 0, brick: true, extra: 'lotto' };
+    case 'burger': return { style: 'marquee', wall: '#f0c060', top: 15, signBg: '#c0392b', signFg: '#fee761', sign: 'top', floor: 'shop', uppers: 0, roof: 'tile', extra: 'bucket' };
+    case 'tag': return { style: 'italic', wall: '#e6d3b0', top: 11, signBg: main, signFg: '#ffffff', sign: 'mid', floor: 'shop', uppers: 1 };
     case 'key': return { roofColor: '#4a6b3a', wall: accent, top: 15, signBg: '#3e5a32', signFg: '#fff3c4', sign: 'top', floor: 'door', uppers: 0, roof: 'tile', extra: 'forrent' };
     case 'briefcase': return { wall: '#c9b48e', top: 10, signBg: '#5b4636', signFg: '#ffffff', sign: 'top', floor: 'door', uppers: 2 };
-    case 'cap': return { wall: '#e9e2d0', top: 15, signBg: main, signFg: '#fff3c4', sign: 'top', floor: 'columns', uppers: 0, roof: 'pediment' };
-    case 'box': return { roof: 'metal', wall: '#b8bec8', top: 15, signBg: main, signFg: '#ffffff', sign: 'top', floor: 'rollup', uppers: 0, extra: 'drone' };
+    case 'cap': return { shape: 'turrets', wall: '#e9e2d0', top: 15, signBg: main, signFg: '#fff3c4', sign: 'top', floor: 'columns', uppers: 0, roof: 'pediment' };
+    case 'box': return { style: 'italic', shape: 'sawtooth', roof: 'metal', wall: '#b8bec8', top: 15, signBg: main, signFg: '#ffffff', sign: 'top', floor: 'rollup', uppers: 0, extra: 'drone' };
     case 'bank': return { wall: '#dfe3ea', top: 15, signBg: main, signFg: '#ffffff', sign: 'top', floor: 'columns', uppers: 0, roof: 'pediment', extra: 'coin' };
-    case 'dumbbell': return { wall: '#2b2f45', top: 12, signBg: '#111322', signFg: accent, sign: 'top', floor: 'shop', uppers: 1, extra: 'dumbbell' };
-    case 'tv': return { wall: main, top: 13, signBg: '#1b1b2f', signFg: accent, sign: 'top', floor: 'shop', uppers: 1, awning: ['#e53935', '#ffffff'], extra: 'screen' };
-    case 'gig': return { roof: 'metal', wall: '#d8d2c4', top: 15, signBg: main, signFg: '#ffffff', sign: 'top', floor: 'rollup', uppers: 0, brick: true, extra: 'pin' };
-    case 'haul': return { roof: 'tile', roofColor: '#8e3b6b', wall: '#f8e1ec', top: 15, signBg: main, signFg: '#ffffff', sign: 'top', floor: 'shop', uppers: 1, awning: ['#c2185b', '#ffffff'] };
-    case 'studio': return { wall: '#2a1b3d', top: 13, signBg: '#111322', signFg: accent, sign: 'top', floor: 'door', uppers: 1, extra: 'ring' };
-    case 'heart': return { roofColor: '#b0306a', wall: '#ffe4ec', top: 16, signBg: main, signFg: '#ffffff', sign: 'top', floor: 'shop', uppers: 0, roof: 'tile', awning: ['#d81b60', '#ffffff'], extra: 'heart' };
+    case 'dumbbell': return { style: 'outline', shape: 'arch', wall: '#2b2f45', top: 12, signBg: '#111322', signFg: accent, sign: 'top', floor: 'shop', uppers: 1, extra: 'dumbbell' };
+    case 'tv': return { style: 'marquee', wall: main, top: 13, signBg: '#1b1b2f', signFg: accent, sign: 'top', floor: 'shop', uppers: 1, awning: ['#e53935', '#ffffff'], extra: 'screen' };
+    case 'gig': return { style: 'banner', shape: 'sawtooth', roof: 'metal', wall: '#d8d2c4', top: 15, signBg: main, signFg: '#ffffff', sign: 'top', floor: 'rollup', uppers: 0, brick: true, extra: 'pin' };
+    case 'haul': return { style: 'italic', roof: 'tile', roofColor: '#8e3b6b', wall: '#f8e1ec', top: 15, signBg: main, signFg: '#ffffff', sign: 'top', floor: 'shop', uppers: 1, awning: ['#c2185b', '#ffffff'] };
+    case 'studio': return { style: 'outline', shape: 'stack', wall: '#2a1b3d', top: 13, signBg: '#111322', signFg: accent, sign: 'top', floor: 'door', uppers: 1, extra: 'ring' };
+    case 'heart': return { style: 'marquee', roofColor: '#b0306a', wall: '#ffe4ec', top: 16, signBg: main, signFg: '#ffffff', sign: 'top', floor: 'shop', uppers: 0, roof: 'tile', awning: ['#d81b60', '#ffffff'], extra: 'heart' };
     default: return { wall: accent, top: 16, signBg: main, signFg: '#ffffff', sign: 'top', floor: 'door', uppers: 1 };
   }
 }
@@ -141,6 +149,22 @@ export function drawStorefront(ctx: CanvasRenderingContext2D, kind: string, main
     px(x0 + 4, ridge, x1 - x0 + side - 8, 1, tint(rc, 1.25));
     // a little chimney
     px(x1 - 10, ridge - 3, 5, 6, INK); px(x1 - 9, ridge - 2, 3, 4, '#8d6e63');
+  } else if (p.shape === 'sawtooth') {
+    // A factory's sawtooth roof: glazed north lights in a row.
+    for (let t = 0; t < 4; t++) {
+      const tx = x0 + 1 + t * 14;
+      for (let r = 0; r < 9; r++) { px(tx + r, top - r - 1, 14 - r, 1, r === 0 ? INK : (r % 2 ? '#9aa0aa' : '#7d838e')); px(tx + r, top - r - 1, 1, 1, INK); }
+      px(tx + 8, top - 9, 1, 9, INK); px(tx + 9, top - 8, 2, 7, '#5b9be0');
+    }
+    px(x0 - 1, top - 1, x1 - x0 + side + 2, 1, INK);
+  } else if (p.shape === 'arch') {
+    // A barrel-vault roof, like an old gym.
+    const cx = (x0 + x1 + side) / 2, rx = (x1 + side - x0) / 2 + 1, ry = Math.min(top - 1, 10);
+    for (let y = 0; y <= ry; y++) {
+      const half = Math.round(rx * Math.sqrt(1 - (y / ry) ** 2));
+      px(Math.round(cx - half), top - y, half * 2, 1, INK);
+      if (y > 0 && half > 2) for (let x = Math.round(cx - half) + 1; x < Math.round(cx + half) - 1; x++) px(x, top - y, 1, 1, (x % 4 === 0) ? '#4e4859' : '#9790a4');
+    }
   } else if (p.roof === 'metal') {
     deck('#9aa0aa', '#7d838e');
     for (let x = x0 + 4; x < x1 + 2; x += 4) for (let k = 1; k <= lift; k++) px(x + Math.round((k / lift) * side), top - k, 1, 1, '#5d626d');
@@ -156,13 +180,42 @@ export function drawStorefront(ctx: CanvasRenderingContext2D, kind: string, main
     }
   }
 
+  // Silhouettes that make a stop recognizable from across the board.
+  if (p.shape === 'turrets') for (const tx of [x0 - 2, x1 - 6]) {
+    const tt = Math.max(1, top - 16);
+    px(tx, tt, 10, top - tt + 2, INK); px(tx + 1, tt + 1, 8, top - tt, tint(wall, 0.92));
+    for (let c = 0; c < 3; c++) px(tx + c * 4, tt - 2, 2, 3, INK);
+    px(tx + 3, tt + 5, 4, 6, INK); px(tx + 4, tt + 6, 2, 4, '#2f6fbf');
+  }
+  if (p.shape === 'stack') {
+    const sx2 = x1 - 9, st = 1;
+    px(sx2, st, 7, top - st, INK); px(sx2 + 1, st + 1, 5, top - st - 1, '#c76a4f');
+    for (let y = st + 3; y < top; y += 4) px(sx2 + 1, y, 5, 1, '#872d4f');
+    px(sx2 + 1, st + 1, 5, 1, '#e7e1f6');
+  }
+
   // The sign, with the stop's name in pixel letters.
   const lines = signLines(name, 8);
   const sh = lines.length * 9 + 3, sw = Math.max(...lines.map(l => l.length)) * 6 + 5;
   const sx = Math.round((x0 + x1) / 2 - sw / 2);
   const sy = p.sign === 'roof' ? top - sh - 6 : p.sign === 'mid' ? Math.round((top + base) / 2) - sh + 2 : top + 3;
-  px(sx - 1, sy - 1, sw + 2, sh + 2, INK); px(sx, sy, sw, sh, p.signBg); px(sx, sy, sw, 1, tint(p.signBg, 1.3));
-  lines.forEach((l, k) => pixelText(px, l, sx + 3 + Math.round((sw - 5 - l.length * 6 + 1) / 2), sy + 2 + k * 9, p.signFg));
+  const style = p.style ?? 'box';
+  const at = (l: string, k: number): [number, number] => [sx + 3 + Math.round((sw - 5 - l.length * 6 + 1) / 2), sy + 2 + k * 9];
+  if (style === 'outline') {
+    // Letters painted straight onto the wall with a dark outline, like neon or gilt.
+    lines.forEach((l, k) => { const [tx, ty] = at(l, k); for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]]) pixelText(px, l, tx + dx, ty + dy, INK); pixelText(px, l, tx, ty, p.signFg); });
+  } else {
+    if (style === 'banner') {
+      // A ribbon: the sign with notched tails folding behind it.
+      for (const [tx, dir] of [[sx - 6, 1], [sx + sw, -1]] as const) {
+        px(tx, sy + 3, 6, sh - 2, INK); px(tx + 1, sy + 4, 4, sh - 4, tint(p.signBg, 0.7));
+        px(dir > 0 ? tx : tx + 4, sy + Math.round(sh / 2), 2, 2, 'rgba(0,0,0,0)');
+      }
+    }
+    px(sx - 1, sy - 1, sw + 2, sh + 2, INK); px(sx, sy, sw, sh, p.signBg); px(sx, sy, sw, 1, tint(p.signBg, 1.3));
+    if (style === 'marquee') for (let x = sx; x < sx + sw; x += 3) { px(x, sy, 1, 1, '#efb290'); px(x, sy + sh - 1, 1, 1, '#efb290'); }
+    lines.forEach((l, k) => { const [tx, ty] = at(l, k); pixelText(px, l, tx, ty, p.signFg, style === 'italic'); });
+  }
   if (p.sign === 'roof') { px(sx + 6, sy + sh + 1, 2, 6, INK); px(sx + sw - 8, sy + sh + 1, 2, 6, INK); }
 
   // Upper floors: rows of windows between the sign and the ground floor.
@@ -174,6 +227,13 @@ export function drawStorefront(ctx: CanvasRenderingContext2D, kind: string, main
       const wy = signBottom + 1 + r * 9;
       if (p.sign === 'mid' && wy + 7 > sy - 1 && wy < sy + sh + 1) continue;
       for (let c = 0; c < 4; c++) pane(px, x0 + 4 + c * 12, wy, 9, 7);
+    }
+  }
+  if (p.shape === 'balconies' && p.uppers > 0) {
+    const free = groundTop - signBottom - 1, rows = Math.max(0, Math.min(p.uppers, Math.floor(free / 9)));
+    for (let r = 0; r < rows; r++) {
+      const ry = signBottom + 1 + r * 9 + 7;
+      for (const bx of [x0 + 3, x0 + 27]) { px(bx, ry, 23, 1, INK); for (let x = bx; x < bx + 23; x += 3) px(x, ry - 2, 1, 2, INK); }
     }
   }
   if (p.sign === 'mid') for (let c = 0; c < 4; c++) if (top + 4 + 7 < sy - 1) pane(px, x0 + 4 + c * 12, top + 4, 9, 7);
