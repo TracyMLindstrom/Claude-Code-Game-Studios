@@ -349,3 +349,4 @@ competitive or co-op modes can come after.
 | Stats range | 0 to 100 |
 | Crisis threshold | 15 |
 | 2026-12-13 | Bianca and Dex restyled; character blurb box keeps one size | Tracy: "bianca looks insane, dex's hair is weird"; "keep the description box the same size across characters". Bianca: dark plum hair, no neon glasses, gold hoops, berry top. Dex: short dark hair. Hair colors now never snap to skin. All blurbs share one grid cell so the setup screen never shifts. |
+| 2026-12-13 | Hero fits the middle; middle buttons become Job Center-style tabs | Tracy: characters "floating in the wrong spot" over End week; "i like the button placement on job center, can you mimic that?" Hero now sizes to the middle row (max 1.35 cell). Stats and sound are small tabs bottom-left, END WEEK › bottom-right, sitting on the panel edge like the ‹ EMPLOYERS tab. News and notes shrink on short screens instead of being cut off. |

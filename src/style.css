@@ -786,3 +786,30 @@ html, body { background: #0f0a18 !important; }
 .char-tag { display: grid; }
 .char-tag .char-blurb { grid-area: 1 / 1; visibility: hidden; }
 .char-tag .char-blurb.on { visibility: visible; }
+
+/* The hero sizes to the middle row it lives in, never past it (Tracy 2026-12-13: she was
+   floating over End week on shorter screens). 1.35 cells is the most she grows. */
+.dash-mid { container-type: size; overflow: hidden; }
+.dash-mid .hero-wrap { height: 100%; display: flex; align-items: center; justify-content: center; }
+.dash-mid .hero { width: min(calc(var(--cell) * 1.35), 92cqh) !important; height: min(calc(var(--cell) * 1.35), 92cqh) !important; }
+.dash-mid { grid-template-rows: minmax(0, 1fr); }
+.dash-mid > * { min-height: 0; max-height: 100%; }
+
+/* Middle buttons placed like the Job Center's back tab (Tracy 2026-12-13): small house-style
+   tabs sitting on the panel's bottom edge, End week on the right, Stats and sound on the left. */
+.dash-bar { display: flex !important; justify-content: space-between; align-items: center; border-top: 0; padding: 0 6px; margin-bottom: -18px; position: relative; z-index: 3; }
+.dash-bar .tabs-left { display: flex; gap: 8px; }
+.dash-bar .big, .dash-bar .big#end-week, .dash-bar .big.alt {
+  flex: 0 0 auto !important; min-width: 0 !important; min-height: 0; border-radius: 0;
+  background: #483084; color: #e7e1f6; border: 3px solid var(--ink); box-shadow: 0 0 0 2px #efb290;
+  font: 900 clamp(12px, calc(var(--cell) * 0.09), 16px) 'Courier New', ui-monospace, monospace; letter-spacing: 0.1em;
+  padding: 3px 12px; text-transform: uppercase; }
+.dash-bar .big:hover, .dash-bar .big#end-week:hover { background: #804888; }
+.dash-bar .big.alt { padding: 3px 8px; letter-spacing: 0; }
+/* News and notes shrink with the middle's height so they never get cut off. */
+.dash-news { max-height: 100%; justify-content: center; }
+.clipping .ticker { font-size: min(clamp(14px, calc(var(--cell) * 0.105), 21px), 7.5cqh); }
+.dash-news .hint, .dash-news .chip { font-size: min(clamp(13px, calc(var(--cell) * 0.09), 18px), 6.4cqh); }
+.dash-news { max-width: calc(var(--cell) * 1.9); }
+.clipping .ticker { font-size: min(clamp(14px, calc(var(--cell) * 0.105), 21px), 6.6cqh); }
+.dash-news .hint, .dash-news .chip { font-size: min(clamp(13px, calc(var(--cell) * 0.09), 18px), 5.8cqh); }

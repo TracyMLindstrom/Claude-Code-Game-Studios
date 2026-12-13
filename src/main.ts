@@ -448,7 +448,7 @@ function renderHud(): void {
   const crisis = crisisStats(state, tuning).length > 0;
   const statsBtn = h('button', { class: `big alt stats-btn${down ? ' fell' : up ? ' rose' : ''}${crisis ? ' crisis' : ''}`, id: 'open-stats', 'aria-label': 'Stats', title: 'Stats' }, '📊');
   statsBtn.addEventListener('click', openStats);
-  const endBtn = h('button', { class: 'big', id: 'end-week' }, 'End week');
+  const endBtn = h('button', { class: 'big', id: 'end-week' }, 'End week ›');
   endBtn.addEventListener('click', onEndWeek);
   const muteBtn = h('button', { class: 'big alt', 'aria-label': muted ? 'Sound off' : 'Sound on' }, muted ? '🔇' : '🔊');
   muteBtn.addEventListener('click', () => { muted = !muted; renderHud(); });
@@ -474,7 +474,7 @@ function renderHud(): void {
         `🏠 Rent ${money(rentNow(state, tuning))} due ${weeksToRent(state, tuning) === 1 ? 'at the end of this week' : 'next week'}.`) : '',
     state.debt > 0 ? h('div', { class: 'chip crisis' }, `You owe $${state.debt} in unpaid bills. It comes out first next week.`) : '');
   // Along the bottom, like the classic: actions on either side, the week clock in the middle.
-  const bar = h('div', { class: 'dash-bar' }, endBtn, statsBtn, muteBtn);
+  const bar = h('div', { class: 'dash-bar' }, h('div', { class: 'tabs-left' }, statsBtn, muteBtn), endBtn);
   // The week clock lives in its own lot at the bottom middle of the board.
   clockLot?.replaceChildren(
     sprite(32, 32, ctx => drawClock(ctx, total, state.turnsLeft), 'clock'),
