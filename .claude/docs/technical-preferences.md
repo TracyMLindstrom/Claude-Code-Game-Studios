@@ -10,8 +10,8 @@
 
 ## Engine & Language
 
-- **Engine**: [TO BE CONFIGURED — run /setup-engine]
-- **Language**: [TO BE CONFIGURED]
+- **Engine**: Web (Vite 8.3.4, TypeScript 7.0.2)
+- **Language**: TypeScript
 - **Rendering**: [TO BE CONFIGURED]
 - **Physics**: [TO BE CONFIGURED]
 

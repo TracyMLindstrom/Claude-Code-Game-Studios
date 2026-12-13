@@ -1,0 +1,945 @@
+/* Fast Forward prototype styles. Mobile first: one-thumb play, big tap targets,
+   real (editable) text everywhere. Design: design/gdd/game-concept.md, Pillar 4. */
+:root {
+  --ink: #0f0a18;
+  --paper: #e7e1f6;
+  --grass: #804888;
+  --grass-dark: #483084;
+  --road: #4e4859;
+  --accent: #c76a4f;
+  --gold: #efb290;
+  --sky: #e7e1f6;
+  --good: #9790a4;
+  --bad: #c76a4f;
+  --muted: #4e4859;
+  --cell: min(calc((100vw - 8px) / 5), calc((100dvh - 190px) / 5), 112px);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--ink);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #0f0a18; overflow: hidden; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.pixel { image-rendering: pixelated; }
+.retro { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: 0.02em; }
+#game { display: none; }
+
+.screen { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; overflow-y: auto; }
+.screen.on { display: flex; }
+
+/* ---- Setup ---- */
+#setup { justify-content: center; padding: 24px; gap: 16px; background: linear-gradient(#0f0a18, #4e4859); color: var(--paper); text-align: center; }
+#setup h1 { margin: 0; font-size: 34px; color: var(--gold); text-shadow: 3px 3px 0 var(--ink); }
+#setup p { margin: 0; max-width: 340px; line-height: 1.4; }
+.goal-btn { color: var(--ink); width: min(340px, 100%); padding: 14px 16px; border: 3px solid var(--ink); border-radius: 6px; background: var(--paper); text-align: left; box-shadow: 4px 4px 0 var(--ink); }
+.goal-btn b { display: block; font-size: 20px; margin-bottom: 2px; }
+.goal-btn:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--ink); }
+.setup-car { width: 96px; height: 60px; }
+
+/* ---- Board ---- */
+#board-screen { background: #0f0a18; padding-top: 4px; }
+.board { position: relative; width: calc(var(--cell) * 5); height: calc(var(--cell) * 5); display: grid;
+  grid-template-columns: repeat(5, var(--cell)); grid-template-rows: repeat(5, var(--cell));
+  background: var(--grass); border: 3px solid var(--ink); border-radius: 6px; }
+.road { position: absolute; left: calc(var(--cell) * 0.72); top: calc(var(--cell) * 0.72);
+  width: calc(var(--cell) * 3.56); height: calc(var(--cell) * 3.56);
+  border: calc(var(--cell) * 0.2) solid var(--road); border-radius: 4px; pointer-events: none; }
+.road::after { content: ""; position: absolute; inset: calc(var(--cell) * -0.11); border: 2px dashed var(--gold); border-radius: 2px; opacity: 0.8; }
+.stop { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+  padding: 3px 2px 0; border: 0; background: transparent; gap: 1px; }
+.stop canvas { width: calc(var(--cell) * 0.5); height: calc(var(--cell) * 0.5); }
+.stop span { font-size: clamp(8px, calc(var(--cell) * 0.13), 12px); font-weight: 700; line-height: 1.05; text-align: center;
+  background: rgba(239, 230, 210, 0.92); border-radius: 3px; padding: 1px 3px; max-width: 100%; }
+.stop.lot span { background: rgba(60, 64, 82, 0.75); color: #e7e1f6; font-weight: 500; font-size: clamp(7px, calc(var(--cell) * 0.11), 11px); }
+.stop.lot::after { content: "SOON"; position: absolute; top: calc(var(--cell) * 0.12); font-size: 8px; font-weight: 800; color: var(--gold); background: var(--ink); padding: 0 3px; border-radius: 2px; }
+.stop.lot { cursor: default; }
+.stop.here span { background: var(--gold); outline: 2px solid var(--ink); }
+.stop:not(.lot):active canvas { transform: translateY(1px); }
+.car { position: absolute; z-index: 4; width: calc(var(--cell) * 0.44); height: calc(var(--cell) * 0.275);
+  transform: translate(-50%, -50%) rotate(var(--rot, 0deg)) scaleX(var(--sx, 1)); transition: left 0.16s linear, top 0.16s linear; pointer-events: none; }
+.stage { grid-area: 2 / 2 / 5 / 5; z-index: 3; margin: calc(var(--cell) * 0.36); position: relative; pointer-events: none; }
+.walker { position: absolute; bottom: 5px; width: calc(var(--cell) * 0.3); height: calc(var(--cell) * 0.45);
+  transform: translateX(-50%); filter: drop-shadow(1px 2px 0 rgba(0,0,0,0.3)); }
+.walker.flip { transform: translateX(-50%) scaleX(-1); }
+
+.dash { grid-area: 2 / 2 / 5 / 5; z-index: 2; margin: calc(var(--cell) * 0.36); background: var(--paper);
+  border: 3px solid var(--ink); border-radius: 6px; display: flex; flex-direction: column; align-items: stretch;
+  justify-content: space-between; padding: 6px 8px calc(var(--cell) * 0.44); text-align: center; min-height: 0; }
+.goal-name { font-size: clamp(10px, calc(var(--cell) * 0.14), 14px); text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.goal-value { font-size: clamp(18px, calc(var(--cell) * 0.3), 32px); font-weight: 800; line-height: 1.05; }
+.goal-target { font-size: clamp(10px, calc(var(--cell) * 0.13), 13px); color: var(--muted); }
+.bar { height: 8px; background: #fec1c1; border: 2px solid var(--ink); border-radius: 3px; overflow: hidden; margin-top: 2px; }
+.bar > i { display: block; height: 100%; background: var(--accent); }
+.clock-row { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.clock { width: calc(var(--cell) * 0.8); height: calc(var(--cell) * 0.8); }
+.turns { font-size: clamp(20px, calc(var(--cell) * 0.34), 36px); font-weight: 800; line-height: 1; }
+.turns small { display: block; font-size: clamp(9px, calc(var(--cell) * 0.12), 12px); font-weight: 600; color: var(--muted); }
+.week { font-size: clamp(10px, calc(var(--cell) * 0.13), 13px); font-weight: 700; }
+
+.below { width: calc(var(--cell) * 5); display: flex; flex-direction: column; gap: 6px; padding: 6px 0 10px; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.chip { background: var(--paper); border: 2px solid var(--ink); border-radius: 4px; padding: 3px 4px; font-size: 11px; line-height: 1.15; }
+.chip b { display: block; font-size: 15px; }
+.chip.goal { background: var(--gold); }
+.chip.crisis { background: #fec1c1; }
+.chip.soon { opacity: 0.45; }
+.ticker { background: var(--ink); color: var(--gold); font-size: 12px; padding: 5px 8px; border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row { display: flex; gap: 6px; }
+.big { flex: 1; padding: 12px; border: 3px solid var(--ink); border-radius: 6px; background: var(--accent); color: #e7e1f6; font-weight: 800; font-size: 17px; box-shadow: 3px 3px 0 var(--ink); }
+.big.alt { background: var(--paper); color: var(--ink); flex: 0 0 auto; }
+.big:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+
+/* ---- Sheets (location panel, week summary) ---- */
+.veil { position: absolute; inset: 0; background: rgba(15, 17, 30, 0.55); display: none; align-items: flex-end; justify-content: center; z-index: 10; }
+.veil.on { display: flex; }
+.sheet { width: min(520px, 100%); max-height: 82dvh; overflow-y: auto; background: var(--paper); border: 3px solid var(--ink);
+  border-bottom: 0; border-radius: 10px 10px 0 0; padding: 12px 14px 18px; animation: up 0.16s ease-out; }
+@keyframes up { from { transform: translateY(30px); opacity: 0; } }
+.sheet-head { display: flex; gap: 10px; align-items: center; }
+.sheet-head canvas { width: 56px; height: 56px; flex: none; }
+.sheet-head h2 { margin: 0; font-size: 19px; }
+.sheet-head p { margin: 2px 0 0; font-size: 13px; font-style: italic; color: #4e4859; }
+.close { margin-left: auto; align-self: flex-start; border: 2px solid var(--ink); background: #e7e1f6; border-radius: 4px; width: 36px; height: 36px; font-weight: 800; flex: none; }
+.sheet-meta { font-size: 13px; margin: 8px 0; display: flex; gap: 10px; flex-wrap: wrap; }
+.actions { display: flex; flex-direction: column; gap: 8px; }
+.action { text-align: left; border: 2px solid var(--ink); border-radius: 6px; background: #e7e1f6; padding: 9px 10px; box-shadow: 2px 2px 0 var(--ink); }
+.action:active:not(:disabled) { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--ink); }
+.action:disabled { background: #e7e1f6; box-shadow: none; color: #9790a4; cursor: not-allowed; }
+.action .label { font-weight: 700; font-size: 15px; }
+.tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.tag { font-size: 12px; font-weight: 700; border-radius: 3px; padding: 1px 6px; background: #e7e1f6; border: 1px solid #efb290; }
+.tag.time { background: #fec1c1; border-color: #efb290; }
+.tag.up { color: #4e4859; }
+.tag.down { color: #c76a4f; }
+.why { font-size: 12px; color: var(--bad); margin-top: 4px; font-weight: 600; }
+.result { margin-top: 12px; padding: 10px; background: var(--ink); color: var(--gold); border-radius: 6px; font-size: 14px; line-height: 1.35; }
+.result .tags { margin-top: 6px; }
+.result .tag { background: #3e224c; border-color: #4e4859; }
+.result .tag.up { color: #e7e1f6; }
+.result .tag.down { color: #d0789f; }
+.summary-lines { list-style: none; margin: 10px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.summary-lines li { background: #e7e1f6; border: 2px solid var(--ink); border-radius: 5px; padding: 7px 9px; font-size: 14px; }
+
+/* ---- End ---- */
+#end { justify-content: center; padding: 24px; gap: 12px; background: linear-gradient(#0f0a18, #4e4859); color: var(--paper); text-align: center; }
+#end h1 { margin: 0; font-size: 30px; color: var(--gold); text-shadow: 3px 3px 0 var(--ink); }
+#end .verdict { max-width: 360px; display: flex; flex-direction: column; gap: 8px; }
+#end .verdict p { margin: 0; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 6px; padding: 10px; line-height: 1.35; }
+#end .stats { width: min(360px, 100%); color: var(--ink); }
+
+@media (min-aspect-ratio: 1/1) and (min-width: 700px) {
+  :root { --cell: min(calc((100dvh - 24px) / 5), calc((100vw - 360px) / 5), 200px); }
+  #board-screen { flex-direction: row; justify-content: center; align-items: center; gap: 16px; padding: 8px; }
+  .below { width: 300px; }
+  .stats { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ---- Diploma moment ---- */
+.diploma-veil { align-items: center; z-index: 20; }
+.diploma { position: relative; width: min(380px, 92vw); background: #e7e1f6; border: 4px solid var(--ink); border-radius: 4px;
+  box-shadow: 0 0 0 6px #efb290, 6px 6px 0 6px var(--ink); padding: 20px 18px 16px; text-align: center; animation: up 0.2s ease-out; }
+.diploma-school { font-size: 13px; letter-spacing: 0.12em; color: #c76a4f; font-weight: 800; }
+.diploma-small { font-size: 13px; color: #4e4859; margin: 6px 0; font-style: italic; }
+.diploma-name { font-family: Georgia, "Times New Roman", serif; font-size: 25px; font-weight: 700; line-height: 1.15; margin: 8px 0; }
+.diploma-seal { position: absolute; right: -14px; top: -18px; width: 52px; height: 52px; border-radius: 50%; background: #c76a4f;
+  color: #efb290; font-weight: 900; font-size: 13px; display: grid; place-items: center; border: 3px dashed #efb290; transform: rotate(-12deg); }
+.diploma-unlocks { text-align: left; margin-top: 12px; background: #e7e1f6; border: 2px solid var(--ink); border-radius: 5px; padding: 8px 10px; font-size: 14px; }
+.diploma-unlocks ul { margin: 4px 0 0; padding-left: 4px; list-style: none; }
+.diploma-unlocks li { margin: 3px 0; }
+.tag.note { font-weight: 500; background: transparent; border: 0; padding: 0; color: #4e4859; font-style: italic; }
+.locked { font-size: 13px; color: #9790a4; background: #e7e1f6; border: 2px dashed #9790a4; border-radius: 6px; padding: 7px 10px; }
+.locked b { color: var(--ink); }
+
+/* A score chip pulses when its score changes; the numbers stay behind the scenes. */
+.chip.rose { animation: rose 0.9s ease-out; }
+.chip.fell { animation: fell 0.9s ease-out; }
+@keyframes rose { 0% { background: #efb290; transform: scale(1.12); } 100% { transform: none; } }
+@keyframes fell { 0% { background: #c76a4f; transform: scale(0.92); } 100% { transform: none; } }
+
+/* Career ladder and job board inside a workplace's panel. */
+.ladder { background: #fff8; border: 2px solid var(--ink); border-radius: 8px; padding: 8px 10px; margin: 0 0 10px; font-size: 13px; }
+.ladder ol, .ladder ul { list-style: none; margin: 6px 0 0; padding: 0; }
+.ladder li { padding: 4px 0; border-top: 1px dashed #0003; }
+.ladder li.here { font-weight: 700; background: #efb29066; }
+.ladder li.done { opacity: 0.55; }
+.rung-title { display: flex; justify-content: space-between; gap: 8px; }
+.rung-pay { white-space: nowrap; }
+.rung-needs { font-size: 12px; opacity: 0.75; }
+
+.stats-btn { flex: none; }
+.stats-btn.rose { animation: rose 0.9s ease-out; }
+.stats-btn.fell { animation: fell 0.9s ease-out; }
+.stats-btn.crisis { background: #fec1c1; }
+
+/* Big news front page. */
+.news-veil { align-items: center; justify-content: center; padding: 16px; }
+.newspaper { background: #e7e1f6; color: #0f0a18; border: 3px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); width: min(400px, calc(100% - 32px)); padding: 14px 16px; }
+.news-mast { font-family: Georgia, 'Times New Roman', serif; font-size: 34px; font-weight: 700; font-style: italic; text-align: center; border-bottom: 3px double #0f0a18; }
+.news-dateline { font-size: 10px; text-align: center; letter-spacing: 1px; margin: 4px 0 10px; opacity: .7; }
+.news-head { font-size: 20px; line-height: 1.25; text-align: center; text-transform: uppercase; margin-bottom: 8px; }
+.news-detail { font-size: 14px; text-align: center; font-weight: 700; margin-bottom: 10px; }
+.news-cols { display: flex; gap: 8px; }
+.news-col { flex: 1; display: flex; flex-direction: column; gap: 5px; }
+.news-col i { display: block; height: 4px; background: #0004; }
+
+/* Between-week cards sit in the middle of the board. */
+.news-veil { display: none; align-items: flex-start; }
+.news-veil.on { display: block; }
+.news-veil > * { position: absolute; left: 50%; transform: translateX(-50%); }
+.newspaper { animation: paper-spin 0.9s cubic-bezier(.2,.8,.3,1.1) both; }
+@keyframes paper-spin {
+  0% { transform: translateX(-50%) scale(0.05) rotate(-900deg); opacity: 0; }
+  70% { opacity: 1; }
+  100% { transform: translateX(-50%) scale(1) rotate(0deg); }
+}
+.weekend-card { background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 8px; box-shadow: 6px 6px 0 var(--ink);
+  width: min(360px, calc(100% - 32px)); padding: 14px 16px; animation: card-pop 0.35s ease-out both; }
+.weekend-card p { margin: 8px 0; font-size: 16px; line-height: 1.4; }
+.weekend-title { font-size: 16px; }
+.weekend-spent { font-weight: 800; font-size: 18px; }
+.weekend-spent.down { color: #c76a4f; }
+@keyframes card-pop { 0% { transform: translateX(-50%) scale(0.6); opacity: 0; } 100% { transform: translateX(-50%) scale(1); opacity: 1; } }
+
+/* ---- Town tiles: each stop fills its cell with its own patch of ground and building ---- */
+.board { gap: 0; overflow: hidden; }
+.stop { padding: 0; overflow: hidden; justify-content: flex-end; }
+.stop canvas.tile { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.stop span { position: relative; z-index: 1; margin-bottom: 2px; background: var(--ink); color: #e7e1f6; border: 1px solid #fff4;
+  text-transform: uppercase; letter-spacing: 0.3px; font-size: clamp(7px, calc(var(--cell) * 0.11), 11px); padding: 1px 3px; }
+.stop.lot span { background: rgba(27, 27, 47, 0.7); color: #e7e1f6; }
+.stop.lot::after { top: auto; bottom: calc(var(--cell) * 0.55); }
+.stop.here span { background: var(--gold); color: var(--ink); outline: 2px solid var(--ink); }
+.stop.here::before { content: ""; position: absolute; inset: 0; border: 3px solid var(--gold); z-index: 1; pointer-events: none; }
+.road { border-color: #4e4859; box-shadow: inset 0 0 0 2px var(--ink), 0 0 0 2px var(--ink); }
+/* The ring road runs just inside the town, above the tiles' inner edge. */
+.road { left: calc(var(--cell) * 0.98); top: calc(var(--cell) * 0.98); width: calc(var(--cell) * 3.04); height: calc(var(--cell) * 3.04);
+  border-width: calc(var(--cell) * 0.24); z-index: 2; border-radius: 0; }
+.road::after { inset: calc(var(--cell) * -0.13); }
+
+/* Inside your apartment. */
+.sheet canvas.room { display: block; width: 100%; height: auto; aspect-ratio: 64 / 40; image-rendering: pixelated; border: 3px solid var(--ink); border-radius: 4px; margin: 0 0 10px; }
+
+/* The held-up sign about your clothes. */
+.sign-card { text-align: center; }
+.held-sign { display: inline-block; background: #efb290; border: 3px solid var(--ink); padding: 8px 12px; font-size: 18px; transform: rotate(-3deg); box-shadow: 3px 3px 0 var(--ink); }
+canvas.sign-holder { display: block; margin: -4px auto 0; width: 96px; height: 112px; image-rendering: pixelated; }
+
+/* The broker's table. */
+table.broker { width: 100%; border-collapse: collapse; font-size: 14px; background: #fff8; border: 2px solid var(--ink); }
+table.broker th { text-align: left; font-size: 11px; text-transform: uppercase; padding: 4px 6px; border-bottom: 2px solid var(--ink); }
+table.broker td { padding: 5px 6px; border-top: 1px dashed #0003; cursor: pointer; }
+table.broker .num { text-align: right; white-space: nowrap; }
+table.broker tr.picked td { background: var(--gold); }
+.blurb { font-size: 12px; opacity: 0.75; }
+
+/* The Statistics page: one scrolling statement. */
+.stats-sheet { max-height: 88dvh; display: flex; flex-direction: column; }
+.stat-scroll { overflow-y: auto; border: 2px solid var(--ink); background: #fff8; padding: 6px 10px; font-size: 14px; }
+.stat-line { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; border-bottom: 1px dashed #0002; }
+.stat-line.crisis b { color: #c76a4f; }
+.stat-scroll h3 { margin: 10px 0 2px; font-size: 13px; text-transform: uppercase; }
+.stat-item { padding: 2px 0; }
+.stat-item.muted { opacity: 0.6; font-style: italic; }
+
+/* Surprise bill, with an ambulance driving past. */
+.bill-card { overflow: hidden; }
+.bill-paper { background: #e7e1f6; border: 2px solid var(--ink); padding: 10px 12px; text-align: center; transform: rotate(1.5deg); box-shadow: 3px 3px 0 #0003; }
+.bill-title { font-size: 20px; color: #483084; }
+.bill-from { font-size: 12px; opacity: 0.7; }
+.bill-rule { border-top: 3px double #483084; margin: 6px 0; }
+.bill-paper p { font-size: 14px; margin: 6px 0; }
+.bill-small { font-size: 11px; letter-spacing: 1px; opacity: 0.8; }
+.bill-amount { font-size: 28px; margin-top: 6px; }
+.bill-owed { font-size: 13px; color: #c76a4f; margin: 8px 0 0; }
+canvas.ambulance { position: relative; display: block; width: 80px; height: 40px; image-rendering: pixelated; margin-bottom: 4px; animation: drive-by 2.4s linear infinite; }
+@keyframes drive-by { 0% { transform: translateX(-100px); } 100% { transform: translateX(420px); } }
+
+/* Who's winning: vertical bars. */
+.prog-cols { display: flex; justify-content: center; gap: 40px; align-items: flex-end; }
+.prog-col { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 110px; }
+.prog-pct { font-size: 22px; }
+.prog-bar { position: relative; width: 48px; height: 200px; border: 3px solid var(--ink); background: #fff8; }
+.prog-bar i { position: absolute; left: 0; right: 0; bottom: 0; background: repeating-linear-gradient(0deg, #c76a4f 0 6px, #efb290 6px 12px); }
+.prog-bar.empty { background: repeating-linear-gradient(45deg, #0001 0 6px, transparent 6px 12px); }
+.prog-name { font-size: 13px; font-weight: 700; text-align: center; }
+.prog-pct { height: 34px; line-height: 34px; }
+
+/* Winner podium on the end screen. */
+.podium-scene { position: relative; width: min(360px, 100%); background: #4e4859; border: 3px solid var(--ink); border-radius: 8px; padding: 26px 10px 10px; color: #e7e1f6; overflow: hidden; }
+.stars i { position: absolute; top: 4px; color: var(--gold); font-style: normal; font-size: 18px; animation: twinkle 1.2s ease-in-out infinite alternate; }
+@keyframes twinkle { from { opacity: 0.25; transform: scale(0.7); } to { opacity: 1; transform: scale(1.15); } }
+.pod-row { display: flex; justify-content: center; align-items: flex-end; gap: 22px; }
+.pod-spot { display: flex; flex-direction: column; align-items: center; }
+canvas.pod-person { width: 64px; height: 96px; image-rendering: pixelated; }
+canvas.pod-person.sulk { animation: stomp 0.5s steps(2) infinite; }
+@keyframes stomp { 50% { transform: translateY(3px) rotate(-3deg); } }
+.pod-block { background: var(--gold); color: var(--ink); border: 3px solid var(--ink); padding: 10px 14px 18px; font-size: 16px; }
+.pod-floor { height: 8px; width: 70px; background: #0004; }
+.pod-name { font-size: 12px; font-weight: 700; margin-top: 4px; }
+.pod-quote { font-size: 13px; font-style: italic; margin: 10px 4px 0; text-align: center; }
+.podium-scene { flex-shrink: 0; } #end-screen, .end { overflow-y: auto; }
+#end { justify-content: flex-start; overflow-y: auto; padding-top: 16px; }
+
+.biz-head { font-weight: 800; font-size: 1.05rem; margin: 2px 0 -2px; }
+.action.back { background: transparent; box-shadow: none; border-style: dashed; padding: 8px 12px; }
+
+/* The winding street: an SVG over the grass and the tiles' inner edges. */
+.streets { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+
+/* Goal sliders on the setup screen. */
+.slider { display: block; width: min(360px, 100%); margin: 6px auto; text-align: left; }
+.slider-head { display: flex; justify-content: space-between; font-weight: 700; }
+.slider input { width: 100%; accent-color: var(--gold); }
+.slider-ends { display: flex; justify-content: space-between; font-size: 11px; opacity: 0.7; }
+
+/* Ryder Di's turn card. */
+.rival-card { text-align: center; }
+.rival-card .rival-fig { width: 48px; height: 72px; image-rendering: pixelated; display: block; margin: 0 auto 6px; }
+
+/* ---- Everything happens in the middle of the board ---- */
+.streets { z-index: 0; }
+.panel-veil, .news-veil, #summary { background: transparent; }
+.panel-veil { pointer-events: none; display: none; }
+.panel-veil.on { display: block; }
+.panel-veil > .sheet { pointer-events: auto; }
+#summary { display: none; }
+#summary.on { display: block; }
+.in-middle { position: absolute; transform: none !important; box-sizing: border-box; border: 3px solid var(--ink) !important;
+  border-radius: 8px !important; box-shadow: 4px 4px 0 var(--ink); overflow-y: auto; padding: 8px 10px !important;
+  animation: mid-pop 0.2s ease-out both !important; font-size: 13px; background: var(--paper); }
+@keyframes mid-pop { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; } }
+.in-middle p { font-size: clamp(13px, calc(var(--cell) * 0.105), 19px) !important; margin: 6px 0 !important; }
+.in-middle .big { padding: 7px 10px; font-size: clamp(14px, calc(var(--cell) * 0.09), 18px); min-height: 0; }
+.in-middle h2 { font-size: clamp(15px, calc(var(--cell) * 0.12), 22px) !important; }
+.in-middle .news-mast { font-size: 22px; }
+.in-middle .news-head { font-size: clamp(15px, calc(var(--cell) * 0.13), 26px); }
+.sheet.in-middle { display: flex; flex-direction: column; padding: 0 !important; overflow: hidden; }
+.sheet-scroll { flex: 1; overflow-y: auto; padding: 8px 10px; min-height: 0; }
+.sheet.in-middle .sheet-head canvas { width: 30px; height: 30px; }
+.sheet.in-middle .sheet-head h2 { font-size: clamp(14px, calc(var(--cell) * 0.1), 20px); }
+.sheet.in-middle .sheet-head p { font-size: 11px; }
+.sheet.in-middle .sheet-meta { font-size: 11px; gap: 4px 8px; }
+.sheet.in-middle .action { padding: 6px 8px; }
+.sheet.in-middle .action .label { font-size: clamp(13px, calc(var(--cell) * 0.09), 18px); }
+.sheet.in-middle .tag { font-size: clamp(11px, calc(var(--cell) * 0.075), 15px); padding: 1px 5px; }
+.sheet.in-middle .result { font-size: 12px; padding: 6px 8px; margin: 6px 0; }
+.sheet-foot { display: flex; gap: 6px; justify-content: flex-end; padding: 6px 8px; border-top: 2px solid var(--ink); background: #fec1c1; }
+.mini { font: inherit; font-size: 12px; font-weight: 800; padding: 5px 12px; border: 2px solid var(--ink); border-radius: 5px;
+  background: #e7e1f6; box-shadow: 2px 2px 0 var(--ink); cursor: pointer; display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.mini.work { background: var(--gold); }
+.mini:disabled { opacity: 0.6; cursor: not-allowed; }
+.mini small { font-size: 11px; font-weight: 600; color: #c76a4f; max-width: 120px; }
+/* Shop shelves: picture, short name, price. */
+.shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; margin: 6px 0; }
+.product { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 3px; border: 2px solid var(--ink); border-radius: 5px;
+  background: #e7e1f6; box-shadow: 2px 2px 0 var(--ink); font: inherit; cursor: pointer; }
+.product:disabled { opacity: 0.55; cursor: not-allowed; }
+.prod-icon { width: 36px; height: 36px; image-rendering: pixelated; }
+.prod-name { font-size: 10px; font-weight: 700; line-height: 1.1; text-align: center; }
+.prod-price { font-size: 11px; font-weight: 800; color: #4e4859; }
+.product .why { font-size: 8px; color: #c76a4f; text-align: center; line-height: 1.1; }
+.sheet.in-middle .sheet-head p { display: none; }
+.sheet.in-middle .sheet-head canvas { width: 24px; height: 24px; }
+.sheet.in-middle .sheet-head { gap: 6px; }
+.sheet.in-middle .sheet-meta { margin: 4px 0; }
+.sheet-foot { padding: 4px 6px; }
+.mini { padding: 3px 12px; }
+.shop-grid { grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 5px; }
+.prod-icon { width: 30px; height: 30px; }
+
+/* ---- The town follows the road: one continuous floor, a rounded ring road, and a middle that fills the ring ---- */
+.streets { image-rendering: pixelated; }
+.dash, .stage { grid-area: auto; position: absolute; margin: 0;
+  inset: calc(var(--cell) * 1.42); border-radius: calc(var(--cell) * 0.56); }
+.dash { border: 0; box-shadow: inset 0 0 0 2px #0f0a1822; }
+.stage { border-radius: 0; inset: calc(var(--cell) * 1.42) calc(var(--cell) * 1.5); }
+
+/* ---- The clerk behind each counter ---- */
+.clerk { display: flex; align-items: flex-end; gap: 6px; margin: 2px 0 6px; }
+.clerk-fig { width: 28px; height: 42px; image-rendering: pixelated; flex: none; }
+.bubble { position: relative; background: #e7e1f6; border: 2px solid var(--ink); border-radius: 8px; padding: 4px 8px; font-size: 13px; line-height: 1.3; }
+.bubble::before { content: ""; position: absolute; left: -7px; bottom: 8px; border: 6px solid transparent; border-right-color: var(--ink); border-left: 0; }
+.bubble b { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+
+/* ---- You're hired: a full-screen moment ---- */
+.hired-veil { align-items: center; z-index: 25; background: #0f0a18; }
+.hired { width: min(400px, 94vw); text-align: center; color: #e7e1f6; padding: 16px; animation: card-pop-c 0.35s ease-out both; }
+.hired-burst { font-size: 30px; font-weight: 800; color: var(--gold); text-shadow: 3px 3px 0 #c76a4f; letter-spacing: 0.04em; }
+.hired-building { width: 128px; height: 128px; image-rendering: pixelated; display: block; margin: 10px auto 0; }
+.hired-pair { display: flex; justify-content: center; gap: 14px; margin-top: -26px; }
+.hired-pair canvas { width: 48px; height: 72px; image-rendering: pixelated; }
+.hired-title { font-size: 24px; font-weight: 800; margin-top: 8px; }
+.hired-place { opacity: 0.8; }
+.hired-pay { font-size: 22px; color: #efb290; margin-top: 6px; }
+.hired-quote { background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 8px; padding: 8px 10px; margin: 12px 0 0; font-size: 15px; }
+.hired-tip { font-size: 13px; opacity: 0.75; margin-top: 8px; }
+@keyframes card-pop-c { 0% { transform: scale(0.6); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.mini.close { width: auto; height: auto; min-height: 44px; min-width: 72px; display: inline-flex; align-items: center; justify-content: center; align-self: center; margin-left: 0; }
+
+/* The paper middle is painted into the town floor itself, so it follows the road exactly. */
+.dash { background: transparent; box-shadow: none; }
+/* Storefronts carry their own painted signs. */
+.stop.here canvas.tile { filter: drop-shadow(0 0 2px var(--gold)); }
+.hired-building { width: 160px; height: 160px; }
+.where { font-size: 10px; letter-spacing: 0.06em; color: var(--muted); font-weight: 800; }
+/* The clerk sits lower-left in the stop panel's footer; Work and Done sit lower-right. */
+.sheet-foot { align-items: flex-end; }
+.sheet-foot .clerk { margin: 0 auto 0 0; flex: 1; min-width: 0; }
+.sheet-foot .bubble { font-size: 11px; padding: 3px 6px; }
+.sheet-foot .clerk-fig { width: 24px; height: 36px; }
+/* The end-of-week card keeps its own inner padding (stop panels use a scroll area and footer instead). */
+.sheet.in-middle.summary-sheet { padding: 10px 12px !important; display: block; overflow-y: auto; }
+.summary-sheet h2 { margin: 0 0 8px; }
+.summary-sheet .summary-lines { margin: 0 0 8px; padding: 0; }
+.summary-sheet .summary-lines li { padding: 8px 10px; margin-bottom: 6px; }
+
+/* ---- Character select ---- */
+.char-pick { width: min(400px, 100%); }
+.char-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.char-card { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px 4px; font-size: 13px !important; border: 2px solid #e7e1f633;
+  border-radius: 10px; background: #17093b; color: #e7e1f6; font-size: 11px; font-weight: 700; line-height: 1.1; }
+.char-card.on { border-color: var(--hot); background: linear-gradient(#483084, #483084); box-shadow: 0 0 0 2px var(--hot), 0 0 14px #d0789f88; }
+.char-face { width: 100%; max-width: 76px; aspect-ratio: 1; image-rendering: pixelated; }
+.char-tag { margin: 8px 0 0; font-size: 14px; opacity: 0.9; min-height: 2.6em; }
+
+/* ---- The middle of the board: your character big, clock and money small at the bottom ---- */
+.stage { display: none; }
+.dash { justify-content: space-between; padding: 4px 6px 6px; gap: 0; }
+.hero-wrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.hero { height: 100%; max-height: calc(var(--cell) * 1.45); aspect-ratio: 1; image-rendering: pixelated; animation: bob 2.4s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-2px); } }
+.dash-foot { display: flex; align-items: center; justify-content: space-between; gap: 4px; border-top: 2px dashed #0f0a1833; padding-top: 3px; }
+.mini-stat { display: flex; align-items: center; gap: 3px; }
+.mini-stat .goal-value { font-size: clamp(13px, calc(var(--cell) * 0.2), 20px); }
+.mini-stat small { font-size: 10px; color: var(--muted); font-weight: 700; }
+.dash-foot .clock { width: calc(var(--cell) * 0.36); height: calc(var(--cell) * 0.36); }
+.dash-foot .turns { font-size: clamp(13px, calc(var(--cell) * 0.2), 20px); display: flex; align-items: baseline; gap: 2px; }
+.dash-foot .turns small { display: inline; }
+.dash-foot .week { font-size: 10px; font-weight: 800; }
+
+/* ---- Miami vibes: sunset pink, teal, purple night ---- */
+:root { --hot: #d0789f; --teal: #e7e1f6; --night: #17093b; --accent: #d0789f; --gold: #efb290; --paper: #e7e1f6; }
+html, body { background: var(--night); }
+#setup { background: linear-gradient(180deg, #17093b 0%, #483084 45%, #d0789f 80%, #efb290 100%); }
+#setup h1 { color: #e7e1f6; text-shadow: 3px 3px 0 var(--teal), 6px 6px 0 #0f0a1855; }
+#board-screen { background: linear-gradient(180deg, #17093b, #17093b); }
+.big { background: linear-gradient(90deg, #d0789f, #c76a4f); color: #e7e1f6; }
+.big.alt { background: #e7e1f6; color: var(--ink); }
+.ticker { background: #17093b; color: var(--teal); border-color: #483084; }
+.mini.work { background: var(--teal); }
+.board { border-color: #17093b; box-shadow: 0 0 0 2px var(--hot), 0 0 18px #d0789f55; }
+.where { color: #872d4f; }
+.dash-foot .week { white-space: nowrap; }
+.dash-foot { padding-left: 2px; padding-right: 2px; }
+
+/* ---- The clerk at the counter: a big portrait in the middle, talking ---- */
+.clerk.counter { flex-direction: column; align-items: center; gap: 0; margin: 2px 0 6px; }
+.clerk-face { width: calc(var(--cell) * 1.15); height: calc(var(--cell) * 1.15); image-rendering: pixelated;
+  background: radial-gradient(circle at 50% 60%, #fec1c1, #e7e1f6 70%); border-radius: 50%; border: 2px solid var(--ink); }
+.clerk.counter .bubble { margin-top: 6px; text-align: center; font-size: 13px; width: 100%; }
+.clerk.counter .bubble::before { left: 50%; top: -7px; bottom: auto; transform: translateX(-50%); border: 6px solid transparent; border-bottom-color: var(--ink); border-top: 0; }
+
+.hired-pair.portraits { margin-top: -20px; gap: 18px; }
+.hired-pair .hired-face { width: 96px; height: 96px; image-rendering: pixelated; background: radial-gradient(circle, #d0789f55, transparent 70%); border-radius: 50%; }
+.dash-foot { justify-content: space-around; }
+.where { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---- Center: you and your life up top, a big week clock below ---- */
+.dash-top { flex: 1; min-height: 0; display: flex; align-items: center; gap: 6px; }
+.dash-top .hero-wrap { flex: 0 0 auto; height: 100%; }
+.dash-top .hero { max-height: calc(var(--cell) * 1.15); }
+.life { flex: 1; min-width: 0; text-align: left; display: flex; flex-direction: column; gap: 1px; }
+.life .goal-value { font-size: clamp(16px, calc(var(--cell) * 0.24), 24px); }
+.life-line { font-size: clamp(11px, calc(var(--cell) * 0.12), 12px); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.life-line.owe { color: var(--bad); }
+.big-clock { display: flex; align-items: center; justify-content: center; gap: 8px; border-top: 2px dashed #0f0a1833; padding-top: 4px; }
+.big-clock .clock { width: calc(var(--cell) * 0.78); height: calc(var(--cell) * 0.78); }
+.big-clock .turns { font-size: clamp(22px, calc(var(--cell) * 0.36), 38px); font-weight: 800; line-height: 1; text-align: left; }
+.big-clock .turns small { display: block; font-size: 11px; color: var(--ink); opacity: 1; font-weight: 700; }
+
+/* Route preview: glowing dots along the road, and the turn cost over the destination. */
+.crumb { position: absolute; z-index: 3; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--gold);
+  border: 2px solid var(--ink); pointer-events: none; animation: crumb-in 0.2s ease-out both; }
+@keyframes crumb-in { from { transform: scale(0); } to { transform: scale(1); } }
+.cost-pop { position: absolute; z-index: 5; top: 4px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--gold);
+  font-size: 11px; font-weight: 800; padding: 2px 6px; border-radius: 3px; white-space: nowrap; animation: pop-up 1s ease-out both; pointer-events: none; }
+@keyframes pop-up { 0% { opacity: 0; transform: translate(-50%, 6px); } 20% { opacity: 1; transform: translate(-50%, 0); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -6px); } }
+
+/* ---- Entering a place: storefront and clerk up top, then grouped actions ---- */
+.scene { display: flex; align-items: flex-end; gap: 6px; padding: 6px 6px 0; margin: -2px -2px 4px; border-bottom: 3px solid var(--ink);
+  background: linear-gradient(180deg, #efb290 0%, var(--tint, #e7e1f6) 100%); border-radius: 6px 6px 0 0; }
+.scene-front { width: calc(var(--cell) * 1.05); height: calc(var(--cell) * 1.05); image-rendering: pixelated; flex: none; }
+.scene .clerk.counter { flex: 1; flex-direction: row; align-items: flex-end; margin: 0; }
+.scene .clerk-face { width: calc(var(--cell) * 0.95); height: calc(var(--cell) * 0.95); flex: none; border-radius: 6px 6px 0 0; border-bottom: 0; }
+.scene .clerk.counter .bubble { margin: 0 0 8px 4px; text-align: left; font-size: 12px; }
+.scene .clerk.counter .bubble::before { left: -7px; top: auto; bottom: 8px; transform: none; border: 6px solid transparent; border-right-color: var(--ink); border-left: 0; }
+.group-h { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase; margin: 6px 0 2px; border-bottom: 2px solid #0f0a1822; }
+.sheet.in-middle .sheet-head h2 { margin: 0; }
+
+.char-grid { grid-template-columns: repeat(3, 1fr); }
+.char-perk { margin-top: 4px; font-size: 12px; background: #0f0a1833; border-radius: 6px; padding: 4px 8px; }
+
+/* Love.exe: your match's card, and the match / official moment. */
+.match-card { display: flex; gap: 10px; align-items: center; background: #e7e1f6; border: 2px solid #872d4f; border-radius: 10px; padding: 8px; margin: 8px 0; }
+.match-face { width: 64px; height: 64px; image-rendering: pixelated; flex: none; background: radial-gradient(circle, #d0789f44, transparent 70%); border-radius: 50%; }
+.match-info { display: flex; flex-direction: column; gap: 2px; font-size: 14px; color: var(--ink); }
+.match-bio { font-style: italic; font-size: 13px; }
+.match-hearts { color: #872d4f; font-size: 16px; letter-spacing: 2px; }
+.match-hearts small { color: var(--ink); opacity: 0.7; letter-spacing: 0; font-size: 12px; }
+.hired.love .hired-burst { color: #d0789f; text-shadow: 3px 3px 0 #872d4f; }
+.love-pair { align-items: center; margin-top: 14px; }
+.love-heart { font-size: 40px; color: #d0789f; animation: love-beat 0.8s ease-in-out infinite; }
+@keyframes love-beat { 50% { transform: scale(1.25); } }
+
+/* Trip cost badge on each building: what the drive there costs from where you are. */
+.stop .trip { position: absolute; top: 2px; left: 50%; transform: translateX(-50%); z-index: 3; font-style: normal; font-size: clamp(8px, calc(var(--cell) * 0.12), 11px); font-weight: 800;
+  background: var(--ink); color: #e7e1f6; border-radius: 6px; padding: 0 4px; line-height: 1.4; pointer-events: none; }
+.stop .trip.far { background: #c76a4f; }
+.stop .trip.cant { background: #4e4859; color: #e7e1f6; text-decoration: line-through; }
+
+/* Quarterly Life Review: a performance review of your life, on paper. */
+.review { width: min(380px, 100%); background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 8px; padding: 14px; text-align: left; box-shadow: 4px 4px 0 var(--ink); }
+.review-kicker { font-size: 10px; letter-spacing: 0.08em; color: #804888; }
+.review h1 { font-size: 22px !important; color: var(--ink) !important; text-shadow: none !important; margin: 6px 0 2px !important; }
+.review-sub { margin: 0 0 10px; font-size: 13px; opacity: 0.75; }
+.review-grades { display: flex; flex-direction: column; border-top: 2px solid var(--ink); }
+.review-row { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px dashed #efb290; font-size: 14px; }
+.review-row b { text-align: right; }
+.review-award { margin-top: 12px; background: #efb290; border: 2px solid var(--ink); border-radius: 6px; padding: 10px; text-align: center; }
+.review-trophy { font-size: 28px; }
+.review-award p { margin: 4px 0 0; font-size: 13px; }
+.review-traits { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; }
+.review-traits i { font-style: normal; font-weight: 700; background: #fec1c1; border: 2px solid var(--ink); border-radius: 12px; padding: 1px 8px; }
+.review .verdict { margin-top: 10px; }
+.review .verdict p { font-size: 13px; }
+/* The clock is the game's central resource: bigger, and the number reads at a glance. */
+.big-clock .clock { width: calc(var(--cell) * 1.02); height: calc(var(--cell) * 1.02); }
+.big-clock .turns { font-size: clamp(28px, calc(var(--cell) * 0.5), 52px); }
+
+/* The car: bigger, with a soft shadow and a glow so it reads on the road. */
+.car { width: calc(var(--cell) * 0.6) !important; height: calc(var(--cell) * 0.375) !important; filter: drop-shadow(0 2px 0 rgba(0,0,0,0.35)) drop-shadow(0 0 4px #d0789f); }
+
+/* UX review 2026-12-10: thumb-sized hit areas and readable small text. */
+input[type=range] { min-height: 44px; }
+.prod-name { overflow-wrap: anywhere; }
+
+/* Desktop (Tracy, 12-12): the board fills the window, so the center text grows with it. */
+@media (min-aspect-ratio: 1/1) and (min-width: 700px) {
+  .life .goal-value { font-size: calc(var(--cell) * 0.24); }
+  .life-line { font-size: calc(var(--cell) * 0.105); }
+  .where { font-size: calc(var(--cell) * 0.085); }
+  .big-clock .turns { font-size: calc(var(--cell) * 0.4); }
+  .big-clock .turns small { font-size: calc(var(--cell) * 0.095); }
+  .stop .trip { font-size: calc(var(--cell) * 0.095); }
+  .below { width: 320px; }
+}
+
+/* Board review (12-12): Ryder's car, first-week hints, the mood word, pass-and-play. */
+.rival-car { position: absolute; z-index: 3; width: calc(var(--cell) * 0.5); height: calc(var(--cell) * 0.31);
+  transform: translate(-50%, -50%); transition: left 0.18s linear, top 0.18s linear; pointer-events: none; image-rendering: pixelated;
+  filter: drop-shadow(0 2px 0 rgba(0,0,0,0.35)) drop-shadow(0 0 4px #c76a4f); }
+.rival-tag { position: absolute; z-index: 3; transform: translate(-50%, -150%); pointer-events: none; font-size: clamp(8px, calc(var(--cell) * 0.08), 12px);
+  background: #c76a4f; color: var(--ink); border: 2px solid var(--ink); border-radius: 3px; padding: 0 4px; font-weight: 800; transition: left 0.18s linear, top 0.18s linear; }
+.hint { font-size: clamp(11px, calc(var(--cell) * 0.095), 16px); font-style: italic; color: #3e224c; background: #e7e1f6; border: 2px dashed #efb290;
+  border-radius: 6px; padding: 3px 8px; margin: 2px 0; text-align: left; }
+.mood-line { margin: 0 0 10px; font-size: 15px; }
+.mood-line b { color: #872d4f; }
+.players-pick { display: flex; align-items: center; gap: 6px; justify-content: center; margin: 4px 0 8px; }
+.players-pick button { min-width: 44px; min-height: 44px; font: inherit; font-weight: 800; border: 2px solid var(--ink); border-radius: 6px; background: #e7e1f6; }
+.players-pick button.on { background: var(--gold); }
+.pick-who { font-weight: 800; margin: 2px 0 6px; }
+.pass-card { text-align: center; }
+.pass-card .pass-face { width: 96px; height: 96px; image-rendering: pixelated; }
+.standings { width: min(420px, 100%); border-collapse: collapse; margin: 6px auto 12px; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); }
+.standings td, .standings th { padding: 6px 8px; border-bottom: 1px solid #0002; text-align: left; }
+
+/* ---- A wide board like the classic genre's screens (Tracy 2026-12-12) ---- */
+:root { --cell: min(calc((100vw - 16px) / 7), calc((100dvh - 16px) / 5), 220px); }
+@media (min-aspect-ratio: 1/1) and (min-width: 700px) {
+  :root { --cell: min(calc((100vw - 16px) / 7), calc((100dvh - 16px) / 5), 220px); }
+  #board-screen { flex-direction: column; gap: 0; }
+}
+#board-screen { justify-content: center; }
+.board { width: calc(var(--cell) * var(--cols, 7)); height: calc(var(--cell) * var(--rows, 5));
+  grid-template-columns: repeat(var(--cols, 7), var(--cell)); grid-template-rows: repeat(var(--rows, 5), var(--cell)); }
+.dash { flex-direction: row; flex-wrap: wrap; align-content: stretch; gap: 0 10px; padding: 6px 10px; }
+.dash > .where { flex: 1 0 100%; text-align: center; }
+.dash > .dash-top { flex: 1.25 1 0; min-width: 0; }
+.dash > .big-clock { flex: 0.9 1 0; min-width: 0; border-top: 0; border-left: 2px dashed #0f0a1833; padding: 0 0 0 10px; }
+.dash-controls { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 6px;
+  border-left: 2px dashed #0f0a1833; padding-left: 10px; }
+.dash-controls .row { display: flex; gap: 6px; }
+.dash-controls .big { padding: 6px 8px; font-size: clamp(12px, calc(var(--cell) * 0.085), 16px); min-height: 44px; }
+.dash-controls #end-week { flex: 1; }
+.dash-controls .ticker { font-size: clamp(10px, calc(var(--cell) * 0.065), 13px); white-space: normal; }
+.dash-controls .chip, .dash-controls .hint { font-size: clamp(11px, calc(var(--cell) * 0.07), 14px); margin: 0; }
+.dash-top .hero { max-height: calc(var(--cell) * 1.3); }
+.dash .life .goal-value { font-size: calc(var(--cell) * 0.2); }
+.dash .life-line { font-size: clamp(11px, calc(var(--cell) * 0.085), 16px); }
+.dash .big-clock .clock { width: calc(var(--cell) * 0.85); height: calc(var(--cell) * 0.85); }
+.dash .big-clock .turns { font-size: calc(var(--cell) * 0.34); }
+.dash .big-clock .turns small { font-size: clamp(11px, calc(var(--cell) * 0.075), 15px); }
+.dash .where { font-size: clamp(11px, calc(var(--cell) * 0.07), 14px); }
+
+/* Trip time is there when you look for it: point at a building to see it. */
+.stop .trip { opacity: 0; transition: opacity 0.15s; background: rgba(27, 27, 47, 0.72) !important; color: #e7e1f6 !important; text-decoration: none; }
+.stop:hover .trip, .stop:focus-visible .trip { opacity: 1; }
+.stop .trip.cant { color: #e7e1f6 !important; text-decoration: line-through; }
+
+/* Notifications read like a little story in the middle of the board, not a checklist. */
+.summary-story { margin: 6px 0 10px; font-size: clamp(14px, calc(var(--cell) * 0.085), 17px); line-height: 1.5; text-align: left; }
+.story-cash { font-weight: 800; white-space: nowrap; }
+.story-cash.down { color: #c76a4f; }
+.story-cash.up { color: #4e4859; }
+.sheet.in-middle.summary-sheet { border-radius: calc(var(--cell) * 0.2); }
+.weekend-card.in-middle, .newspaper.in-middle { box-sizing: border-box; overflow-y: auto; }
+
+.park { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.park canvas.tile { position: absolute; inset: 8%; width: 84%; height: 84%; image-rendering: pixelated; }
+.dash > .dash-top { flex: 1.7 1 0; }
+.dash > .big-clock { flex: 0.85 1 0; }
+.dash-controls { flex: 1.25 1 0; }
+.dash-top .hero-wrap { height: auto; }
+.dash-top .hero { width: calc(var(--cell) * 0.95); height: calc(var(--cell) * 0.95); max-height: none; }
+.summary-sheet { display: grid !important; grid-template-columns: auto 1fr; column-gap: 14px; align-content: start; }
+.summary-sheet > *:not(.summary-face) { grid-column: 2; }
+.summary-face { grid-column: 1; grid-row: 1 / span 6; width: calc(var(--cell) * 0.9); height: calc(var(--cell) * 0.9); image-rendering: pixelated;
+  border: 3px solid var(--ink); border-radius: 6px; background: radial-gradient(circle at 50% 60%, #fec1c1, #e7e1f6 70%); }
+.dash > .dash-top { flex: 1.45 1 0; }
+.dash > .big-clock { flex: 1 1 0; gap: 6px; }
+.dash-controls { flex: 1.05 1 0; }
+.dash .big-clock .clock { width: calc(var(--cell) * 0.7); height: calc(var(--cell) * 0.7); }
+.dash .big-clock .turns { font-size: calc(var(--cell) * 0.28); }
+.summary-story, .mood-line { font-size: clamp(14px, calc(var(--cell) * 0.105), 19px) !important; }
+.summary-sheet h2 { font-size: clamp(16px, calc(var(--cell) * 0.12), 22px); }
+/* Cards in the middle read like the classic's message windows: centered, roomy, easy to read. */
+.weekend-card.in-middle { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 8px; padding: 14px 24px; }
+.weekend-card.in-middle p { font-size: clamp(15px, calc(var(--cell) * 0.11), 20px); line-height: 1.45; max-width: 46em; margin: 0; }
+.weekend-card.in-middle .weekend-title, .weekend-card.in-middle .weekend-kicker { font-size: clamp(15px, calc(var(--cell) * 0.11), 20px); }
+.weekend-card.in-middle .weekend-spent { font-size: clamp(15px, calc(var(--cell) * 0.11), 20px); }
+.weekend-card.in-middle .row { width: min(420px, 100%); }
+.summary-sheet .row { max-width: 420px; }
+.sheet.in-middle .action .label, .sheet.in-middle h3, .sheet.in-middle .bubble { font-size: clamp(14px, calc(var(--cell) * 0.09), 18px); }
+.sheet.in-middle .tag { font-size: clamp(12px, calc(var(--cell) * 0.075), 15px) !important; }
+/* Phone (portrait): the controls sit under the board instead. */
+.screen > .dash-controls { width: calc(var(--cell) * 7); border-left: 0; padding: 6px 0; flex: none; }
+
+/* ---- The middle, classic style (Tracy 12-12): you in the center, the clock bottom-middle, actions along the bottom ---- */
+.dash { display: grid !important; grid-template-rows: auto 1fr auto; grid-template-columns: 1fr; gap: 4px; padding: 6px 12px 8px !important; }
+.dash-mid { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px; min-height: 0; }
+.dash-mid .life { justify-self: end; text-align: right; }
+.dash-mid .life-line { white-space: nowrap; }
+.dash-mid .hero-wrap { height: auto; }
+.dash-mid .hero { width: calc(var(--cell) * 1.15); height: calc(var(--cell) * 1.15); max-height: none; }
+.dash-news { justify-self: start; display: flex; flex-direction: column; gap: 6px; max-width: calc(var(--cell) * 1.45); min-width: 0; }
+.dash-news .ticker { white-space: normal; font-size: clamp(10px, calc(var(--cell) * 0.065), 13px); }
+.dash-news .hint, .dash-news .chip { font-size: clamp(11px, calc(var(--cell) * 0.07), 14px); margin: 0; }
+.dash-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; border-top: 2px dashed #0f0a1833; padding-top: 6px; }
+.bar-side { display: flex; gap: 8px; justify-self: end; }
+.bar-side.right { justify-self: start; }
+.dash-bar .big { min-height: 44px; padding: 6px 16px; font-size: clamp(13px, calc(var(--cell) * 0.09), 17px); }
+.dash-bar .big-clock { border: 0 !important; padding: 0 !important; display: flex; align-items: center; gap: 6px; }
+.dash .dash-bar .clock { width: calc(var(--cell) * 0.55); height: calc(var(--cell) * 0.55); }
+.dash .dash-bar .turns { font-size: calc(var(--cell) * 0.24); }
+.dash .dash-bar .turns small { font-size: clamp(10px, calc(var(--cell) * 0.065), 13px); }
+.screen > .dash-controls { display: flex; flex-direction: column; gap: 6px; }
+.screen > .dash-controls .dash-bar { border-top: 0; }
+
+/* The week clock in its own lot, bottom middle (Tracy 12-12). */
+.clock-lot { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  margin: 10% 8%; background: var(--paper); border: 3px solid var(--ink); border-radius: 8px; box-shadow: 0 3px 0 #0f0a1855; pointer-events: none; }
+.clock-lot .clock { width: calc(var(--cell) * 0.52); height: calc(var(--cell) * 0.52); image-rendering: pixelated; }
+.clock-lot .turns { font-size: calc(var(--cell) * 0.17); font-weight: 800; line-height: 1; display: flex; align-items: baseline; gap: 4px; }
+.clock-lot .turns small { font-size: clamp(9px, calc(var(--cell) * 0.06), 12px); font-weight: 700; display: inline; color: var(--ink); }
+.dash-bar { display: flex !important; justify-content: center; gap: 10px; }
+.dash-bar .big { min-width: calc(var(--cell) * 0.9); }
+/* News and notes in the middle share the board's look: paper, ink outlines, a little tilt (Tracy 12-12). */
+.clipping { background: #e7e1f6; border: 2px solid var(--ink); box-shadow: 3px 3px 0 #0f0a1833; padding: 6px 10px 8px; transform: rotate(-1.2deg);
+  background-image: repeating-linear-gradient(0deg, transparent 0 7px, #0f0a180d 7px 8px); }
+.clip-mast { font-family: Georgia, 'Times New Roman', serif; font-weight: 900; font-size: clamp(11px, calc(var(--cell) * 0.07), 14px);
+  text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 2px solid var(--ink); margin-bottom: 4px; padding-bottom: 2px; text-align: center; }
+.clipping .ticker { background: none !important; color: var(--ink) !important; border: 0 !important; padding: 0; border-radius: 0; white-space: normal;
+  font-family: Georgia, 'Times New Roman', serif; font-weight: 700; font-size: clamp(12px, calc(var(--cell) * 0.08), 16px); line-height: 1.25; text-align: center; overflow: visible; }
+.dash-news .hint, .dash-news .chip { background: #efb290; border: 2px solid var(--ink); border-radius: 2px; box-shadow: 3px 3px 0 #0f0a1833;
+  font-style: normal; color: var(--ink); padding: 6px 10px; transform: rotate(0.8deg); position: relative; }
+.dash-news .hint::before, .dash-news .chip::before { content: ""; position: absolute; top: -6px; left: 50%; width: 10px; height: 10px; margin-left: -5px;
+  border-radius: 50%; background: var(--hot); border: 2px solid var(--ink); }
+.dash-news .chip.crisis { background: #fec1c1; }
+.dash-bar .big { flex: 0 1 calc(var(--cell) * 1.4); }
+.dash-bar .big.alt[aria-label] { flex: 0 0 auto; }
+/* Bigger news and note text (Tracy 12-12: the styling works, the words were small). */
+.clip-mast { font-size: clamp(12px, calc(var(--cell) * 0.085), 17px); }
+.clipping .ticker { font-size: clamp(14px, calc(var(--cell) * 0.105), 21px); }
+.dash-news .hint, .dash-news .chip { font-size: clamp(13px, calc(var(--cell) * 0.09), 18px); line-height: 1.25; }
+/* Bottom bar (Tracy 12-12): End week in road grey for contrast; Stats and sound shrink to small icon buttons. */
+.dash-bar .big#end-week { background: #4e4859; color: #e7e1f6; border: 2px solid var(--ink); box-shadow: 0 3px 0 var(--ink), inset 0 -3px 0 #efb29088; flex: 0 1 calc(var(--cell) * 1.6); }
+.dash-bar .big#end-week:hover { background: #4e4859; }
+.dash-bar .big.alt { flex: 0 0 auto !important; min-width: 0 !important; min-height: 34px; padding: 4px 10px; font-size: clamp(12px, calc(var(--cell) * 0.075), 14px); }
+
+/* Palette reset (Tracy 12-12): every UI color above is snapped to the 16-color dusk palette in src/palette.ts. */
+/* End week: a strong dusk purple with light text (Tracy 12-12: the grey didn't work). */
+.dash-bar .big#end-week { background: #483084; color: #fec1c1; box-shadow: 0 3px 0 var(--ink); }
+.dash-bar .big#end-week:hover { background: #804888; }
+/* The weekend card (Tracy 12-13, after the classic's turn opener): a banner, a checkered story panel, a small DONE tab. */
+.weekend-card.wow-card { padding: 0 !important; gap: 0 !important; justify-content: flex-start !important; align-items: stretch !important; overflow: visible !important;
+  border: 4px solid var(--ink); border-radius: 2px; box-shadow: 0 0 0 3px #efb290, 0 0 0 6px var(--ink); background: #e7e1f6; position: relative; }
+.wow-banner { background: #483084; border-bottom: 4px solid var(--ink); padding: 6px; }
+.wow-banner span { display: block; border: 3px solid #efb290; padding: 6px 10px; text-align: center; font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-weight: 900;
+  font-size: clamp(20px, calc(var(--cell) * 0.2), 38px); color: #efb290; text-shadow: 2px 2px 0 var(--ink); letter-spacing: 0.02em; }
+.wow-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 12px 24px 26px; text-align: center;
+  background: repeating-conic-gradient(#efb290 0 25%, #fec1c1 0 50%) 0 0 / calc(var(--cell) * 0.7) calc(var(--cell) * 0.7);
+  font-family: 'Courier New', ui-monospace, monospace; font-weight: 700; color: var(--ink); }
+.wow-who { font-size: clamp(16px, calc(var(--cell) * 0.13), 24px); }
+.weekend-card.wow-card .wow-story { font-size: clamp(16px, calc(var(--cell) * 0.13), 24px) !important; line-height: 1.3 !important; max-width: 34em; margin: 0 !important; }
+.wow-spent { font-size: clamp(16px, calc(var(--cell) * 0.13), 24px); margin-top: 6px; }
+.wow-spent.down { color: #872d4f; }
+.wow-done { position: absolute; right: 18px; bottom: -16px; background: #483084; color: #e7e1f6; border: 3px solid var(--ink); box-shadow: 0 0 0 2px #efb290;
+  font: 900 clamp(13px, calc(var(--cell) * 0.1), 18px) 'Courier New', ui-monospace, monospace; letter-spacing: 0.12em; padding: 4px 14px; cursor: pointer; }
+.wow-done:hover { background: #804888; }
+/* Job board (Tracy 12-13, after the classic's employment office): banner, then each role and its wage. */
+.job-board { border: 4px solid var(--ink); box-shadow: 0 0 0 3px #efb290, 0 0 0 6px var(--ink); margin: 8px 6px 14px; background: #efb290; }
+.job-banner { background: #483084; color: #efb290; border-bottom: 4px solid var(--ink); text-align: center; padding: 6px;
+  font: 900 clamp(16px, calc(var(--cell) * 0.13), 26px) 'Courier New', ui-monospace, monospace; letter-spacing: 0.35em; text-shadow: 2px 2px 0 var(--ink); }
+.job-sheet { padding: 10px 18px 14px; font-family: 'Courier New', ui-monospace, monospace; font-weight: 700; color: var(--ink); }
+.job-head { text-align: center; font-size: clamp(15px, calc(var(--cell) * 0.11), 20px); margin-bottom: 8px; }
+.job-row { display: flex; flex-wrap: wrap; align-items: baseline; width: 100%; background: none; border: 0; padding: 4px 6px; font: inherit; color: inherit;
+  font-size: clamp(15px, calc(var(--cell) * 0.11), 20px); cursor: pointer; text-align: left; }
+.job-row:hover:not(:disabled) { background: #fec1c1; }
+.job-row .job-dots { flex: 1; border-bottom: 2px dotted #4e4859; margin: 0 8px; transform: translateY(-4px); }
+.job-row.closed { opacity: 0.55; cursor: default; }
+.job-row .job-why { flex-basis: 100%; font-size: 0.72em; font-weight: 600; color: #872d4f; padding-left: 2px; }
+.emp-label { display: table; margin: 0 auto 10px; background: #483084; color: #efb290; border: 3px solid var(--ink); box-shadow: 0 0 0 2px #efb290;
+  padding: 3px 16px; letter-spacing: 0.25em; font-size: clamp(13px, calc(var(--cell) * 0.1), 18px); }
+.emp-row { display: block; width: 100%; background: none; border: 0; padding: 3px 6px; font: inherit; color: var(--ink); text-align: center; cursor: pointer;
+  font-size: clamp(16px, calc(var(--cell) * 0.12), 22px); }
+.emp-row:hover { background: #fec1c1; }
+.emp-row.quiet { opacity: 0.6; }
+.job-split { display: grid; grid-template-columns: 1fr minmax(0, 0.8fr); align-items: center; gap: 12px; padding-right: 14px; }
+.job-clerk .clerk { flex-direction: column; align-items: center; gap: 8px; margin: 0; }
+.job-clerk .clerk-face { width: calc(var(--cell) * 1.25); height: calc(var(--cell) * 1.25); border: 4px solid var(--ink); background: #483084; image-rendering: pixelated; }
+.job-clerk .bubble { font-family: 'Courier New', ui-monospace, monospace; font-weight: 700; text-align: center; }
+.job-clerk .clerk-face { border-radius: 2px !important; }
+/* Back to the employer list: a small tab on the board's edge, like the DONE tab (Tracy 12-13). */
+.job-board { position: relative; }
+.job-back { position: absolute; left: 18px; bottom: -16px; background: #483084; color: #e7e1f6; border: 3px solid var(--ink); box-shadow: 0 0 0 2px #efb290;
+  font: 900 clamp(12px, calc(var(--cell) * 0.09), 16px) 'Courier New', ui-monospace, monospace; letter-spacing: 0.1em; padding: 3px 12px; cursor: pointer; }
+.job-back:hover { background: #804888; }
+.job-sheet { padding-bottom: 24px; }
+/* Joy's words, bigger (Tracy 12-13). */
+.job-clerk .bubble { font-size: clamp(15px, calc(var(--cell) * 0.12), 22px); line-height: 1.3; padding: 8px 12px; }
+.job-clerk .bubble b { display: none; }
+.job-no { margin: 12px 6px 0; padding: 8px 12px; background: #e7e1f6; border: 3px solid var(--ink); text-align: center;
+  font-size: clamp(15px, calc(var(--cell) * 0.12), 22px); line-height: 1.3; color: var(--ink); }
+.job-clerk .bubble, .job-clerk .bubble span { font-size: clamp(16px, calc(var(--cell) * 0.13), 24px) !important; line-height: 1.3 !important; }
+/* A bigger you in the middle (Tracy 12-13). */
+.dash-mid .hero { width: calc(var(--cell) * 1.6); height: calc(var(--cell) * 1.6); }
+/* Start screen: never clip the top on shorter screens; a calm, dark backdrop (Tracy 12-13). */
+#setup { justify-content: safe center; background: linear-gradient(180deg, #0f0a18 0%, #17093b 60%, #3e224c 100%) !important; }
+#setup h1 { text-shadow: 3px 3px 0 #483084 !important; }
+/* Calmer board: muted frame and page; the hero never covers the buttons. */
+html, body { background: #0f0a18 !important; }
+.dash-mid { min-height: 0; }
+.dash-mid .hero { width: calc(var(--cell) * 1.35) !important; height: calc(var(--cell) * 1.35) !important; max-width: none; max-height: none; }
+.dash-mid .hero-wrap { height: 100%; min-height: 0; align-self: stretch; }
+/* Start screen in two columns, sized to the window: no scrolling (Tracy 12-13). */
+#setup { overflow: hidden !important; padding: 2vh 24px !important; justify-content: center !important; }
+.setup-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4vh 40px; width: min(1180px, 100%); align-items: center; max-height: 96dvh; }
+.setup-who, .setup-goals { display: flex; flex-direction: column; align-items: center; gap: 1.4vh; min-height: 0; }
+.setup-title { display: flex; align-items: center; gap: 14px; }
+.setup-title .setup-car { width: 72px; height: 45px; }
+#setup .setup-who p { max-width: 460px; }
+.setup-goals h2 { margin: 0; color: #e7e1f6; font-size: clamp(16px, 2.4vh, 22px); letter-spacing: 0.2em; }
+.slider-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6vh 24px; width: 100%; }
+.slider-grid .slider { width: 100%; margin: 0; }
+.slider-grid .slider-head { font-size: clamp(13px, 2vh, 17px); }
+.slider-grid .slider-ends { font-size: clamp(10px, 1.4vh, 12px); }
+.setup-goals #start-game { width: min(360px, 100%); margin-top: 1vh; flex: none; }
+@media (max-aspect-ratio: 1/1) { .setup-cols { grid-template-columns: 1fr; } #setup { overflow-y: auto !important; } }
+/* Start screen as two Job Center boards, fitted to the window (Tracy 12-13). */
+#setup { gap: 2vh !important; }
+.setup-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 14px; }
+.setup-title p { flex-basis: 100%; color: #e7e1f6; font-family: 'Courier New', ui-monospace, monospace; font-weight: 700; font-size: clamp(13px, 1.9vh, 17px); max-width: none !important; }
+.setup-title h1 { font-size: clamp(26px, 4.6vh, 40px) !important; }
+.setup-cols { align-items: stretch !important; gap: 0 40px !important; }
+.setup-board { margin: 6px; display: flex; flex-direction: column; }
+.setup-board .job-sheet { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 1.2vh; padding: 1.6vh 18px 2vh; }
+.setup-board .players-pick { margin: 0; color: var(--ink); }
+.setup-board .players-pick button { min-width: 38px; min-height: 34px; background: #e7e1f6; border: 3px solid var(--ink); border-radius: 0; font-family: 'Courier New', monospace; }
+.setup-board .players-pick button.on { background: #483084; color: #efb290; }
+.setup-board .char-card { background: #e7e1f6; border: 3px solid var(--ink); border-radius: 0; color: var(--ink); font-family: 'Courier New', monospace; font-weight: 700; box-shadow: none; padding: 4px 2px; }
+.setup-board .char-card.on { background: #483084; color: #efb290; box-shadow: 0 0 0 2px #efb290, 0 0 0 4px var(--ink); border-color: var(--ink); }
+.setup-board .char-face { width: min(11vh, 80px); height: min(11vh, 80px); }
+.setup-board .char-tag { color: var(--ink); font-size: clamp(12px, 1.8vh, 15px); min-height: 0; margin: 0; opacity: 1; }
+.setup-board .char-perk { background: #e7e1f6; border: 2px solid var(--ink); border-radius: 0; color: var(--ink); }
+.setup-board .slider { color: var(--ink); }
+.setup-board .slider-ends { color: #4e4859; opacity: 1; }
+.setup-board input[type=range] { accent-color: #483084; }
+#setup > #start-game { width: min(360px, 90%); flex: none; background: #483084; color: #efb290; border: 3px solid var(--ink); box-shadow: 0 0 0 2px #efb290, 0 0 0 5px var(--ink); border-radius: 2px;
+  font-family: 'Courier New', monospace; font-weight: 900; letter-spacing: 0.1em; }
+#board-screen .board, .board { border-color: #4e4859 !important; }
+/* House buttons on cards and the week summary match the Job Center board (Tracy 12-13). */
+#next-week, .veil .big:not(.alt), .summary-sheet .big:not(.alt) { background: #483084 !important; color: #efb290 !important; border: 3px solid var(--ink) !important; border-radius: 2px !important;
+  box-shadow: 0 0 0 2px #efb290, 0 0 0 5px var(--ink) !important; font-family: 'Courier New', ui-monospace, monospace !important; font-weight: 900 !important; letter-spacing: 0.08em; text-shadow: none !important; }
+#next-week:hover, .veil .big:not(.alt):hover { background: #804888 !important; }
+.veil .big.alt, .summary-sheet .big.alt { background: #e7e1f6 !important; color: var(--ink) !important; border: 3px solid var(--ink) !important; border-radius: 2px !important; font-family: 'Courier New', ui-monospace, monospace !important; font-weight: 800 !important; }
+
+/* Character blurb keeps one size for everyone (Tracy 2026-12-13): all blurbs share one grid cell. */
+.char-tag { display: grid; }
+.char-tag .char-blurb { grid-area: 1 / 1; visibility: hidden; }
+.char-tag .char-blurb.on { visibility: visible; }
+
+/* The hero sizes to the middle row it lives in, never past it (Tracy 2026-12-13: she was
+   floating over End week on shorter screens). 1.35 cells is the most she grows. */
+.dash-mid { container-type: size; overflow: hidden; }
+.dash-mid .hero-wrap { height: 100%; display: flex; align-items: center; justify-content: center; }
+.dash-mid .hero { width: min(calc(var(--cell) * 1.35), 92cqh) !important; height: min(calc(var(--cell) * 1.35), 92cqh) !important; }
+.dash-mid { grid-template-rows: minmax(0, 1fr); }
+.dash-mid > * { min-height: 0; max-height: 100%; }
+
+/* Middle buttons placed like the Job Center's back tab (Tracy 2026-12-13): small house-style
+   tabs sitting on the panel's bottom edge, End week on the right, Stats and sound on the left. */
+.dash-bar { display: flex !important; justify-content: space-between; align-items: center; border-top: 0; padding: 0 6px; margin-bottom: -18px; position: relative; z-index: 3; }
+.dash-bar .tabs-left { display: flex; gap: 8px; }
+.dash-bar .big, .dash-bar .big#end-week, .dash-bar .big.alt {
+  flex: 0 0 auto !important; min-width: 0 !important; min-height: 0; border-radius: 0;
+  background: #483084; color: #e7e1f6; border: 3px solid var(--ink); box-shadow: 0 0 0 2px #efb290;
+  font: 900 clamp(12px, calc(var(--cell) * 0.09), 16px) 'Courier New', ui-monospace, monospace; letter-spacing: 0.1em;
+  padding: 3px 12px; text-transform: uppercase; }
+.dash-bar .big:hover, .dash-bar .big#end-week:hover { background: #804888; }
+.dash-bar .big.alt { padding: 3px 8px; letter-spacing: 0; }
+/* News and notes shrink with the middle's height so they never get cut off. */
+.dash-news { max-height: 100%; justify-content: center; }
+.clipping .ticker { font-size: min(clamp(14px, calc(var(--cell) * 0.105), 21px), 7.5cqh); }
+.dash-news .hint, .dash-news .chip { font-size: min(clamp(13px, calc(var(--cell) * 0.09), 18px), 6.4cqh); }
+.dash-news { max-width: calc(var(--cell) * 1.9); }
+.clipping .ticker { font-size: min(clamp(14px, calc(var(--cell) * 0.105), 21px), 6.6cqh); }
+.dash-news .hint, .dash-news .chip { font-size: min(clamp(13px, calc(var(--cell) * 0.09), 18px), 5.8cqh); }
+
+/* Patchwork ground (Tracy 2026-12-13): the middle is now its own framed panel on the ground,
+   like the classic genre's big center window, instead of paper painted into the floor. */
+.board .dash, .dash { background: #e7e1f6 !important; border: 3px solid var(--ink) !important; box-shadow: 4px 4px 0 #0f0a1840 !important; border-radius: 0 !important; }
+
+/* ---- Store counters in the house style (Tracy 2026-12-13, after the classic's shops) ---- */
+.sheet.store { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+.sheet.store .sheet-scroll { overflow: visible; padding: 4px 8px 18px; }
+.store-board { margin: 6px 6px 16px; }
+.store-banner { background: var(--c1, #483084); font-size: clamp(18px, calc(var(--cell) * 0.17), 30px); letter-spacing: 0.18em; padding: 8px 6px;
+  text-shadow: 2px 2px 0 var(--ink); color: #efb290;
+  background-image: repeating-linear-gradient(45deg, #0f0a1822 0 6px, transparent 6px 12px); }
+.kind-burger .store-banner, .kind-cart .store-banner { background-image: repeating-linear-gradient(90deg, #0f0a1826 0 10px, transparent 10px 20px); }
+.kind-cap .store-banner, .kind-bank .store-banner { background-image: repeating-linear-gradient(0deg, #0f0a1826 0 3px, transparent 3px 9px); }
+.kind-box .store-banner, .kind-gig .store-banner { background-image: linear-gradient(90deg, #0f0a1822 2px, transparent 2px), linear-gradient(#0f0a1822 2px, transparent 2px); background-size: 14px 14px; }
+.kind-heart .store-banner, .kind-studio .store-banner { background-image: radial-gradient(#efb29055 2px, transparent 2.5px); background-size: 12px 12px; }
+.kind-home .store-banner, .kind-loft .store-banner, .kind-key .store-banner { background-image: repeating-linear-gradient(90deg, #0f0a1822 0 2px, transparent 2px 16px); }
+.store-split { display: grid; grid-template-columns: 1.25fr minmax(0, 1fr); gap: 12px; padding-right: 12px; align-items: start; }
+.store-sheet { padding: 10px 14px 22px !important; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.store-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: #4e4859; font-family: system-ui, sans-serif; font-weight: 600; }
+.store-result { background: #483084; color: #e7e1f6; border: 2px solid var(--ink); padding: 6px 8px; font-size: 13px; }
+.store-menu { display: flex; flex-direction: column; }
+.store-menu .job-row { font-size: clamp(14px, calc(var(--cell) * 0.1), 18px); }
+.store-actions { display: flex; flex-direction: column; gap: 4px; }
+.store-actions .group-h { font-family: 'Courier New', monospace; font-weight: 900; color: #483084; letter-spacing: 0.08em; margin-top: 4px; }
+.store-actions .action { background: #e7e1f6; border: 2px solid var(--ink); border-radius: 0; box-shadow: 2px 2px 0 #0f0a1833; font-family: system-ui, sans-serif; }
+.store-actions .action:hover:not(:disabled) { background: #fec1c1; }
+.store-side { display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 10px; }
+.store-side .job-clerk .clerk-face { width: calc(var(--cell) * 0.95); height: calc(var(--cell) * 0.95); }
+.store-side .job-clerk .bubble, .store-side .job-clerk .bubble span { font-size: clamp(13px, calc(var(--cell) * 0.09), 17px) !important; }
+.store-pic { border: 4px solid var(--ink); background: #e7e1f6; box-shadow: 3px 3px 0 #0f0a1833; padding: 6px; }
+.store-pic-art { display: block; width: calc(var(--cell) * 0.8); height: calc(var(--cell) * 0.8); image-rendering: pixelated; }
+.store-tabs { position: absolute; right: 18px; bottom: -16px; display: flex; gap: 10px; }
+.house-tab { background: #483084; color: #e7e1f6; border: 3px solid var(--ink); box-shadow: 0 0 0 2px #efb290; border-radius: 0;
+  font: 900 clamp(12px, calc(var(--cell) * 0.09), 16px) 'Courier New', ui-monospace, monospace; letter-spacing: 0.1em; padding: 3px 14px; cursor: pointer; }
+.house-tab:hover:not(:disabled) { background: #804888; }
+.house-tab:disabled { opacity: 0.6; cursor: not-allowed; }
+.house-tab.work { background: #4f6b58; }
+.store-tabs .house-tab.close { position: static; width: auto !important; height: auto !important; min-width: 0 !important; min-height: 0 !important; margin: 0; display: inline-block; font-size: clamp(12px, calc(var(--cell) * 0.09), 16px); border-radius: 0; color: #e7e1f6; background: #483084; }
+.store-tabs .house-tab.close:hover { background: #804888; }
+.store-actions .action { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 8px; min-height: 0; }
+.store-actions .action .label { font-size: clamp(13px, calc(var(--cell) * 0.085), 15px); text-align: left; }
+.store-actions .action .tags { flex: none; margin: 0; }
+.store-actions .locked, .store-actions [class*="lock"] { padding: 3px 8px !important; font-size: 12px !important; line-height: 1.25; }
+.store-sheet { max-height: calc(var(--cell) * 2.55); overflow: hidden; }
+.store-split { grid-template-columns: 1.7fr minmax(0, 1fr); }
+.store-actions .locked { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sheet.store .sheet-scroll { height: 100%; display: flex; flex-direction: column; box-sizing: border-box; }
+.sheet.store .store-board { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.sheet.store .store-split { flex: 1; min-height: 0; }
+.sheet.store .store-sheet { max-height: none; }
+.store-actions .action .label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.sheet.store .store-sheet { overflow: hidden; }
+@media (max-height: 680px) { .store-actions .action { padding: 2px 8px; } .store-actions { gap: 2px; } .store-actions .locked { padding: 1px 8px !important; font-size: 11px !important; } .store-sheet { padding-top: 6px !important; gap: 3px; } }
+.store-actions .action .label { white-space: normal; line-height: 1.15; }
+@media (max-height: 680px) { .store-actions .action .label { font-size: 12px; } .store-split { grid-template-columns: 2fr minmax(0, 1fr); } }
+.store-actions .action .why { display: none; }
+
+/* ---- Contrast pass (Tracy 2026-12-13): WCAG AA for text ---- */
+.tag.down { color: #872d4f; }
+.locked { color: #4e4859; border-color: #4e4859; }
+.action:disabled, .store-actions .action:disabled { opacity: 1; color: #4e4859; background: repeating-linear-gradient(135deg, #e7e1f6 0 6px, #d9d2ea 6px 12px); }
+.action:disabled .tag { color: #4e4859; background: #e7e1f6; border-color: #9790a4; }
+.store-banner { color: var(--c1-ink, #efb290); text-shadow: none; }
+
+/* ---- Panel sheet color (Tracy 2026-12-13: no more peach). Options: lilac #e7e1f6, pale sage #b0c2a4, soft sage #97ad8e ---- */
+:root { --sheet: #e7e1f6; }
+.job-board { background: var(--sheet) !important; box-shadow: 0 0 0 3px var(--sheet), 0 0 0 6px var(--ink) !important; }
+.store-actions .action { background: #d9d2ea; }
+.wow-body { background: repeating-conic-gradient(#e7e1f6 0 25%, #d9d2ea 0 50%) 0 0 / calc(var(--cell) * 0.7) calc(var(--cell) * 0.7) !important; }
+.sheet.store .store-result { margin: 0 6px 6px; }
+.sheet.store .job-board:not(.store-board) { flex: 1; }
+
+/* ---- Store actions read as a posted list, like the Job Center (Tracy 2026-12-13) ---- */
+.store-actions { gap: 0 !important; }
+.store-actions .action { background: none !important; border: 0 !important; box-shadow: none !important; border-radius: 0; padding: 4px 6px !important;
+  font-family: 'Courier New', ui-monospace, monospace; font-weight: 700; color: var(--ink); display: flex; align-items: baseline; gap: 0; text-align: left; }
+.store-actions .action:hover:not(:disabled) { background: #fec1c1 !important; }
+.store-actions .action .label { flex: 1; display: flex; align-items: baseline; font-size: clamp(14px, calc(var(--cell) * 0.1), 18px) !important; white-space: normal; }
+.store-actions .action .label::after { content: ""; flex: 1; min-width: 16px; border-bottom: 2px dotted #4e4859; margin: 0 8px; transform: translateY(-4px); }
+.store-actions .action .tags { display: flex; gap: 8px; }
+.store-actions .action .tag { background: none !important; border: 0 !important; padding: 0; font: inherit; font-size: clamp(14px, calc(var(--cell) * 0.1), 18px); color: var(--ink) !important; }
+.store-actions .action .tag.time { color: #483084 !important; }
+.store-actions .action:disabled { background: none !important; color: #4e4859; text-decoration: line-through; text-decoration-thickness: 1px; }
+.store-actions .action:disabled .tag { color: #4e4859 !important; }
+.store-actions .locked { background: none !important; border: 0 !important; font-family: 'Courier New', monospace; padding: 3px 6px !important; }
+.store-actions .group-h { border-bottom: 2px solid #483084; padding-bottom: 2px; margin: 6px 0 2px; }
+.store-side .match-card { flex-direction: column; text-align: center; background: var(--sheet); border: 4px solid var(--ink); border-radius: 0; margin: 0; padding: 10px; max-width: 100%; }
+.store-side .match-face { width: calc(var(--cell) * 0.9); height: calc(var(--cell) * 0.9); border-radius: 0; background: #483084; border: 3px solid var(--ink); }
+.store-side .match-info { align-items: center; font-family: 'Courier New', monospace; font-weight: 700; }
+
+/* ---- Stats and Who's winning as boards in the middle (Tracy 2026-12-13) ---- */
+.stats-board .job-banner { font-size: clamp(18px, calc(var(--cell) * 0.15), 28px); }
+.stats-split { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; min-height: 0; }
+.stats-split .job-sheet { padding: 8px 16px 26px !important; display: flex; flex-direction: column; justify-content: flex-start; }
+.stats-board .stat-row { cursor: default; padding: 2px 4px; font-size: clamp(13px, calc(var(--cell) * 0.09), 17px); }
+.stats-board .stat-row:hover { background: none; }
+.stats-board .stat-row.crisis { color: #872d4f; }
+.stats-board .stat-row.crisis .job-pay::after { content: " !"; }
+.stats-board .emp-label { margin: 0 auto 6px; }
+.prog-sheet { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; padding-bottom: 30px !important; }
+.prog-sheet .prog-cols { flex: 1; min-height: 0; }
+/* Weekend card: diamonds, our own twist on the checkerboard (Tracy 2026-12-13). */
+.wow-body { background: conic-gradient(from 45deg, #e7e1f6 0 90deg, #d9d2ea 90deg 180deg, #e7e1f6 180deg 270deg, #d9d2ea 270deg) 0 0 / calc(var(--cell) * 0.5) calc(var(--cell) * 0.36) !important; }
+.stats-board .stat-row { font-size: clamp(14px, calc(var(--cell) * 0.105), 19px); padding: 3px 4px; }
+
+/* A turned-down application always answers (Tracy 2026-12-13). */
+.job-row.turned-down { background: #fec1c1; }
+.job-stamp { margin-left: 10px; font-size: 0.7em; font-weight: 900; letter-spacing: 0.12em; color: #e7e1f6; background: #872d4f; border: 2px solid var(--ink); padding: 0 6px; transform: rotate(-4deg); }
+.job-no { animation: no-pop 0.35s ease-out; }
+.job-no b { color: #872d4f; }
+@keyframes no-pop { 0% { transform: scale(0.92); opacity: 0; } 60% { transform: scale(1.03); opacity: 1; } 100% { transform: none; } }
+
+/* Start screen sits on the same sage ground as the board (Tracy 2026-12-13). */
+#setup {
+  background:
+    radial-gradient(ellipse 22% 18% at 12% 20%, #8fa989 60%, transparent 62%),
+    radial-gradient(ellipse 26% 20% at 85% 15%, #839f7f 60%, transparent 62%),
+    radial-gradient(ellipse 24% 22% at 70% 80%, #8fa989 60%, transparent 62%),
+    radial-gradient(ellipse 20% 24% at 20% 85%, #839f7f 60%, transparent 62%),
+    radial-gradient(ellipse 18% 16% at 45% 50%, #839f7f 60%, transparent 62%),
+    #89a484 !important;
+  box-shadow: inset 0 0 0 6px #0f0a18, inset 0 0 0 9px #d0789f, inset 0 0 0 12px #0f0a18;
+}
+#setup h1 { color: #0f0a18 !important; text-shadow: 3px 3px 0 #e7e1f6 !important; }
+.setup-title p { color: #0f0a18 !important; background: #e7e1f6; border: 3px solid #0f0a18; padding: 4px 12px; flex-basis: 100% !important; max-width: fit-content !important; }
+.setup-goals h2 { color: #0f0a18; }
+/* NOT HIRED stamps right over the wage (Tracy 2026-12-13). */
+.job-row.turned-down { position: relative; }
+.job-row.turned-down .job-stamp { position: absolute; right: 8px; top: 50%; margin: 0; transform: translateY(-50%) rotate(-6deg); box-shadow: 2px 2px 0 #0f0a1855; }
