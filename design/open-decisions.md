@@ -48,6 +48,7 @@ The prototype in PR #1 implements every row below; the numbers live in
 | Win condition (2026-12-12) | Race to 100%: the first to reach every goal (nothing in crisis) wins, any week. Every 12 weeks a quarterly review, then the race goes on. Solo: Ryder races too (rival_pace in config; a steady sim player beats him about 39 times in 40). Replaces the fixed 12-week game | Replaces "12 weeks" |
 | Bank glitch (2026-12-12) | Rare "rounding incident": 6% a week after the grace weeks, at most once a chapter, only on an otherwise quiet weekend; takes 8 to 15% of savings, never cash | New |
 | Downturns (2026-12-12) | Recession and a new "restructure" news event trim wages 8 to 10% for 2 to 3 weeks and have a 20 to 25% chance to lay you off; a layoff happens at most once a game and you keep your experience | New |
+| Palette (2026-12-12) | Reset to Tracy's 16-color dusk swatch (src/palette.ts). All art and UI colors snap to it; greens become the purple ramp; End week is dusk purple. ?palette=classic shows the old colors. Replaces the Miami-vibes scheme | Replaces earlier |
 | Entry jobs (2026-12-12) | Closed roles say "No openings this week"; Drop Zone (best entry pay) needs 4 shifts of experience first | New |
 | Pass-and-play (2026-12-12) | 1 to 4 players at one screen, each picks a character, shared goals, take turns by week, final standings | New |
 | Board shape (2026-12-12) | Wide rectangle, 7 lots across and 5 down, with 4 little parks; controls and news live in the middle; travel 7 spaces a turn | New |

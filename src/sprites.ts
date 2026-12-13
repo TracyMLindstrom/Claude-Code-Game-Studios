@@ -2,6 +2,8 @@
 // Placeholder art for the prototype (production/prototype-scope.md); final
 // sprites replace these after the art bible. All shapes here are original.
 
+import { snapCanvas } from './palette';
+
 /** 5x5 sign icons: '#' is a lit pixel. */
 const ICONS: Record<string, string[]> = {
   home: ['..#..', '.###.', '#####', '.#.#.', '.###.'],
@@ -303,6 +305,7 @@ function extrude(ctx: CanvasRenderingContext2D, src: ImageData, d = 3, ox = -1, 
     }
   }
   ctx.putImageData(out, 0, 0);
+  snapCanvas(ctx, 32, 32);
 }
 
 /**
@@ -625,6 +628,7 @@ export function drawTown(ctx: CanvasRenderingContext2D, pts: [number, number][],
     walky[py * W + px] = c === C.walk ? 1 : 0;
   }
   ctx.putImageData(img, 0, 0);
+  snapCanvas(ctx, W, H);
   // Landscaping in the gaps between buildings: round trees on the grass, street lamps on the sidewalk.
   const px = (x: number, y: number, w: number, h: number, c: string): void => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
   const clear = (x: number, y: number, w: number, h: number, mask: Uint8Array): boolean => {
