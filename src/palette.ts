@@ -94,3 +94,25 @@ export function snapCanvas(ctx: CanvasRenderingContext2D, w: number, h: number):
   }
   ctx.putImageData(img, 0, 0);
 }
+
+/**
+ * The palette color nearest to `color` that isn't what any of `avoid` snaps to, so
+ * clothes never melt into skin or hair (Tracy 12-13). Unchanged when the lock is off.
+ */
+export function nearestApart(color: string, avoid: string[]): string {
+  if (!locked || !/^#[0-9a-f]{6}$/i.test(color)) return color;
+  // Too close to skin or hair to read as clothing: the same color or a near neighbor.
+  const avoidLab = avoid.map(c => lab(nearest(c).toLowerCase()));
+  const near = (c: string): boolean => { const [l, a, b] = lab(c); return avoidLab.some(([l2, a2, b2]) => (l - l2) ** 2 + (a - a2) ** 2 + (b - b2) ** 2 < 30 ** 2); };
+  const taken = new Set(PALETTE.filter(near));
+  if (!taken.has(nearest(color))) return color;
+  const [l, a, b] = lab(color.toLowerCase());
+  let best = color, bestD = Infinity;
+  PALETTE.forEach((c, i) => {
+    if (taken.has(c)) return;
+    const [l2, a2, b2] = PAL_LAB[i];
+    const d = (l - l2) ** 2 + (a - a2) ** 2 + (b - b2) ** 2;
+    if (d < bestD) { bestD = d; best = c; }
+  });
+  return best;
+}
