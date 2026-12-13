@@ -36,6 +36,12 @@ function lab(hex: string): Lab {
   return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
 }
 
+/**
+ * Tracy 12-13: "too wild and bright". The art leaves out the three loudest pinks, so
+ * walls, sidewalks and signs settle on the muted neighbors; the UI can still use them.
+ */
+const ART = PALETTE.filter(c => !['#fec1c1', '#de99b6', '#d0789f'].includes(c));
+const ART_LAB = ART.map(lab);
 const PAL_LAB = PALETTE.map(lab);
 let locked = false;
 const memo = new Map<string, string>();
@@ -55,9 +61,9 @@ export function nearest(color: string): string {
     return pick;
   }
   let best = 0, bestD = Infinity;
-  PAL_LAB.forEach(([l2, a2, b2], i) => { const d = (l - l2) ** 2 + (a - a2) ** 2 + (b - b2) ** 2; if (d < bestD) { bestD = d; best = i; } });
-  memo.set(hex, PALETTE[best]);
-  return PALETTE[best];
+  ART_LAB.forEach(([l2, a2, b2], i) => { const d = (l - l2) ** 2 + (a - a2) ** 2 + (b - b2) ** 2; if (d < bestD) { bestD = d; best = i; } });
+  memo.set(hex, ART[best]);
+  return ART[best];
 }
 
 /**

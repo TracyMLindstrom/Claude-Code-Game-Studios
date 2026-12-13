@@ -146,35 +146,37 @@ function charPicker(): HTMLElement {
 }
 
 function renderSetup(): void {
+  // Two columns so everything fits on one screen with no scrolling (Tracy 12-13):
+  // who you are on the left, what you're going for on the right.
+  const sliders = GOAL_KEYS.map(k => {
+    // All the way left is "Don't care": that goal is left out of winning.
+    const shown = (v: number): string => (v === 0 ? "Don't care" : String(v));
+    const out = h('b', { class: 'slider-val' }, shown(targets[k]));
+    const input = h('input', { type: 'range', min: '0', max: '100', step: '10', value: String(targets[k]), 'data-slider': k, 'aria-label': GOAL_NAMES[k].name });
+    input.addEventListener('input', () => { targets[k] = Number(input.value); out.textContent = shown(targets[k]); });
+    return h('label', { class: 'slider' }, h('div', { class: 'slider-head' }, h('span', {}, GOAL_NAMES[k].name), out), input,
+      h('div', { class: 'slider-ends' }, h('span', {}, GOAL_NAMES[k].low), h('span', {}, GOAL_NAMES[k].high)));
+  });
+  const last = picks.length >= playerCount - 1;
+  const start = h('button', { class: 'big', id: 'start-game' }, last ? 'Start your life' : `${nameOf(charId)} it is. Next player`);
+  start.addEventListener('click', () => {
+    if (last) { startGame({ ...targets }); return; }
+    picks.push(charId);
+    charId = CHARS.find(c => !picks.includes(c.id))?.id ?? charId;
+    renderSetup();
+  });
+  // Styled like the Job Center's board: a banner over a paper sheet (Tracy 12-13).
+  const board = (title: string, ...kids: (Node | string)[]): HTMLElement =>
+    h('div', { class: 'job-board setup-board' }, h('div', { class: 'job-banner' }, title), h('div', { class: 'job-sheet' }, ...kids));
   setupEl.replaceChildren(
-    sprite(16, 10, drawCar, 'setup-car'),
-    h('h1', { class: 'retro' }, 'FAST FORWARD'),
-    h('p', {}, 'First to 100% of their goals wins. No deadline, just vibes. Pick who you are, then set your goals.'),
-    playersPick(),
-    playerCount > 1 ? h('div', { class: 'pick-who' }, `Player ${picks.length + 1} of ${playerCount}, pick who you are`) : '',
-    charPicker(),
-    ...GOAL_KEYS.map(k => {
-      // All the way left is "Don't care": that goal is left out of winning.
-      const shown = (v: number): string => (v === 0 ? "Don't care" : String(v));
-      const out = h('b', { class: 'slider-val' }, shown(targets[k]));
-      const input = h('input', { type: 'range', min: '0', max: '100', step: '10', value: String(targets[k]), 'data-slider': k, 'aria-label': GOAL_NAMES[k].name });
-      input.addEventListener('input', () => { targets[k] = Number(input.value); out.textContent = shown(targets[k]); });
-      return h('label', { class: 'slider' }, h('div', { class: 'slider-head' }, h('span', {}, GOAL_NAMES[k].name), out), input,
-        h('div', { class: 'slider-ends' }, h('span', {}, GOAL_NAMES[k].low), h('span', {}, GOAL_NAMES[k].high)));
-    }),
-    (() => {
-      const last = picks.length >= playerCount - 1;
-      const b = h('button', { class: 'big', id: 'start-game', style: 'flex:none;width:min(360px,100%);margin-top:12px' }, last ? 'Start your life' : `${nameOf(charId)} it is. Next player`);
-      b.addEventListener('click', () => {
-        if (last) { startGame({ ...targets }); return; }
-        picks.push(charId);
-        charId = CHARS.find(c => !picks.includes(c.id))?.id ?? charId;
-        renderSetup();
-      });
-      return b;
-    })(),
-    h('p', { style: 'font-size:12px;opacity:.7' }, 'Prototype.'),
-  );
+    h('div', { class: 'setup-title' }, sprite(16, 10, drawCar, 'setup-car'), h('h1', { class: 'retro' }, 'FAST FORWARD'),
+      h('p', {}, 'First to 100% of their goals wins. No deadline, just vibes.')),
+    h('div', { class: 'setup-cols' },
+      board('WHO ARE YOU?', playersPick(),
+        playerCount > 1 ? h('div', { class: 'pick-who' }, `Player ${picks.length + 1} of ${playerCount}, pick who you are`) : '',
+        charPicker()),
+      board('YOUR GOALS', h('div', { class: 'slider-grid' }, ...sliders))),
+    start);
 }
 
 /** The sliders' current values on the setup screen. */
