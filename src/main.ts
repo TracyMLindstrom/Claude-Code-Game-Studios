@@ -676,7 +676,7 @@ function renderPanel(): void {
   if (stop.id === 'employment') {
     if (state.job) meta.push(h('span', {}, `💼 ${content.jobs[state.job.id].rungs[state.job.rung].title}, ${stopById(content, content.jobs[state.job.id].employer).short}`));
     if (jobPick) {
-      const back = h('button', { class: 'action back', 'data-action': 'businesses' }, h('div', { class: 'label' }, '‹ All businesses'));
+      const back = h('button', { class: 'job-back', 'data-action': 'businesses', 'aria-label': 'All businesses' }, '‹ EMPLOYERS');
       back.addEventListener('click', () => { jobPick = null; lastResult = null; renderPanel(); });
       // A posted job board, like the classic: each role and its hourly wage, in one clean list.
       const job = content.jobs[jobPick];
@@ -701,7 +701,7 @@ function renderPanel(): void {
       for (let k = actions.length - 1; k >= 0; k--) if (all.find(a => a.id === actions[k].dataset.action)?.apply !== undefined) actions.splice(k, 1);
       actions.unshift(h('div', { class: 'job-board' },
         h('div', { class: 'job-banner' }, 'JOB CENTER'),
-        h('div', { class: 'job-sheet' }, h('div', { class: 'job-head' }, `${stopById(content, job.employer).short} Jobs Available:`), ...rows)), back);
+        h('div', { class: 'job-sheet' }, h('div', { class: 'job-head' }, `${stopById(content, job.employer).short} Jobs Available:`), ...rows), back));
     } else {
       // The employers, as one centered list under a banner (Tracy 12-13, after the classic).
       const names = Object.entries(content.jobs).map(([jid, job]) => {
