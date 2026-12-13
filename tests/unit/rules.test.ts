@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import config from '../../data/config.json';
 import stops from '../../data/board_stops.json';
 import {
-  HOME, act, actionsAt, payday, hourlyWage, lifeReview, continueLife, rentNow, pickSurprise, advanceMarket, blocker, netWorth, pickWeekend, startMarket, crisisStats, endWeek, goalProgress, goalScores, pickTheft, rollHiring, isHiring, rivalWeek, rivalProgress, marketRent, makeRng, newState, preview, stopById, travel, travelCost, applyPerk, tuningFrom, moodOf, hintFor,
+  HOME, act, actionsAt, payday, hourlyWage, lifeReview, continueLife, rentNow, pickSurprise, advanceMarket, blocker, netWorth, pickWeekend, startMarket, crisisStats, endWeek, goalProgress, goalScores, pickTheft, rollHiring, isHiring, rivalWeek, rivalProgress, marketRent, makeRng, newState, preview, stopById, travel, travelCost, applyPerk, tuningFrom, moodOf, hintFor, pickGlitch, rivalFinished, scheduleNews,
   type Content, type State,
 } from '../../src/game/rules';
 
@@ -874,5 +874,85 @@ describe('board review follow-ups (Tracy 2026-12-12)', () => {
     rivalWeek(s, content, rng());
     expect(content.rival_haunts).toContain(s.rival.at);
     expect(s.rival.at).not.toBe(content.rival_haunts![0]);
+  });
+});
+
+// Tracy 2026-12-12: the race to 100% replaces the 12-week deadline; bank glitches and downturns, in moderation.
+describe('race to 100%', () => {
+  const allMet = (s: State): void => { s.goal = { wealth: 10, happiness: 10, education: 10, career: 10, love: 0, clout: 0 }; Object.assign(s.stats, { education: 50, career: 50, happiness: 80, health: 80 }); s.money = 2000; };
+
+  it('ends the race the week you reach every goal, mid-chapter', () => {
+    const s = at(HOME, { week: 5 }); allMet(s);
+    const r = endWeek(s, tuning);
+    expect(r.raceWon).toBe(true);
+    expect(s.over && s.won).toBe(true);
+  });
+
+  it('a chapter ending without a winner is a checkpoint, not a loss, and the race goes on', () => {
+    const s = at(HOME, { week: tuning.weeksPerGame });
+    const r = endWeek(s, tuning);
+    expect(r.chapterEnd).toBe(true);
+    expect(r.raceWon).toBeUndefined();
+    continueLife(s, tuning, content, rng());
+    expect(s.over).toBe(false);
+    expect(s.chapter).toBe(2);
+    expect(s.week).toBe(1);
+  });
+
+  it('Ryder finishes when he reaches every one of your targets', () => {
+    const s = at(HOME);
+    s.goal = { wealth: 20, happiness: 20, education: 20, career: 20, love: 0, clout: 0 };
+    expect(rivalFinished(s)).toBe(false);
+    Object.assign(s.rival.scores, { wealth: 20, happiness: 30, education: 20, career: 25 });
+    expect(rivalFinished(s)).toBe(true);
+  });
+
+  it('a new chapter schedules fresh news inside the chapter, never week 1', () => {
+    const s = at(HOME);
+    scheduleNews(s, content, tuning, rng());
+    const weeks = Object.keys(s.eventWeeks).map(Number);
+    expect(weeks.length).toBeGreaterThan(0);
+    expect(weeks.every(w => w >= 2 && w <= tuning.weeksPerGame)).toBe(true);
+  });
+});
+
+describe('bank glitch and downturns (in moderation)', () => {
+  const always = (): number => 0;
+
+  it('the bank glitch takes a share of savings, never cash, at most once a chapter', () => {
+    const s = at(HOME, { week: 6, savings: 1000, money: 300 });
+    const g = pickGlitch(s, content, tuning, always)!;
+    expect(g).toBeDefined();
+    const r = endWeek(s, { ...tuning, rentPeriod: 4 }, undefined, content.bank, undefined, undefined, content, g);
+    expect(r.glitch!.amount).toBeGreaterThan(0);
+    expect(s.savings).toBeLessThan(1000); // a week of interest, less the glitch
+    expect(pickGlitch(s, content, tuning, always)).toBeUndefined();
+  });
+
+  it('no glitch in the forgiving first weeks or on small savings', () => {
+    expect(pickGlitch(at(HOME, { week: 1, savings: 1000 }), content, tuning, always)).toBeUndefined();
+    expect(pickGlitch(at(HOME, { week: 6, savings: 20 }), content, tuning, always)).toBeUndefined();
+  });
+
+  it('a downturn trims wages for a few weeks, then they recover', () => {
+    const s = at(HOME, { job: { id: 'grease', rung: 0 }, laidOff: true });
+    const full = hourlyWage(s, content, tuning);
+    s.eventWeeks = { [s.week]: 'recession' };
+    advanceMarket(s, content, rng());
+    expect(hourlyWage(s, content, tuning)).toBeLessThan(full);
+    s.eventWeeks = {};
+    for (let i = 0; i < 4; i++) advanceMarket(s, content, rng());
+    expect(hourlyWage(s, content, tuning)).toBe(full);
+  });
+
+  it('a downturn can lay you off once, and never twice', () => {
+    const s = at(HOME, { job: { id: 'grease', rung: 0 } });
+    s.eventWeeks = { [s.week]: 'restructure' };
+    const m = advanceMarket(s, content, always);
+    expect(m.layoff).toBeDefined();
+    expect(s.job).toBeNull();
+    s.job = { id: 'grease', rung: 0 };
+    expect(advanceMarket(s, content, always).layoff).toBeUndefined();
+    expect(s.job).not.toBeNull();
   });
 });

@@ -240,6 +240,12 @@ export interface MarketEvent {
   /** Multiplies new-lease rents for a few weeks (a recession), and for how many. */
   rent_dip?: number;
   rent_dip_weeks?: number;
+  /** A downturn: wages run at this fraction for `wage_weeks` weeks. */
+  wage_cut?: number;
+  wage_weeks?: number;
+  /** A downturn's chance to lay you off (at most once a game), and the line that says so. */
+  layoff_chance?: number;
+  layoff_line?: string;
 }
 
 /** A porch pirate or scam: takes this share of your cash on hand. */
@@ -248,11 +254,19 @@ export interface Theft { title: string; text: string; pct: number }
 /** The AI rival's progress toward the same goals the player set. */
 export interface RivalState { scores: Targets; line: string; /** The stop where Ryder's car is parked this week. */ at?: string }
 
+/** The Bank of Regrets' rare "rounding incident": a weekly chance, at most once a chapter. */
+export interface BankGlitchTuning { chance: number; pct_min: number; pct_max: number; min_savings: number; lines: string[] }
+
+/** A glitch picked for this weekend: what share of savings it eats, and its line. */
+export interface BankGlitch { pct: number; line: string }
+
 /** What the market did over the weekend, for the summary screen. */
 export interface MarketReport {
   /** The big news that hit this week, if any. */
   event?: MarketEvent;
   moves: { ticker: string; from: number; to: number }[];
+  /** The downturn cost you your job: its title and the paper's line. */
+  layoff?: { job: string; line: string };
 }
 
 /** A surprise bill that lands at the start of a week. */
@@ -297,7 +311,7 @@ export interface Content {
   surprise_chance?: number;
   stocks?: Record<string, Stock>;
   items?: Record<string, Item>;
-  bank?: { step: number; loan_step: number; loan_max: number; repay_step: number; savings_rate: number; loan_rate: number };
+  bank?: { step: number; loan_step: number; loan_max: number; repay_step: number; savings_rate: number; loan_rate: number; glitch?: BankGlitchTuning };
   /** The cap on extra weekly turns from gadgets. */
   max_bonus_turns?: number;
   market_events?: MarketEvent[];
@@ -325,6 +339,8 @@ export interface Tuning {
   /** Board spaces the car covers per turn of travel. */
   slotsPerTurn: number;
   weeksPerGame: number;
+  /** How fast the rival grows: 1 is his natural pace. */
+  rivalPace: number;
   startMoney: number;
   rent: number;
   /** Rent is due at the end of every this-many weeks. */
@@ -412,6 +428,13 @@ export interface State {
   /** New-lease rents are multiplied by `rentDip` while `rentDipWeeks` is above 0 (a recession). */
   rentDip: number;
   rentDipWeeks: number;
+  /** Wages run at this fraction during a downturn, for this many more weeks. */
+  wageLevel: number;
+  wageWeeks: number;
+  /** A downturn has already laid you off once (it never happens twice). */
+  laidOff: boolean;
+  /** The chapter the bank last glitched in (0 for never). */
+  glitchChapter: number;
   /** Which roles are hiring this week, by `job:rung`; a missing key means hiring. */
   hiring: Record<string, boolean>;
   /** The AI rival. */
@@ -477,6 +500,14 @@ export interface WeekReport {
   mood?: { word: string; line: string };
   /** 'warning': your clothes give out after next week. 'worn': they gave out; you're in the box. */
   wardrobe?: 'warning' | 'worn';
+  /** The bank's rounding incident this weekend: what it took from savings. */
+  glitch?: { amount: number; line: string };
+  /** The race is over: you reached 100% of your goals. */
+  raceWon?: boolean;
+  /** The race is over: your rival got there first. */
+  rivalWon?: boolean;
+  /** A 12-week chapter ended with the race still on: time for the quarterly review. */
+  chapterEnd?: boolean;
   lines: { label: string; money?: number; effects?: Partial<Record<StatKey, number>> }[];
   over: boolean;
   won: boolean;
@@ -498,7 +529,7 @@ export const HOME = 'econonest';
 export function tuningFrom(config: Record<string, unknown>): Tuning {
   const v = (k: string, fallback?: number): number => (config[k] as { value: number } | undefined)?.value ?? fallback ?? NaN;
   return {
-    turnsPerWeek: v('turns_per_week'), workHours: v('work_hours_per_turn'), weeksPerGame: v('weeks_per_game'), slotsPerTurn: v('travel_slots_per_turn'),
+    turnsPerWeek: v('turns_per_week'), workHours: v('work_hours_per_turn'), weeksPerGame: v('weeks_per_game'), rivalPace: v('rival_pace', 1), slotsPerTurn: v('travel_slots_per_turn'),
     startMoney: v('start_money'), rent: v('rent'), rentPeriod: v('rent_period_weeks'), lateFee: v('late_fee'), shortRentHappiness: v('short_rent_happiness'),
     startHealth: v('start_health'), startHappiness: v('start_happiness'),
     weeklyHealthDrain: v('weekly_health_drain'), weeklyHappinessDrain: v('weekly_happiness_drain'),
@@ -558,7 +589,7 @@ export function newState(tuning: Tuning, goal: Targets = defaultTargets(tuning))
     today: { hours: 0, pay: 0 }, chapter: 1,
     week: 1, turnsLeft: tuning.turnsPerWeek, money: tuning.startMoney, debt: 0,
     stats: { career: 0, education: 0, health: tuning.startHealth, happiness: tuning.startHappiness, relationships: 40, influence: 5 },
-    goal, at: HOME, ateThisWeek: false, pantry: 0, job: null, outfit: 'comfy', outfitWeeksLeft: tuning.outfitWeeks, classes: {}, experience: 0, enrolled: [], diplomas: [], loan: 0, prices: {}, shares: {}, event: null, nextEvent: null, paperWeek: 0, eventWeeks: {}, priceLevel: 1, rentDip: 1, rentDipWeeks: 0, hiring: {}, rival: { scores: { wealth: Math.round(tuning.startMoney / tuning.wealthPerPoint), happiness: tuning.startHappiness, education: 0, career: 0, love: 40, clout: 5 }, line: '' }, home: HOME, rent: tuning.rent, homeBonus: tuning.homeBonus, items: [], extension: false, extensionUsed: false, tickets: 0, pendingWinnings: 0, savings: 0, bankLoan: 0, bonusTurns: 0, weeklyFx: {}, over: false, won: false,
+    goal, at: HOME, ateThisWeek: false, pantry: 0, job: null, outfit: 'comfy', outfitWeeksLeft: tuning.outfitWeeks, classes: {}, experience: 0, enrolled: [], diplomas: [], loan: 0, prices: {}, shares: {}, event: null, nextEvent: null, paperWeek: 0, eventWeeks: {}, priceLevel: 1, rentDip: 1, rentDipWeeks: 0, wageLevel: 1, wageWeeks: 0, laidOff: false, glitchChapter: 0, hiring: {}, rival: { scores: { wealth: Math.round(tuning.startMoney / tuning.wealthPerPoint), happiness: tuning.startHappiness, education: 0, career: 0, love: 40, clout: 5 }, line: '' }, home: HOME, rent: tuning.rent, homeBonus: tuning.homeBonus, items: [], extension: false, extensionUsed: false, tickets: 0, pendingWinnings: 0, savings: 0, bankLoan: 0, bonusTurns: 0, weeklyFx: {}, over: false, won: false,
   };
 }
 
@@ -673,6 +704,11 @@ export function currentEvent(state: State, content: Content): MarketEvent | unde
 /** Sets starting prices and picks the 1 to 3 weeks big news will hit (never week 1). */
 export function startMarket(state: State, content: Content, tuning: Tuning, rng: () => number): void {
   for (const [t, st] of Object.entries(content.stocks ?? {})) state.prices[t] = st.price;
+  scheduleNews(state, content, tuning, rng);
+}
+
+/** Picks the 1 to 3 weeks of this chapter that big news will hit (never week 1). */
+export function scheduleNews(state: State, content: Content, tuning: Tuning, rng: () => number): void {
   const { min, max } = content.events_per_game ?? { min: 1, max: 3 };
   const weeks = Array.from({ length: Math.max(0, tuning.weeksPerGame - 1) }, (_, i) => i + 2);
   const count = Math.min(weeks.length, min + Math.floor(rng() * (max - min + 1)));
@@ -695,6 +731,15 @@ export function advanceMarket(state: State, content: Content, rng: () => number)
   if (state.rentDipWeeks > 0) state.rentDipWeeks -= 1;
   if (ev?.rent_dip) { state.rentDip = ev.rent_dip; state.rentDipWeeks = ev.rent_dip_weeks ?? 3; }
   if (ev?.price_level) state.priceLevel = Math.round(state.priceLevel * ev.price_level * 100) / 100;
+  // Downturns: wages dip for a few weeks, and rarely (once a game at most) the job goes too.
+  if (state.wageWeeks > 0) { state.wageWeeks -= 1; if (state.wageWeeks === 0) state.wageLevel = 1; }
+  if (ev?.wage_cut) { state.wageLevel = ev.wage_cut; state.wageWeeks = ev.wage_weeks ?? 3; }
+  let layoff: MarketReport['layoff'];
+  if (ev?.layoff_chance && state.job && !state.laidOff && rng() < ev.layoff_chance) {
+    const title = content.jobs[state.job.id]?.rungs[state.job.rung]?.title ?? 'your job';
+    state.job = null; state.laidOff = true;
+    layoff = { job: title, line: ev.layoff_line ?? 'Your position has been "sunset." Your experience stays with you.' };
+  }
   const moves: MarketReport['moves'] = [];
   for (const [t, st] of Object.entries(content.stocks ?? {})) {
     const from = state.prices[t] ?? st.price;
@@ -704,7 +749,7 @@ export function advanceMarket(state: State, content: Content, rng: () => number)
     moves.push({ ticker: t, from, to });
   }
   state.nextEvent = state.eventWeeks[state.week + 1] ?? null;
-  return { event: ev, moves };
+  return { event: ev, moves, layoff };
 }
 
 /** True when rent is due at the end of this week: every `rentPeriod` weeks. */
@@ -772,7 +817,7 @@ export function hourlyWage(state: State, content: Content, tuning: Tuning): numb
   const rung = content.jobs[state.job.id].rungs[state.job.rung];
   const cut = state.stats.health < tuning.lowHealthThreshold ? tuning.lowHealthPayCut : 0;
   const clout = rung.clout_pay ? state.stats.influence * rung.clout_pay : 0;
-  return Math.round((rung.pay + clout) * (1 - cut) * 100) / 100;
+  return Math.round((rung.pay + clout) * (1 - cut) * (state.wageLevel ?? 1) * 100) / 100;
 }
 
 /** What one Work (one turn) earns right now: the hourly wage times the hours in a turn, unrounded. */
@@ -995,7 +1040,7 @@ export function crisisStats(state: State, tuning: Tuning): StatKey[] {
  * Ends the week: rent, food, home bonus, drains, then the weekend recap and the
  * next week, or the end of the game. The recap's cost never takes money below zero.
  */
-export function endWeek(state: State, tuning: Tuning, weekend?: WeekendRecap, bank?: Content['bank'], surprise?: SurpriseBill, theft?: Theft, content?: Content): WeekReport {
+export function endWeek(state: State, tuning: Tuning, weekend?: WeekendRecap, bank?: Content['bank'], surprise?: SurpriseBill, theft?: Theft, content?: Content, glitch?: BankGlitch): WeekReport {
   const report: WeekReport = { week: state.week, lines: [], over: false, won: false };
   if (state.over) { report.over = true; report.won = state.won; return report; }
   const feltBefore = state.stats.health + state.stats.happiness;
@@ -1078,11 +1123,15 @@ export function endWeek(state: State, tuning: Tuning, weekend?: WeekendRecap, ba
   applyEffects(state, drain);
   report.lines.push({ label: 'The general weight of adulthood', effects: drain });
 
-  if (state.week >= tuning.weeksPerGame) {
+  // The race: the first to 100% of their goals (with nothing in crisis) wins, any week.
+  // Every 12 weeks the chapter ends for a quarterly review, and the race goes on.
+  const done = goalProgress(state, tuning).met && crisisStats(state, tuning).length === 0;
+  if (done || state.week >= tuning.weeksPerGame) {
     state.over = true;
-    state.won = goalProgress(state, tuning).met && crisisStats(state, tuning).length === 0;
+    state.won = done;
     report.over = true;
-    report.won = state.won;
+    report.won = done;
+    if (done) report.raceWon = true; else report.chapterEnd = true;
   } else {
     if (weekend) {
       const cost = weekend.money < 0 ? -Math.min(-weekend.money, state.money) : weekend.money;
@@ -1109,6 +1158,13 @@ export function endWeek(state: State, tuning: Tuning, weekend?: WeekendRecap, ba
       const amount = Math.min(state.money, Math.max(1, Math.round(state.money * theft.pct)));
       state.money -= amount;
       report.theft = { theft, amount };
+    }
+    // The bank's rounding incident: only on a quiet weekend, at most once a chapter.
+    if (glitch && !hit && !report.surprise && !report.theft && state.savings > 0 && state.glitchChapter !== state.chapter) {
+      const amount = Math.max(1, Math.round(state.savings * glitch.pct));
+      state.savings -= amount;
+      state.glitchChapter = state.chapter;
+      report.glitch = { amount, line: glitch.line };
     }
     state.week += 1;
     // The gentle squeeze: a fuller life costs a little more as the chapter goes on.
@@ -1248,6 +1304,15 @@ export function pickTheft(state: State, content: Content, rng: () => number): Th
   return list[Math.floor(rng() * list.length)];
 }
 
+/** Maybe picks the bank's rare glitch for this weekend: never in the grace weeks, at most once a chapter. */
+export function pickGlitch(state: State, content: Content, tuning: Tuning, rng: () => number): BankGlitch | undefined {
+  const g = content.bank?.glitch;
+  if (!g || !g.lines.length || state.savings < g.min_savings || state.week <= tuning.graceWeeks || state.glitchChapter === state.chapter) return undefined;
+  if (rng() >= g.chance) return undefined;
+  const pct = g.pct_min + rng() * (g.pct_max - g.pct_min);
+  return { pct: Math.round(pct * 100) / 100, line: g.lines[Math.floor(rng() * g.lines.length)] };
+}
+
 /** Rolls which roles are hiring this week: the jobs never change, their openings do. At least one entry role is always open. */
 export function rollHiring(state: State, content: Content, rng: () => number): void {
   const odds = content.hiring ?? { entry_chance: 1, other_chance: 1 };
@@ -1267,15 +1332,16 @@ export function isHiring(state: State, job: string, rung: number): boolean {
 }
 
 /** The rival's week: steady, slightly smug progress on every goal, and a line about it. */
-export function rivalWeek(state: State, content: Content, rng: () => number): string {
+export function rivalWeek(state: State, content: Content, rng: () => number, pace = 1): string {
   const s = state.rival.scores;
   const clamp = (v: number): number => Math.max(0, Math.min(100, v));
-  s.wealth = clamp(s.wealth + 2 + Math.floor(rng() * 5));
-  s.education = clamp(s.education + Math.floor(rng() * 6));
-  s.career = clamp(s.career + 1 + Math.floor(rng() * 5));
-  s.happiness = clamp(s.happiness + Math.floor(rng() * 7) - 3);
-  s.love = clamp(s.love + Math.floor(rng() * 5) - 1);
-  s.clout = clamp(s.clout + Math.floor(rng() * 5));
+  const grow = (n: number): number => Math.round(n * pace);
+  s.wealth = clamp(s.wealth + grow(2 + Math.floor(rng() * 5)));
+  s.education = clamp(s.education + grow(Math.floor(rng() * 6)));
+  s.career = clamp(s.career + grow(1 + Math.floor(rng() * 5)));
+  s.happiness = clamp(s.happiness + Math.floor(rng() * 7) - 2);
+  s.love = clamp(s.love + grow(Math.floor(rng() * 5) - 1));
+  s.clout = clamp(s.clout + grow(Math.floor(rng() * 5)));
   const lines = content.rival?.week_lines ?? [];
   state.rival.line = lines.length ? lines[Math.floor(rng() * lines.length)] : '';
   const haunts = (content.rival_haunts ?? []).filter(id => id !== state.rival.at);
@@ -1292,6 +1358,11 @@ export function hintFor(state: State, content: Content, tuning: Tuning): string 
   if (weeksToRent(state, tuning) === 1 && state.money < rentNow(state, tuning)) return h.rent;
   if (state.turnsLeft <= 3 && state.at !== state.home) return h.home;
   return null;
+}
+
+/** True when the rival has reached every one of the player's own targets: he wins the race. */
+export function rivalFinished(state: State): boolean {
+  return shareProgress(activeGoals(state).map(k => state.rival.scores[k] / state.goal[k])).met;
 }
 
 /** The rival's overall progress toward the player's own targets, 0 to 100. */
@@ -1383,9 +1454,10 @@ export function lifeReview(state: State, content: Content, tuning: Tuning): Life
   return { grades, award: r.awards[id], traits };
 }
 
-/** Starts the next 12-week chapter of the same life: everything you built carries over. */
-export function continueLife(state: State, tuning: Tuning): void {
+/** Starts the next 12-week chapter of the same life, mid-race: everything you built carries over. */
+export function continueLife(state: State, tuning: Tuning, content?: Content, rng?: () => number): void {
   state.chapter += 1;
+  if (content && rng) scheduleNews(state, content, tuning, rng); // fresh headlines for the new chapter
   state.week = 1;
   state.over = false;
   state.won = false;

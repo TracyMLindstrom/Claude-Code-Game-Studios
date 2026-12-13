@@ -1517,7 +1517,25 @@
       },
       "price_level": 0.9,
       "rent_dip": 0.7,
-      "rent_dip_weeks": 3
+      "rent_dip_weeks": 3,
+      "wage_cut": 0.9,
+      "wage_weeks": 3,
+      "layoff_chance": 0.2,
+      "layoff_line": "Your manager called it \"rightsizing,\" then left early for a yacht show."
+    },
+    {
+      "id": "restructure",
+      "paper": "Consultants Seen Entering Office Park Carrying Whiteboards",
+      "news": "Company Announces \"Exciting Changes,\" Declines to Smile",
+      "moves": {
+        "DROP": -0.15,
+        "SNORE": -0.05,
+        "DOOM": 0.2
+      },
+      "wage_cut": 0.92,
+      "wage_weeks": 2,
+      "layoff_chance": 0.25,
+      "layoff_line": "Your role was \"consolidated\" into a spreadsheet tab."
     }
   ],
   "_events_doc": "Big news happens 1 to 3 times a game (events_per_game), on random weeks. The paper hints a week ahead. price_level changes every price for the rest of the game; food_price only for that week.",
@@ -1693,7 +1711,19 @@
     "loan_max": 600,
     "repay_step": 50,
     "savings_rate": 0.01,
-    "loan_rate": 0.05
+    "loan_rate": 0.05,
+    "glitch": {
+      "_doc": "Rare rounding incident (Tracy 12-12: \"bank glitch, in moderation\"). Weekly chance, never in grace weeks, at most once a chapter, only on a weekend with no other hit. Takes a share of savings, never cash.",
+      "chance": 0.06,
+      "pct_min": 0.08,
+      "pct_max": 0.15,
+      "min_savings": 100,
+      "lines": [
+        "A \"routine software update\" rounded your savings down. Way down.",
+        "The bank's new AI assistant reorganized your account. Some of it is still missing.",
+        "A server in the basement hiccuped. Your savings flinched."
+      ]
+    }
   },
   "_surprise_doc": "A surprise bill can land at the start of a week (surprise_chance). Health under low_health_threshold makes a medical one more likely.",
   "surprise_chance": 0.12,
